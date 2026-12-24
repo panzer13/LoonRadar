@@ -115,7 +115,7 @@ export function Fresh491(p:any){
   const prefix=p.small||p.compact?'':p.health>=2?'旧 ':p.health===1?'缓存 ':''
   return <HStack spacing={3}>
     {opt.dot?<Image systemName="circle.fill" font={6} foregroundStyle={color}/>:null}
-    {!opt.clock?null:valid&&Relative&&relative491()?<Relative date={new Date(p.stamp)} style="relative" font={9} foregroundStyle={p.health?color:muted} lineLimit={1} minScaleFactor={0.65} frame={{width:p.small?42:p.compact?40:53}}/>:
+    {!opt.clock?null:valid&&Relative&&relative491()?<Relative date={new Date(p.stamp)} style="relative" font={9} foregroundStyle={p.health?color:muted} lineLimit={1} minScaleFactor={0.65} frame={{width:p.small?44:p.compact?46:55}}/>:
       <Text font={9} monospacedDigit foregroundStyle={p.health?color:muted} lineLimit={1} minScaleFactor={0.7}>{valid?prefix+time:time}</Text>}
   </HStack>
 }
@@ -126,7 +126,7 @@ export function PanelHeader(p:any){
   const brand=<HStack spacing={mini||narrow?2:4} frame={{width:(mini?73:narrow?61:93)+(version?(mini?30:narrow?34:41):0)}}>
     {mini||!narrow?<Image systemName="waveform.path.ecg" font={mini?11:14} foregroundStyle={blue}/>:null}
     <Text font={mini?10:narrow?10.5:13} fontWeight="bold" foregroundStyle={ink} lineLimit={1} frame={{width:mini?59:narrow?61:75}} minScaleFactor={0.76}>Loon Radar</Text>
-    {version?<Text frame={{width:mini?22:narrow?26:27}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.7'}</Text>:null}
+    {version?<Text frame={{width:mini?22:narrow?26:27}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.9'}</Text>:null}
   </HStack>
   return <HStack spacing={mini?3:narrow?2:4} padding={{horizontal:mini?0:2}}>
     {brand}
@@ -207,7 +207,7 @@ export function Radar(p:any) {
       <HStack spacing={6} padding={8} frame={flex} background={panel()}>
         <VStack alignment="leading" spacing={4} frame={diagnostic}>
           <Text font={11} fontWeight="semibold" foregroundStyle={blue} lineLimit={1} minScaleFactor={0.7}>{ipAge>=7200000?'待重新检测':stale?(last?.source||'出口')+' · 缓存':last?.ipChecked?(last.source||'出口')+' 核对 '+new Date(last.ipChecked).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'出口 · '+(last?.source||'IP')}</Text>
-          <Text font={14} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.65}>{cityLabel(ip?.city ?? last?.ipError ?? (last?'未获取':'待检测'))}</Text>
+          <Text font={14} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.65}>{cityLabel(ip?.city ?? last?.ipError ?? (last?.ipWhen?'未获取':'待检测'))}</Text>
           {label(last?.a||last?.aaaa ? (last?.dnsOld?'旧 ':'')+(last?.a?.kind==='缓存'?'DNS':last?.a?.kind??'DNS')+' · A '+dns(last?.a)+'  AAAA '+dns(last?.aaaa) : 'DNS 未检测',muted)}
         </VStack>
         {gauge(ip?.score,stale,p.light)}

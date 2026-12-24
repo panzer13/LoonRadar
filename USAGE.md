@@ -6,11 +6,21 @@
 
 固定链接每次打开时获取 GitHub 最新正式版。更新前备份个人修改，重新打开一键导入链接，确认同名脚本更新后运行一次，核对设置页版本和测速组。若生成了副本，重新检查桌面组件绑定。系统不会因仓库更新而自动替换手机上的脚本。
 
+### 方案 A · 固定地址
+
+`https://github.com/zinhan666/LoonRadar/releases/latest/download/LoonRadar-Share.scripting`
+
+在通用版的 Remote Resource 中使用上方地址时，发布后点 Update Now，检查 Version 和 Last Update。Last Check 仅表示检查时间。若版本未变，请从顶部固定链接下载并导入，确认同名脚本版本。请勿把通用版地址绑定到自用脚本。App 检查脚本更新的周期与桌面刷新、平台补测相互独立。
+
 需要回退时，在历史版本中选择对应标签，下载该版 Assets 下的 LoonRadar-Share.scripting。不同版本的附件名称相同，请根据标签及校验值辨别。回退前备份现有脚本及必要设置，旧版可能无法读取新版缓存。
 
-[v5.2.7 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.7)　·　[仅导入 v5.2.7](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.7%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v5.2.7](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.7/LoonRadar-Share.scripting)
+[v5.2.9 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.9)　·　[仅导入 v5.2.9](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.9%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v5.2.9](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.9/LoonRadar-Share.scripting)
 
 ## 更新后检查桌面
+
+未指定偏好时显示快照时刻，已选相对时间的用户可在设置里切换。圆点反映渲染当时的状态。若大号仍显示旧版，先比较设置页的大号启动版本和提交版本。无新启动时可以申请重载，旧版在 5 分钟后可再试一次，连续两次没有新启动后至少间隔一小时。请求返回不能保证桌面已重绘。
+
+大号和两种超大号分别比较 12 项服务、IP 与 DNS 的时间。快速请求标记保留 15 秒。若 12 项都待测，可在设置中运行「完整联网检测」，等待完成后重读各尺寸记录。标题刷新只更新基础数据。
 
 - 逐块长按并编辑小组件，确认绑定 **Loon Radar Share 504**，参数留空。先运行一次脚本，重读各尺寸提交记录。大号仍显示旧版时，核对大号自己的启动和提交版本。其他尺寸已更新不能证明它已重绘。
 - 竖屏首次运行或中断恢复时保留完整分区，简化图标和仪表。当前隧道有总量但没有明细时，先显示下载和上传。其他范围不会借用隧道总量。点「节点流量」右侧刷新可单独复查。首屏缺少明细时会申请约一分钟后重试，系统决定实际唤醒时间。
@@ -61,7 +71,7 @@
 | 部分平台长期待更新 | 先点对应分区刷新，再查「查看最新刷新记录」。基础读取耗时过长可能跳过平台检测。 |
 | 时间间隔不规律 | 展开「各尺寸常规快照间隔与提交率」。提交返回只说明脚本提交调用已完成，不能证明桌面已经重绘。 |
 
-## 5　如何读懂 5.2.7 的诊断
+## 5　如何读懂 5.2.9 的诊断
 
 - **跨尺寸恢复**　目标快照超过 20 分钟，其他尺寸有新快照时可申请重载。按尺寸冷却，通常 10 分钟，失败后 1 分钟。连续两次未见启动后，后续每次至少间隔 60 分钟。再次启动后恢复资格。「申请 / 返回 / 后续有效提交」按目标尺寸累计，返回只表示调用完成。再次提交可能由系统独立触发。
 - **常规快照间隔与提交率**　各尺寸取过去 24 小时内保留的最近 120 次启动，排除快速请求。提交返回率和 15 分钟内的近期快照提交率均以常规启动为分母。超过 30 秒未见返回记为未确认，不一定是崩溃。偏差为实际启动减目标时间，P95 取升序第 ceil(0.95 × 样本数) 项，负值表示提前。旧版偏差仍按历史提交计算。最长断档由成功快照去重后计算，当前仍在持续的空档看「距今」。
@@ -73,7 +83,7 @@
 
 ## 6　版本与校验
 
-- v5.2.7 安装包 SHA-256 为 `844b9bc220971afe9b4977059de170d786a81bd596b38167857d74b8bea54158`。
+- v5.2.9 安装包 SHA-256 为 `bf3c7899049df5670a7aafc5fa4ef78e80343fa872acbf7f2f37f005f0e29380`。
 - [查看本版已知问题和离线测试](REVIEW.md)　·　[返回仓库首页](README.md)
 
 ## 超大号仍显示旧版本

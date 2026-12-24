@@ -228,7 +228,7 @@ export function toggle500(key:'version'|'clock'|'dot'){
   return display500()
 }
 export function relative491(){
-  try{return vault.get(speedSlot+'.relative')!=='0'}catch{return false}
+  try{return vault.get(speedSlot+'.relative')==='1'}catch{return false}
 }
 export function setRelative491(on:boolean){
   try{vault.set(speedSlot+'.relative',on?'1':'0')}catch{}

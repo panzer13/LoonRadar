@@ -31,9 +31,9 @@
 
 ## 安装与更新
 
-- 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，已安装的脚本不会自动更新。
+- 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.2.7 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.7) · [导入指定版 v5.2.7](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.7%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.7](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.7/LoonRadar-Share.scripting)
+- [v5.2.9 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.9) · [导入指定版 v5.2.9](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.9%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.9](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.9/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>
@@ -45,11 +45,11 @@
 
 </details>
 
-## v5.2.7 更新
+## v5.2.9 更新
 
-- 竖屏超大号首屏保留节点流量和全部平台卡片。明细未就绪时，当前隧道先显示上下行总量。
-- 超出 12 个节点或筛选命中多个节点时，保留未归属流量，减少重复查询。
-- 自动补测时间不足时保留轮次。大号和超大号提交前再核对共享平台结果。[使用说明](USAGE.md) · [历史版本](https://github.com/zinhan666/LoonRadar/releases)
+- 旧版组件未启动时可在 5 分钟后再次申请重载。默认显示快照时刻，保留已选的相对时间。
+- 各平台、IP 和 DNS 分别比较结果时间。IP 过期不再阻止读取新平台记录。
+- 缩短快速刷新标记有效期。整批补测因时间不足未写入时，仍以 5 分钟为目标，实际唤醒由系统决定。[历史版本](https://github.com/zinhan666/LoonRadar/releases)
 
 <details>
 <summary>开发者指南与审查清单</summary>

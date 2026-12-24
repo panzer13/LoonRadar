@@ -3,7 +3,7 @@ import { RangeIntent, BaseIntent, RefreshIntent } from './app_intents'
 import { theme500, TunnelClock, Fresh491, Radar, PanelHeader } from './radar'
 import { simulated } from './exit'
 import { targets } from './probes'
-import { requestPeers,peerResult,boardStamp,trafficPercent,ranges, flowScope, flowBytes, nodeBoard, savedBoard, latest502, local481, boot481, nextRefresh, healthLevel, cardLabel, startWidget, markWidget, frame, within } from './checks'
+import { resultTimes,requestPeers,peerResult,boardStamp,trafficPercent,ranges, flowScope, flowBytes, nodeBoard, savedBoard, latest502, local481, boot481, nextRefresh, healthLevel, cardLabel, startWidget, markWidget, frame, within } from './checks'
 import { Link, VStack, HStack, ZStack, Text, Image, Spacer, Capsule, RoundedRectangle, Button, Path, Script, Widget } from 'scripting'
 
 const {green:GREEN,amber:ORANGE,blue:BLUE,ink:T1,muted:T2,card:CARD}=theme500
@@ -70,6 +70,7 @@ const family471=String(Widget.family)
 const portrait=family471==='systemExtraLargePortrait'
 const compact484=String((Widget as any).parameter||'').trim().toLowerCase()==='safe'
 const run=startWidget(compact484?'safe':family471)
+let coverage:number[]=[]
 let firstDeadline=Infinity
 let latencyAt492=0
 let sync491:{rev:number,reason:string}|undefined
@@ -80,7 +81,7 @@ async function present(view:any,policy:any,card=''){
   await Widget.present(view,{...policy,date:new Date(date)})
   if(hasKey()&&card)boot481(run)
   const trigger=date===Math.max(earliest,firstDeadline)?'首屏复查':undefined
-  markWidget(run,'已提交',{card,date,trigger,speed:sync491,latencyAt:latencyAt492})
+  markWidget(run,'已提交',{card,date,coverage,coverageAt:Math.max(0,...coverage),trigger,speed:sync491,latencyAt:latencyAt492})
   if(card&&requestPeers(run)){try{await Widget.reloadAll();peerResult(run,true)}catch{peerResult(run,false)}}
 }
 async function main() {
@@ -101,7 +102,7 @@ async function main() {
     markWidget(run,'精简模式',{note:'仅读取基础信息'})
     await Widget.present(<VStack padding={10} spacing={6}>
       <Text font={small?13:18} fontWeight="bold">Loon Radar</Text>
-      <Text font={11} foregroundStyle="#347BDC">{'v5.2.7 · 精简模式'}</Text>
+      <Text font={11} foregroundStyle="#347BDC">{'v5.2.9 · 精简模式'}</Text>
       <Text font={11}>{'渲染 '+time}</Text>
       {stamp?<Text font={11}>{'快照 '+stamp+' · '+fmtBytes(snap.stats?.downloadBytes)}</Text>:null}
       {stamp&&!small?<Text font={12}>{'请求 '+(snap.stats?.count??'—')+' · 内存 '+fmtBytes(snap.mm?.usedBytes)}</Text>:null}
@@ -142,9 +143,9 @@ async function main() {
   if(!flow)markWidget(run,'基础异常',{mcp:mode,note:'无可用状态'})
   if (mode === '先运行设置' || mode === '检查授权') {
     await present(<VStack spacing={9} padding={12} widgetURL={setupURL} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      <Text font={12} fontWeight="bold">Loon Radar v5.2.7</Text>
+      <Text font={12} fontWeight="bold">Loon Radar v5.2.9</Text>
       <Image systemName="key.fill" font={20} foregroundStyle={ORANGE}/>
-      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.7 未配置'}</Text>
+      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.9 未配置'}</Text>
       <Text font={13} fontWeight="semibold" foregroundStyle="#FFFFFF" padding={{horizontal:12,vertical:8}} background={<Capsule fill={BLUE}/>}>设置 MCP Key</Text>
     </VStack>, {policy:'after',date:new Date(Date.now()+900000)})
     return
@@ -197,6 +198,7 @@ async function main() {
     const light=big&&(fastFirst||Date.now()-run.begin>3500)
     if(light)markWidget(run,'轻量渲染',{note:'保留流量及平台数据，简化图标'})
     const chart=big?<NodePanel totals={scope===0&&down!=null&&up!=null?'↓ '+fmtBytes(down)+'   ↑ '+fmtBytes(up):''} board={board} wide={wide} stamp={stats?.at510||stamp}/>:null
+    coverage=resultTimes(report)
     await present(<Radar {...{light,uptime,portrait,wide,chart,mode,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),active,memRatio,report,result,downTest}}
       download={fmtBytes(down)} upload={fmtBytes(up)} memory={fmtBytes(memUsed)}
       count={pick(stats,'count')}/>, {policy:'after',date:new Date(Date.now()+900000)},cardLabel(result,downTest))
@@ -255,7 +257,7 @@ void main().catch(async()=>{
   markWidget(run,'执行异常',{note:'渲染异常，已尝试简化界面'})
   try{
     const date=Date.now()+300000
-    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.7</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
+    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.9</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
     markWidget(run,'已提交',{date,fallback:true})
   }catch{markWidget(run,'简化提交失败',{note:'未确认提交'})}
 }).finally(() => Script.exit())
