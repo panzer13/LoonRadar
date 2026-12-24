@@ -33,7 +33,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.2.11 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.11) · [导入指定版 v5.2.11](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.11%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.11](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.11/LoonRadar-Share.scripting)
+- [v5.2.12 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.12) · [导入指定版 v5.2.12](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.12%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.12](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.12/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>
@@ -45,11 +45,11 @@
 
 </details>
 
-## v5.2.11 更新
+## v5.2.12 更新
 
-- 设置新增「近三版刷新对比」，按尺寸分别查看启动和快照的最近间隔、中位数、最长断档。
-- 平台详情标注检测来源。后台时间不足时，ChatGPT 和 Claude 留到下一轮，保留原记录。
-- 修复 IP 轻量复查遗漏和跨尺寸重载失败过早进入冷却的问题。[历史版本](https://github.com/zinhan666/LoonRadar/releases)
+- 「重读 12 个平台自动补测」按平台列出最近一次自动写入的尺寸、时间和状态，手动检测不会覆盖这份历史。
+- 已识别隧道重启时，重新核对 IP、DNS 和平台结果。检测期间切换隧道会放弃该批写入。
+- 设置页折叠长说明，保留升级前三版的间隔对比。[历史版本](https://github.com/zinhan666/LoonRadar/releases)
 
 <details>
 <summary>开发者指南与审查清单</summary>

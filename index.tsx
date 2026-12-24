@@ -1,13 +1,15 @@
 import { display500, toggle500, relative491, setRelative491, measureDownload, budget, setBudget, history, type SpeedReport } from './client'
 import { HStack, Spacer, Navigation, NavigationStack, ScrollView, Script, Widget, VStack, Text, SecureField, Button, useState, RoundedRectangle } from 'scripting'
 import { hasKey, read, saveToken, policies, currentGroup, chooseGroup } from './client'
-import { maintenanceOn,toggleMaintenance,compareIntervals,intervalSummary,flowScope,chooseScope,refreshBoard,ranges,boardDetails, binding470, force470, recover518, fastNext, manualBase, diagnostics, speedIP, deep, type DeepMode, diagnose, refreshIP, sampleDetails, serviceDetails } from './checks'
+import { maintenanceOn,toggleMaintenance,autoCoverage,compareIntervals,intervalSummary,flowScope,chooseScope,refreshBoard,ranges,boardDetails, binding470, force470, recover518, fastNext, manualBase, diagnostics, speedIP, deep, type DeepMode, diagnose, refreshIP, sampleDetails, serviceDetails } from './checks'
 
 function requestFrame(source:string){fastNext(source);Widget.reloadAll()}
 let activeSpeed=false,activeDeep=false
 function Setup() {
   const [range,setRange]=useState(flowScope())
   const [enabled518,set518]=useState(maintenanceOn())
+  const [helpOpen,setHelpOpen]=useState(false)
+  const [autoRows,setAutoRows]=useState('')
   const [cadence,showCadence]=useState('')
   const [traffic,showTraffic]=useState('')
   const [ui500,apply500]=useState(display500())
@@ -168,7 +170,7 @@ function Setup() {
     finally { setBusy(false) }
   }
   return <NavigationStack><ScrollView><VStack alignment="leading" spacing={12} padding={20}>
-    <Text font={14} foregroundStyle="#3688EF">Loon Radar Share · 5.2.11</Text>
+    <Text font={14} foregroundStyle="#3688EF">Loon Radar Share · 5.2.12</Text>
     <VStack spacing={6} alignment="leading" padding={12} frame={{maxWidth:'infinity',alignment:'leading'}} background={<RoundedRectangle cornerRadius={15} fill={{light:'#EEF5FF',dark:'#202E42'}}/>}>
       <Text font={17} fontWeight="bold">Loon Radar Share 504 · 独立实例</Text>
       <Text font={13}>请长按桌面组件，选择「编辑小组件」，将脚本改为「Loon Radar Share 504」，参数留空。已绑定 504 的组件无需改名。每个尺寸只记录最近一轮提交。同尺寸多块组件共用一行，桌面请逐块核对版本和快照时间。提交返回不保证桌面已重绘。</Text>
@@ -212,7 +214,11 @@ function Setup() {
     <Button title={traffic?'收起节点流量':'查看节点流量明细 ›'} action={()=>showTraffic(traffic?'':boardDetails())}/>
     {traffic?<VStack alignment="leading" spacing={6}><Text font={12}>{traffic}</Text><Text font={11}>按当前隧道保留请求的最终节点汇总，含直连。优先核对请求数最多的 12 项。拒绝、重名匹配、超时和未核对的流量计入其他。隧道重启或记录淘汰会改变总量。桌面显示节点名，分享截图前请检查。</Text></VStack>:null}
     <Text font={18} fontWeight="semibold">小组件刷新诊断</Text>
-    <Text font={12}>本版按尺寸保留近 24 小时最多 120 次启动。30 秒未返回计为未确认，可能仍在运行。同一尺寸连续两次未启动，之后每隔至少一小时可再申请一次。竖屏超大号请看「竖屏」记录。标题旁的 ↻ 更新基础数据，必要时核对线路。常规表示未匹配快速请求，含首次运行。常规间隔排除手动快速提交，下次请求目标由系统安排执行。提交表示调用已返回，无法确认桌面已显示。首次直接显示正式布局，优先使用 15 分钟内的本地快照，过期时限时重读。刷新记录列出各尺寸的快照、提交、下次目标和常规间隔。早晚时间比较本轮启动与上一次请求目标。主线路延迟核对五种尺寸，下载只核对大号和两种超大号。记录只表示脚本提交，无法证明桌面已经更新。快照间隔按去重后的基础快照时间计算，精简模式单独记录。点击“手动刷新基础信息”更新数据。小组件参数填 safe 可使用精简模式，清空恢复完整界面。标题圆点旁是基础快照时间。时钟胶囊显示采集时的隧道运行时长。蓝色表示不足一分钟，灰色表示数据缺失、降级或快照已满 15 分钟。5.2.0 起偏差按近 24 小时内有目标的常规启动计算，旧版按提交计算，正数表示晚于目标。出口核对与底部属性检测分开计时。若仍见旧版标题，核对下方启动和提交版本及桌面绑定。出口变化仅用本机比较标记判断，不保存完整 IP。</Text>
+    <Text font={12}>先核对各尺寸的版本与提交，再查看常规启动、快照间隔和平台来源。提交返回不保证桌面已重绘。</Text>
+    <Button title={helpOpen?'收起诊断说明':'查看诊断说明 ›'} action={()=>setHelpOpen(!helpOpen)}/>
+    {helpOpen?<Text font={12}>本版按尺寸保留近 24 小时最多 120 次启动。30 秒未返回计为未确认，可能仍在运行。同一尺寸连续两次未启动，之后每隔至少一小时可再申请一次。竖屏超大号请看「竖屏」记录。标题旁的 ↻ 更新基础数据，必要时核对线路。常规表示未匹配快速请求，含首次运行。常规间隔排除手动快速提交，下次请求目标由系统安排执行。提交表示调用已返回，无法确认桌面已显示。首次直接显示正式布局，优先使用 15 分钟内的本地快照，过期时限时重读。刷新记录列出各尺寸的快照、提交、下次目标和常规间隔。早晚时间比较本轮启动与上一次请求目标。主线路延迟核对五种尺寸，下载只核对大号和两种超大号。记录只表示脚本提交，无法证明桌面已经更新。快照间隔按去重后的基础快照时间计算，精简模式单独记录。点击“手动刷新基础信息”更新数据。小组件参数填 safe 可使用精简模式，清空恢复完整界面。标题圆点旁是基础快照时间。时钟胶囊显示采集时的隧道运行时长。蓝色表示不足一分钟，灰色表示数据缺失、降级或快照已满 15 分钟。5.2.0 起偏差按近 24 小时内有目标的常规启动计算，旧版按提交计算，正数表示晚于目标。出口核对与底部属性检测分开计时。若仍见旧版标题，核对下方启动和提交版本及桌面绑定。出口变化仅用本机比较标记判断，不保存完整 IP。</Text>:null}
+    <Button title="重读 12 个平台自动补测 ›" action={()=>setAutoRows(autoCoverage())}/>
+    {autoRows?<VStack alignment="leading" spacing={4}><Text font={12}>{autoRows}</Text><Button title="收起自动补测" action={()=>setAutoRows('')}/></VStack>:null}
     <Button title="手动刷新基础信息" action={async()=>{
       if(busy)return
       setBusy(true);confirm(false)
@@ -225,8 +231,9 @@ function Setup() {
     <Button title={'自动化维护入口 · '+(enabled518?'已允许':'关闭')} action={()=>set518(toggleMaintenance())}/>
     <Text font={11}>默认关闭，不注册 Cron。开启后可由快捷指令调用本脚本的 Intent。仅按需刷新基础数据和诊断，最多每 5 分钟一次，不测速。需另行安排触发，可能使用蜂窝流量。</Text>
     <Button title="近三版刷新对比 ›" action={()=>showCadence(compareIntervals())}/>
+    <Button title="升级前三版对比 · 5.2.9 至 5.2.11 ›" action={()=>showCadence(compareIntervals(true))}/>
     {cadence?<Button title="收起刷新统计" action={()=>showCadence('')}/>:null}
-    <Button title="各尺寸常规快照间隔与启动成功率 ›" action={()=>showCadence(['5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))}/>
+    <Button title="各尺寸常规快照间隔与启动成功率 ›" action={()=>showCadence(['5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))}/>
     {cadence?<Text font={12}>{'近 24 小时各尺寸按版本保留最多 120 个常规成功快照。旧版只计仍保留的记录。间隔单位为分钟，不代表桌面重绘。Loon 隧道内存仅统计最近 12 条记录中的本版新读数，不含组件自身内存。\n'+cadence}</Text>:null}
     <Button title="查看最新刷新记录" action={()=>{setBinding(binding470());displayDiag(diagnostics())}}/>
     {diag?<Text font={12}>{diag}</Text>:null}
@@ -281,7 +288,7 @@ async function main() {
     try{if(hasKey()&&await recover518())await Widget.reloadAll()}catch{}
     await Navigation.present({element:<Setup/>,modalPresentationStyle:'fullScreen'})
   } catch {
-    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.11',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
+    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.12',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
   }
   Script.exit()
 }
