@@ -33,7 +33,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.2.15 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.15) · [导入指定版 v5.2.15](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.15%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.15](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.15/LoonRadar-Share.scripting)
+- [v5.2.16 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.16) · [导入指定版 v5.2.16](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.16%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.16](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.16/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>
@@ -45,11 +45,11 @@
 
 </details>
 
-## v5.2.15 更新
+## v5.2.16 更新
 
-- 双行节点流量保留 Loon 原名。点「节点流量 ›」查看当前范围的完整明细。条长相对最大行，占比按范围总量计算。
-- 区分基础快照、隧道计时、IP 采样和复核。测速按钮明确显示本次操作，分区进度提示待补项目。
-- 在同等重试条件下优先补齐当前线路缺少的记录。基础刷新目标仍为 10 分钟，实际唤醒由系统安排。Cron 默认关闭。
+- 快照年龄默认动态显示，绿色时钟单独显示隧道运行时长。保留双行节点列表与完整原名明细。
+- 先完成的检测可提前复核保存，减少慢请求对其他平台的影响。设置页分开记录组件和维护写入。
+- [可选定时维护](USAGE.md#可选定时维护)默认关闭。开启后需另行配置触发器，按需复查节点流量、IP 和平台。实际唤醒由系统安排。
 
 <details>
 <summary>开发者指南与审查清单</summary>

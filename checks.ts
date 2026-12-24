@@ -1,5 +1,5 @@
 import { targets, indices, probe, success, redirect, extended, extraIndices, stableURLs, stability } from './probes'
-import { speedStamp491, policies, read, vault, resolve, measurement, speedReading } from './client'
+import { lightLatency, speedStamp491, policies, read, vault, resolve, measurement, speedReading } from './client'
 import { estimate, ipSample, networkType, simulated, sources } from './exit'
 
 // Public landing pages from the Egern radar by lylywayr / ErrBin.
@@ -24,7 +24,7 @@ const hour=3600000, prefix='loon.radar.share.470.'
 const providers=sources.map(s=>'https://'+s[1]+s[2])
 const urls=[...targets,...providers]
 const ipIndex=(host:string)=>urls.indexOf(providers.find(u=>u.split('/')[2]===host)||'')
-const storage504=(key:string)=>prefix+(/^(?:quick451|post452|diag452|next454|regularLog474|regular474|log474|manual451|wake500|boot500|lastIssue451|nodeBoard510|upgrade5215|sync5215|peer5215|budget5215|basic451|reset523)/.test(key)?'instance504.':'')+key
+const storage504=(key:string)=>prefix+(/^(?:quick451|post452|diag452|next454|regularLog474|regular474|log474|manual451|wake500|boot500|lastIssue451|nodeBoard510|upgrade5216|sync5216|peer5216|budget5216|basic451|reset523)/.test(key)?'instance504.':'')+key
 const get=(key:string)=>{try{return JSON.parse(vault.get(storage504(key))||'null')}catch{return null}}
 const put=(key:string,v:any)=>vault.set(storage504(key),JSON.stringify(v))
 const ttl=(id:string,state='')=>id==='dns'?hour/2:id==='ip'?hour:
@@ -163,7 +163,9 @@ function report(c:Context){
     }
     return v
   })
-  const why=entries.map((e,i)=>e?'':!primaryReady(c,i)?'待核对':!ready(c,i)?'待复核':get('site'+i)?'待补测':'待测')
+  const skips=get('skip518.batch')||{}
+  const pendingLabel=(i:number)=>{const x=skips[i];return x&&recent(x.at,1200000)&&!priorTunnel(c,x.at)&&x.at>(get('site'+i)?.when||0)?(/预算|窗口/.test(x.note)?'已延后':/未获得/.test(x.note)?'待重试':/批次/.test(x.note)?'排队中':'待复核'):get('site'+i)?'待补测':'待测'}
+  const why=entries.map((e,i)=>e?'':!primaryReady(c,i)?'待核对':!ready(c,i)?'待复核':pendingLabel(i))
   return {entries,why,routeUnverified:false,ipRechecked:ip?.checked>ip?.when?ip.checked:undefined,ipChecked:ip?.checked||ip?.when,dnsWhen:d?.when,ip:ip?.ip,verification:ip?.verification,source:ip?.source,ipWhen:ip?.when,cached:ip?.old,ipError:ip?.ipError,
     a:d?.a,aaaa:d?.aaaa,dnsOld:d?.old,results:entries.map(e=>e?.state),regions:entries.map(e=>e?.area),old:entries.map(e=>e?.old)}
 }
@@ -300,9 +302,7 @@ async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widget:bool
     previous.when<=Date.now()&&previous.next>Date.now()
   const check=lightCheckAt(item(c,'ip'))
   const lightDue=check>0&&Date.now()>=check
-  const platformOnly=mode==='media'||mode==='ai'||minimal&&jobs.length>0&&(!recent(get('lastMinimal520'),1800000)||(!lightDue&&!due(c,'ip')&&!due(c,'dns')))
-  if(minimal&&jobs.length&&platformOnly&&!recent(get('lastMinimal520'),1800000))memo('lastMinimal520',Date.now())
-  else if(minimal&&!platformOnly)memo('lastMinimal520',0)
+  const platformOnly=mode==='media'||mode==='ai'||minimal&&jobs.length>0&&!lightDue&&!due(c,'ip')&&!due(c,'dns')
   const wantIP=!platformOnly&&(!auto||(!uncertain&&c.paths.slice(targets.length,-1).some(x=>!!x&&!x.startsWith('REJECT'))&&due(c,'ip')))
   const cachedIP=item(c,'ip')
   const light=auto&&!platformOnly&&!wantIP&&lightDue
@@ -377,59 +377,80 @@ async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widget:bool
         if(!unsafe)pending.push({id:'site'+i,data:{...result,i,hops:links},failed:!!result.retry})
     })
   }
-  const tasks=Promise.all([ipTask(),dnsTask(),serviceTask()].map(task=>auto?task.catch(()=>undefined):task))
-  if(auto)await within(tasks.catch(()=>null),cutoff)
-  else await tasks
-  const finished=pending.slice()
-  if(auto)for(const i of jobs)if(!reasons[i]?.note.includes('组件预算'))skipReason(i,finished.some(t=>t.id==='site'+i)?'等待线路复核':'未获得完整响应')
-  if(!finished.length||Date.now()>=end)return {c,message:'检测超时，保留缓存'}
-  const dnsOnly=auto&&finished.every(t=>t.id==='dns')
-  const status=dnsOnly?await within(read('loon_status'),end):null
-  const after=dnsOnly?(status&&JSON.stringify([status.activeProfile,status.flowMode])===c.scope?c:null)
-    :auto?await within(verifyBatch480(c,finished,end),end):await live(only)
-  const checkedStart=status?.startedAt??after?.tunnel
-  if(tunnelChanged(c,{startedAt:checkedStart})){
-    noteReconnect(c,checkedStart)
-    return {c,message:'隧道切换，检测延后'}
-  }
-  if(!after||Date.now()>=end)return {c,message:'复核超时，保留缓存'}
-  const extra=finished.flatMap(t=>hops(t.data).map(h=>h.url)).filter(url=>!after.extra[url])
-  if(extra.length){
-    const more=auto?(await within(after.match(extra),end)||[]):await after.match(extra)
-    extra.forEach((url,i)=>after.extra[url]=more[i]||'')
-  }
-  if(Date.now()<end)after.saveRoutes?.()
-  let count=0,done=0,ipSaved=false
-  for(const {id,data,failed} of finished){
-    if(Date.now()>=end||beforeReset(start))break
-    if(id==='ip'&&data.host&&!c.paths[ipIndex(data.host)])continue
-    if(id.startsWith('site')&&(!primaryReady(after,Number(id.slice(4)))||hops(data).some(h=>!after.extra[h.url])))continue
-    if(route(c,id,data)!==route(after,id,data))continue
-    if(get(id)?.when>start)continue
-    if(id.startsWith('site')){
-      done++
-      if(success(data.state))count++
+  let count=0,done=0,ipSaved=false,lastContext=c
+  const source=mode==='auto'?origin:zone?'分区手动':'设置'
+  const flush=async(finished:typeof pending,end:number)=>{
+    const dnsOnly=auto&&finished.every(t=>t.id==='dns')
+    const status=dnsOnly?await within(read('loon_status'),end):null
+    const after=dnsOnly?(status&&JSON.stringify([status.activeProfile,status.flowMode])===c.scope?c:null)
+      :auto?await within(verifyBatch480(c,finished,end),end):await live(only)
+    const checkedStart=status?.startedAt??after?.tunnel
+    if(tunnelChanged(c,{startedAt:checkedStart})){
+      noteReconnect(c,checkedStart)
+      return {c,message:'隧道切换，检测延后'}
     }
-    if(id==='ip'&&data.checkOnly){
-      const cur=item(after,id)
-      if(cur?.when===data.when&&cur?.tag===data.tag){
-        const at=Date.now()
-        put(id,{...cur,checked:data.verified?at:cur.checked,checkAfter:at+(data.verified?hour/2:hour/4)})
+    if(!after||Date.now()>=end)return {c,message:'复核超时，保留缓存'}
+    const extra=finished.flatMap(t=>hops(t.data).map(h=>h.url)).filter(url=>!after.extra[url])
+    if(extra.length){
+      const more=auto?(await within(after.match(extra),end)||[]):await after.match(extra)
+      extra.forEach((url,i)=>after.extra[url]=more[i]||'')
+    }
+    if(Date.now()<end&&!beforeReset(start))after.saveRoutes?.()
+    lastContext=after
+    for(const {id,data,failed} of finished){
+      if(Date.now()>=end||beforeReset(start)||origin==='维护'&&!maintenanceOn())break
+      if(id==='ip'&&data.host&&!c.paths[ipIndex(data.host)])continue
+      if(id.startsWith('site')&&(!primaryReady(after,Number(id.slice(4)))||hops(data).some(h=>!after.extra[h.url])))continue
+      if(route(c,id,data)!==route(after,id,data))continue
+      if(get(id)?.when>start||id==='ip'&&get(id)?.checked>start)continue
+
+      if(id==='ip'&&data.checkOnly){
+        const cur=item(after,id)
+        if(cur?.when===data.when&&cur?.tag===data.tag){
+          const at=Date.now()
+          if(memo(id,{...cur,checked:data.verified?at:cur.checked,checkAfter:at+(data.verified?hour/2:hour/4)}))memo('write5216.ip',{name:'IP 轻查',at,origin:source,state:data.verified?'一致':'未确认，保留样本'})
+        }
+        continue
       }
-      continue
+      if(id.startsWith('site')){
+        data.collector=mode==='auto'?(origin==='维护'?'维护':'组件自动 · '+origin):zone?'手动分区':'设置检测'
+        data.collectedVersion='5.2.16'
+      }
+      try{commit(after,id,data,failed)}catch{continue}
+      const key=id.startsWith('site')?(data.i<6?'media':'ai'):id
+      memo('write5216.'+key,{name:id.startsWith('site')?sites[data.i][0]:id.toUpperCase(),at:Date.now(),origin:source,state:data.state||(failed?'失败':'完成')})
+      if(id.startsWith('site')){done++;if(success(data.state))count++;delete reasons[data.i]}
+      if(id.startsWith('site')&&mode==='auto'&&origin!=='维护'){
+        const written=get(id)
+        if(written?.when>=start&&written.collector===data.collector&&written.collectedVersion===data.collectedVersion)
+          memo('autoSites5216.'+data.i,{at:written.when,size:origin,state:data.state,valid:written.ok&&!['拒绝','分流差异','未知'].includes(data.state)})
+      }
+      if(id==='ip')ipSaved=true
     }
-    if(id.startsWith('site')){
-      data.collector=mode==='auto'?(origin==='维护'?'维护':'组件自动 · '+origin):zone?'手动分区':'设置检测'
-      data.collectedVersion='5.2.15'
-    }
-    commit(after,id,data,failed)
-    if(id.startsWith('site')&&mode==='auto'&&origin!=='维护'){
-      const written=get(id)
-      if(written?.when>=start&&written.collector===data.collector&&written.collectedVersion===data.collectedVersion)
-        memo('autoSites5215.'+data.i,{at:written.when,size:origin,state:data.state,valid:written.ok&&!['拒绝','分流差异','未知'].includes(data.state)})
-    }
-    if(id==='ip')ipSaved=true
+    return null
   }
+  const tasks=Promise.all([ipTask(),dnsTask(),serviceTask()].map(task=>auto?task.catch(()=>undefined):task))
+  const early=new Set<string>()
+  if(auto){
+    // One bounded checkpoint while slow peers are still loading.
+    if(cutoff-Date.now()>1150){
+      const ready=await within(tasks,Date.now()+650)
+      const chunk=pending.filter(x=>!x.data.changed)
+      if(!ready&&chunk.length&&!beforeReset(start)){
+        await flush(chunk,Math.min(cutoff,Date.now()+850)).catch(()=>null)
+        for(const x of chunk)if((get(x.id)?.when||0)>=start||x.data.checkOnly&&get(x.id)?.checkAfter>Date.now())early.add(x.id)
+      }
+    }
+    await within(tasks,cutoff)
+  }else await tasks
+  const finished=pending.slice()
+  const remaining=finished.filter(x=>!early.has(x.id))
+  if(auto)for(const i of jobs)if(!early.has('site'+i)&&!reasons[i]?.note.includes('组件预算'))skipReason(i,finished.some(t=>t.id==='site'+i)?'等待线路复核':'未获得完整响应')
+  if(!finished.length||Date.now()>=end)return {c:lastContext,message:'检测超时，保留缓存'}
+  if(beforeReset(start))return {c,message:'隧道切换，检测延后'}
+  const issue=remaining.length?await flush(remaining,end):null
+  if(issue)return {...issue,c:lastContext}
+  const after=lastContext
   if(wantIP&&!ipSaved)summary='IP 线路变化或有更新结果，本次未写入。'
   if(auto)return {c:after,message:(deferredAI?'预算不足，延后 AI · ':'')+(wantIP&&!ipSaved?'IP 延后 · ':'')+'平台更新 '+done+' / '+jobs.length+(finished.some(t=>t.failed)?' · 部分失败':'')+(finished.length<jobs.length+Number(wantIP||light)+Number(wantDNS)?' · 部分延后':'')}
   return {c:after,message:(only?'':'已更新 '+done+'/'+(platformOnly?6:12)+'，确认解锁或可用 '+count+' 项。')+summary}
@@ -763,10 +784,10 @@ function history453(size='大'):any[]{
 }
 function versioned(key:string){
   const row=get(key)
-  return row?.version==='5.2.15'?row:null
+  return row?.version==='5.2.16'?row:null
 }
 export function fastNext(source:string){
-  const q={version:'5.2.15',source,when:Date.now(),id:String(Date.now())+'-'+Math.random()}
+  const q={version:'5.2.16',source,when:Date.now(),id:String(Date.now())+'-'+Math.random()}
   memo('quick451',q)
 }
 export function startWidget(family='systemLarge'){
@@ -778,13 +799,13 @@ export function startWidget(family='systemLarge'){
   const tag=String(begin)+'-'+Math.random()
   if(['竖屏','超大','小','中','大'].includes(size)){
     const a=get('wake500'+size)
-    memo('wake500'+size,[{at:begin,tag,targetAt:fast?0:expected,fast:!!fast,version:'5.2.15'},...(Array.isArray(a)?a:[])].slice(0,120))
+    memo('wake500'+size,[{at:begin,tag,targetAt:fast?0:expected,fast:!!fast,version:'5.2.16'},...(Array.isArray(a)?a:[])].slice(0,120))
   }
   const prev=get('diag452'+size)
   const cold=!versioned('boot500'+size)
-  const interrupted=prev?.version==='5.2.15'&&prev.stage!=='已提交'&&prev.stage!=='启动卡'&&prev.begin<=begin-15000&&prev.begin>=begin-86400000
+  const interrupted=prev?.version==='5.2.16'&&prev.stage!=='已提交'&&prev.stage!=='启动卡'&&prev.begin<=begin-15000&&prev.begin>=begin-86400000
   const targetAt=fast?0:expected
-  const run={cold,interrupted,targetAt,version:'5.2.15',begin,tag,source,size,id:fast?q.id:''}
+  const run={cold,interrupted,targetAt,version:'5.2.16',begin,tag,source,size,id:fast?q.id:''}
   memo('diag452'+size,{...run,stage:'已启动',steps:['启动']})
   return run
 }
@@ -831,17 +852,17 @@ export async function recover518(){
 }
 export function upgradeRequest(){
   const now=Date.now()
-  if(recent(get('upgrade5215')?.when,300000))return false
+  if(recent(get('upgrade5216')?.when,300000))return false
   const seen=sizes501.filter(k=>recent(get('post452'+k)?.at,86400000)||recent(get('diag452'+k)?.begin,86400000))
   const due=seen.filter(k=>{
     if(peerPaused(k))return false
     const d=get('diag452'+k),p=get('post452'+k)
-    if(d?.version==='5.2.15'&&d.stage!=='已提交'&&recent(d.begin,15000))return false
-    return (d?.stage!=='已提交'&&d?.begin>=Number(p?.begin||0))||p?.version!=='5.2.15'||!p.card||!recent(p.basic,1200000)||!recent(p.at,1200000)
+    if(d?.version==='5.2.16'&&d.stage!=='已提交'&&recent(d.begin,15000))return false
+    return (d?.stage!=='已提交'&&d?.begin>=Number(p?.begin||0))||p?.version!=='5.2.16'||!p.card||!recent(p.basic,1200000)||!recent(p.at,1200000)
   })
   if(seen.length&&!due.length)return false
-  memo('upgrade5215',{when:now})
-  if(!recent(versioned('quick451')?.when,15000))fastNext(!seen.length||due.some(k=>get('post452'+k)?.version!=='5.2.15')?'版本升级':'快照逾期')
+  memo('upgrade5216',{when:now})
+  if(!recent(versioned('quick451')?.when,15000))fastNext(!seen.length||due.some(k=>get('post452'+k)?.version!=='5.2.16')?'版本升级':'快照逾期')
   return true
 }
 function recordRegular(now:number,ok:boolean,prior:any){
@@ -866,7 +887,7 @@ export function markWidget(run:Run,stage:string,info:any={}){
     if(Array.isArray(wakes))memo('wake500'+run.size,wakes.map(w=>w?.tag===run.tag?
       {...w,returned:true,card:!!info.card,snapshot:!!info.card&&!!prior?.basic&&prior.tag===run.tag&&prior.mcp==='正常'&&prior.cache!=='写入失败'&&recent(prior.basic,900000),skip:!!prior?.budgetSkip&&prior.tag===run.tag}:w))
     if(info.card&&prior?.tag===run.tag&&prior.mcp==='正常'&&prior.cache!=='写入失败'&&!prior.fallback&&!info.fallback&&recent(prior.basic,1200000)){
-      const key='peer5215'+run.size,p=get(key)
+      const key='peer5216'+run.size,p=get(key)
       if(p?.waiting&&p.at<=run.begin)memo(key,{...p,waiting:false,attempts:0,answers:(p.answers||0)+1,answered:now})
     }
     if(prior?.tag!==run.tag)return
@@ -909,7 +930,7 @@ export function binding470(){
   return sizes501.map(k=>{
     const d=get('diag452'+k),p=get('post452'+k)
     if(!d&&!p)return k+' · 无记录'
-    const state=d?.begin>=Number(p?.begin||0)&&d?.stage!=='已提交'?(recent(d.begin,15000)?'执行中':'未确认提交'):!p?.card?'无正式卡片':p.version!=='5.2.15'?'旧版提交':(!recent(p.basic,1200000)||!recent(p.at,1200000))?'快照逾期':'已提交'
+    const state=d?.begin>=Number(p?.begin||0)&&d?.stage!=='已提交'?(recent(d.begin,15000)?'执行中':'未确认提交'):!p?.card?'无正式卡片':p.version!=='5.2.16'?'旧版提交':(!recent(p.basic,1200000)||!recent(p.at,1200000))?'快照逾期':'已提交'
     const pending=d?.tag&&p?.tag&&d.tag!==p.tag&&d.begin>=p.begin&&d.stage!=='已提交'
     return k+' · '+(pending?'本轮 '+state+'（'+d.stage+'）':'上次记录 '+state)+' · 启动 '+(d?.version||'—')+' '+hm(d?.begin)+(pending?' · 上轮提交 ':' · 提交 ')+(p?.version||'—')+' '+hm(p?.at)+' · 快照 '+hm(p?.basic)
   }).join('\n')
@@ -939,7 +960,7 @@ export function diagnostics(){
   const d=['大','竖屏','超大','小','中'].map(k=>get('diag452'+k)).filter(Boolean).sort((a,b)=>b.begin-a.begin)[0]
   const size=d?.size||'大'
   const b=previousBase(),task=get('work451'),q=versioned('quick451'),p=get('post452'+size)
-  const log=history453(size),regular=regularHistory(size).filter(x=>x.version==='5.2.15'),dueAt=versioned('next454'+size)?.date
+  const log=history453(size),regular=regularHistory(size).filter(x=>x.version==='5.2.16'),dueAt=versioned('next454'+size)?.date
   const latest=regular[0]?.at
   const routes=b&&cachedRoutes(b),exit=routes&&item(routes,'ip'),dnsSample=routes&&item(routes,'dns')
   const age=(at:number)=>at&&at<=Date.now()?Math.floor((Date.now()-at)/60000)+' 分钟前':'暂无'
@@ -947,14 +968,14 @@ export function diagnostics(){
   const rows=previousBase()?.rows||null
   const cache=rows?cardLabel(measurement(rows),speedReading(rows)):'暂无有效基础快照'
   return [
-    '设置 5.2.15 · '+size+'组件启动 '+(d?.version||'旧版或未知')+' · 提交 '+(p?.version||'旧版或未知'),
+    '设置 5.2.16 · '+size+'组件启动 '+(d?.version||'旧版或未知')+' · 提交 '+(p?.version||'旧版或未知'),
     '隧道运行 '+uptime518(b?.st?.uptimeSeconds)+' · 快照时长 · 维护入口 '+(maintenanceOn()?'允许':'关闭'),
     '本轮尝试 流媒体 '+(d?.mediaBatch||0)+' · AI '+(d?.aiBatch||0)+' · 成功写入 '+(d?.progress||0)+' · 可补测 '+(d?.untested??'—')+' · '+(task?.note||'暂无'),
-    peerStatus(),platformCoverage(b),
+    moduleLog(),peerStatus(),platformCoverage(b),
     '分区刷新  '+(get('zone480')?.note||'暂无')+' · '+stamp451(get('zone480')?.when),
     ...['小','中','大','竖屏','超大'].map(k=>{
       const a=get('post452'+k),n=versioned('next454'+k)
-      const reg=regularHistory(k).filter(x=>x.version==='5.2.15')
+      const reg=regularHistory(k).filter(x=>x.version==='5.2.16')
       const gaps=reg.slice(1,5).map((x,i)=>Math.round((reg[i].at-x.at)/6000)/10)
       const last=reg[0]
       const delta=last?.targetAt&&last.begin?Math.round((last.begin-last.targetAt)/6000)/10:null
@@ -967,7 +988,7 @@ export function diagnostics(){
     '本版近 24 小时 · 每种尺寸最多保留 120 条启动记录。距今单列，不计入已完成间隔。',
     ...sizes501.map(k=>{
       const a=get('wake500'+k)
-      const wakes=(Array.isArray(a)?a:[]).filter(x=>recent(x?.at,86400000)&&!x.fast&&x.version==='5.2.15')
+      const wakes=(Array.isArray(a)?a:[]).filter(x=>recent(x?.at,86400000)&&!x.fast&&x.version==='5.2.16')
       const times=Array.from(new Set<number>(wakes.map(x=>Number(x.at)))).sort((a,b)=>b-a)
       const gaps=times.slice(1).map((t,i)=>times[i]-t)
       const ordered=gaps.slice().sort((a,b)=>a-b)
@@ -982,13 +1003,13 @@ export function diagnostics(){
       const d=get('diag452'+k),p=get('post452'+k),t=versioned('next454'+k)?.date
       if(!d&&!p)return ''
       const lag=Number(t)>0&&Date.now()>t?Math.floor((Date.now()-t)/60000):0
-      const state=d?.stage!=='已提交'&&d?.begin>=Number(p?.begin||0)?(recent(d.begin,15000)?'执行中':'未确认提交 · '+(d.stage||'未知阶段')):lag>0&&d?.begin<t?'目标已过 '+lag+' 分，未记录后续启动':p?.version!=='5.2.15'?'检查版本绑定':!recent(p.basic,1200000)?'数据逾期':'提交已返回，桌面显示待确认'
+      const state=d?.stage!=='已提交'&&d?.begin>=Number(p?.begin||0)?(recent(d.begin,15000)?'执行中':'未确认提交 · '+(d.stage||'未知阶段')):lag>0&&d?.begin<t?'目标已过 '+lag+' 分，未记录后续启动':p?.version!=='5.2.16'?'检查版本绑定':!recent(p.basic,1200000)?'数据逾期':'提交已返回，桌面显示待确认'
       return k+' · '+state
     }),
     ...['竖屏','超大'].map(size=>get('diag452'+size)).filter(x=>x?.steps?.length).map(x=>x.size+' Radar '+x.version+' · '+x.steps.join(' → ')),
     'Radar '+size+'组件阶段  '+(d?.steps||[]).join(' → '),
-    '升级请求  '+stamp451(get('upgrade5215')?.when),
-    p?.version!=='5.2.15'?d?.version==='5.2.15'?'新版已启动，尚无新版提交':'尚无新版组件启动记录，请核对桌面绑定':!p.card?'上次提交为简化界面':d?.begin>p.at?'本轮已启动，尚未提交':'已提交 5.2.15，调用已返回，桌面显示请核对版本号',
+    '升级请求  '+stamp451(get('upgrade5216')?.when),
+    p?.version!=='5.2.16'?d?.version==='5.2.16'?'新版已启动，尚无新版提交':'尚无新版组件启动记录，请核对桌面绑定':!p.card?'上次提交为简化界面':d?.begin>p.at?'本轮已启动，尚未提交':'已提交 5.2.16，调用已返回，桌面显示请核对版本号',
     '基础缓存  '+(d?.cache||'未确认')+' · '+stamp451(d?.cacheAt),
     '刷新安排  '+(versioned('next454'+size)?.why||'未知')+' · 连续基础失败 '+(versioned('next454'+size)?.failures||0)+' 次',
     '基础快照健康  '+health+(b?.when?' · '+Math.floor((Date.now()-b.when)/60000)+' 分钟前':''),
@@ -1139,12 +1160,12 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
     markWidget(run,'本地首屏',{basic:old.when,mcp:'正常',cache:'首屏复用',retryAt:retryTarget(cached),skipFill:true,untested:large?(cached?backlog(cached).pending:12):0,unresolved:large&&backlog(cached).missing>0,cacheAt:old.when,note:'优先显示正式布局'})
     return {...old,complete:true,report:data,quick,paths:cached?.paths}
   }
-  const budgetKey='budget5215'+run.size
+  const budgetKey='budget5216'+run.size
   const priorBudget=get(budgetKey)
   const misses=recent(priorBudget?.at,hour)?Number(priorBudget.skips||0):0
   const aiRetry=misses>0&&priorBudget?.aiDeferred&&recent(old?.when,600000)
-  const rescue=large&&!quick&&(misses>=2||aiRetry)&&recent(old?.when,300000)
-  const reuse=rescue&&old&&recent(old.when,300000)&&old.st&&old.stats&&old.rows
+  const rescue=large&&!quick&&(aiRetry||misses>=2&&recent(old?.when,300000))
+  const reuse=rescue&&old&&recent(old.when,aiRetry?600000:300000)&&old.st&&old.stats&&old.rows
   const resumed=run.source==='快照逾期'&&old&&recent(old.when,10000)
   const cross=old&&(!run.id||['流媒体分区','AI 分区','IP 检测','下载轻测','下载深测','节点延迟','更换测速组','版本升级'].includes(run.source))&&old.owner&&old.owner!==run.size&&recent(old.when,8000)
   const b=reuse||resumed||cross||(quick&&['强制重读','基础按钮','节点流量'].includes(run.source)&&old&&recent(old.when,10000)&&get('manual451')?.message==='基础数据已更新')
@@ -1178,7 +1199,11 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
     markWidget(run,'核对线路')
     const result=await within(autoRefresh(b.st,b.rows,end,ids=>{attempted=ids;mediaBatch=ids.filter(i=>i<6).length;aiBatch=ids.length-mediaBatch},minimal,run.size).catch(()=>null),end)
     if(result){data=result;routes=cachedRoutes(b)||routes;const note=get('work451')?.note;if(/延后|失败|超时|预算|中断/.test(note))markWidget(run,'部分降级',{note})}
-    else markWidget(run,'限时降级',{note:result===null?'诊断读取失败':'诊断超时，沿用缓存'})
+    else {
+      routes=cachedRoutes(b)||routes
+      if(routes&&!beforeReset(run.begin))data=report(routes)
+      markWidget(run,'限时降级',{note:result===null?'诊断读取失败':'限时结束，重读已保存分项'})
+    }
   }
   if(large){
     const entry=data?.entries?.[4]
@@ -1324,14 +1349,14 @@ export function compareIntervals(previous=false){
  }
  return ['近 24 小时 · 最近 / 中位 / 最长（分钟）','常规启动含未提交，快照按采集时间去重。距末次快照不计入已完成间隔。'].concat(sizes501.map(k=>{
    const raw=get('wake500'+k),h=regularHistory(k)
-   return k+'\n'+(previous?['5.2.14','5.2.13','5.2.12']:['5.2.15','5.2.14','5.2.13']).map(v=>{
+   return k+'\n'+(previous?['5.2.15','5.2.14','5.2.13']:['5.2.16','5.2.15','5.2.14']).map(v=>{
      const times=(Array.isArray(raw)?raw:[]).filter(w=>w?.version===v&&!w.fast&&recent(w.at,86400000)).map(w=>w.at)
      const samples=points514(k,v,h)
      return 'v'+v+'  启动 '+describe(times)+'\n快照 '+describe(samples)+(samples.length?' · 距末次快照 '+fmt(Date.now()-samples[0])+' 分':'')
    }).join('\n')
  })).join('\n')
 }
-export function intervalSummary(version='5.2.15'){
+export function intervalSummary(version='5.2.16'){
  return sizes501.map(k=>{
  const h=regularHistory(k),points=points514(k,version,h)
  const mem=h.filter(x=>x.ok&&x.version===version&&Number.isFinite(x.mem)&&x.mem>0).map(x=>x.mem).sort((a,b)=>a-b),t=mem.length
@@ -1339,8 +1364,8 @@ export function intervalSummary(version='5.2.15'){
  const wakes:any[]=(Array.isArray(raw)?raw:[]).filter(w=>w?.version===version&&!w.fast&&recent(w.at,86400000))
  const nWake=wakes.length
  const rate=(flag:string)=>nWake?Math.round(100*wakes.filter(w=>w[flag]).length/nWake)+'%':'—'
- const detail=['5.2.0','5.2.1','5.2.2','5.2.3','5.2.4','5.2.5','5.2.6','5.2.7','5.2.8','5.2.9','5.2.10','5.2.11','5.2.12','5.2.13','5.2.14','5.2.15'].includes(version)&&nWake?' · 常规启动 '+nWake+' · 提交返回 '+rate('returned')+' · 近期快照提交 '+rate('snapshot')+' · 未确认 '+wakes.filter(w=>!w.returned&&!recent(w.at,30000)).length+' · 预算跳过 '+wakes.filter(w=>w.skip).length:''
- const offsets=(['5.2.0','5.2.1','5.2.2','5.2.3','5.2.4','5.2.5','5.2.6','5.2.7','5.2.8','5.2.9','5.2.10','5.2.11','5.2.12','5.2.13','5.2.14','5.2.15'].includes(version)?wakes.filter(w=>Number.isFinite(w.targetAt)&&w.targetAt>0).map(w=>[w.at,w.targetAt]):lagRows519(k,version,h)).map(x=>x[0]-x[1]).sort((a,b)=>a-b),m=offsets.length
+ const detail=['5.2.0','5.2.1','5.2.2','5.2.3','5.2.4','5.2.5','5.2.6','5.2.7','5.2.8','5.2.9','5.2.10','5.2.11','5.2.12','5.2.13','5.2.14','5.2.15','5.2.16'].includes(version)&&nWake?' · 常规启动 '+nWake+' · 提交返回 '+rate('returned')+' · 近期快照提交 '+rate('snapshot')+' · 未确认 '+wakes.filter(w=>!w.returned&&!recent(w.at,30000)).length+' · 预算跳过 '+wakes.filter(w=>w.skip).length:''
+ const offsets=(['5.2.0','5.2.1','5.2.2','5.2.3','5.2.4','5.2.5','5.2.6','5.2.7','5.2.8','5.2.9','5.2.10','5.2.11','5.2.12','5.2.13','5.2.14','5.2.15','5.2.16'].includes(version)?wakes.filter(w=>Number.isFinite(w.targetAt)&&w.targetAt>0).map(w=>[w.at,w.targetAt]):lagRows519(k,version,h)).map(x=>x[0]-x[1]).sort((a,b)=>a-b),m=offsets.length
  const lag=m?' · 启动偏差中位 '+fmt((offsets[(m-1)>>1]+offsets[m>>1])/2)+' 分，P95 '+fmt(offsets[Math.ceil(m*.95)-1])+' 分，最晚延后 '+fmt(Math.max(0,offsets[m-1]))+' 分（'+m+' 次）':' · 暂无目标偏差'
  const suffix=t?' · Loon 中位 '+((mem[(t-1)>>1]+mem[t>>1])/2000000).toFixed(1)+' MB（'+t+' 次）':''
  const gaps=points.slice(1).map((x,i)=>points[i]-x),sorted=gaps.slice().sort((a,b)=>a-b),n=gaps.length
@@ -1364,7 +1389,7 @@ export function uptime518(seconds:any){
  return h>=24?Math.floor(h/24)+'天'+h%24+'时':h?h+'时'+String(min%60).padStart(2,'0')+'分':min?min+'分':'<1分'
 }
 function peerPaused(size:string){
- const state=get('peer5215'+size)
+ const state=get('peer5216'+size)
  const last=Math.max(get('post452'+size)?.begin||0,get('diag452'+size)?.begin||0)
  return state?.attempts>=2&&last<=state.observed&&recent(state.at,hour)
 }
@@ -1380,11 +1405,11 @@ function newerResult(p:any,a:any){
   return recent(p.coverageAt,300000)&&p.coverageAt>Math.max(a?.coverageAt||0,a?.at||0)
 }
 export function requestPeers(run:Run){
- const now=Date.now(),p=versioned('post452'+run.size),sync=get('sync5215')
+ const now=Date.now(),p=versioned('post452'+run.size),sync=get('sync5216')
  if(!sizes501.includes(run.size)||!p?.card||p.tag!==run.tag||!recent(p.basic,900000)||recent(sync?.at,60000))return false
  const due=sizes501.filter(k=>{
    if(k===run.size||peerPaused(k))return false
-   const a=get('post452'+k),d=get('diag452'+k),q=get('peer5215'+k)
+   const a=get('post452'+k),d=get('diag452'+k),q=get('peer5216'+k)
    const oldVersion=!!a?.version&&a.version!==run.version
    const hasAnswer=q?.waiting===false&&!q?.failed&&q?.answered>=q?.at&&['大','竖屏','超大'].includes(k)&&newerResult(p,a)
    const cooldown=q?.failed?60000:oldVersion?300000:hasAnswer?300000:600000
@@ -1397,9 +1422,9 @@ export function requestPeers(run:Run){
    const overdue=!!a?.card&&!recent(a.basic,1200000)&&recent(p.basic,300000)&&p.basic>Number(a.basic||0)
    return overdue||freshResults||oldVersion&&recent(p.basic,300000)||recent(p.basic,60000)&&(active||a?.version!==run.version||!a?.card||!recent(a.basic,1200000)||!recent(a.at,1200000))
  })
- if(!due.length||!memo('sync5215',{at:now,tag:run.tag,state:'已申请',sizes:due.join('、')})||get('sync5215')?.tag!==run.tag)return false
+ if(!due.length||!memo('sync5216',{at:now,tag:run.tag,state:'已申请',sizes:due.join('、')})||get('sync5216')?.tag!==run.tag)return false
  for(const k of due){
-   const key='peer5215'+k,q=get(key)
+   const key='peer5216'+k,q=get(key)
    const observed=Math.max(get('post452'+k)?.begin||0,get('diag452'+k)?.begin||0)
    memo(key,{...q,tag:run.tag,at:now,observed,waiting:true,failed:false,requests:(q?.requests||0)+1,
      attempts:observed===q?.observed?Number(q.attempts||0)+1:1})
@@ -1408,19 +1433,57 @@ export function requestPeers(run:Run){
 }
 export function maintenanceOn(){return get('allow518')===true}
 export function toggleMaintenance(){memo('allow518',!maintenanceOn());return maintenanceOn()}
+export function latencyAuto(){return get('latencyOpt5216')===true}
+export function toggleLatencyAuto(){memo('latencyOpt5216',!latencyAuto());return latencyAuto()}
+export function maintenanceResult(ok:boolean){
+ const x=get('maint5216')
+ if(x&&recent(x.at,30000))memo('maint5216',{...x,reload:ok?'重载已返回':'重载失败'})
+}
+function moduleLog(){
+ const t=get('maint5216'),b=previousBase(),board=savedBoard(),scope=flowScope()
+ const lines=['最近维护 '+(t?stamp451(t.at)+' · '+t.note+' · '+(t.reload||'未申请重载'):'暂无触发'),
+   '基础 '+stamp451(b?.when)+' · '+(b?.owner||'暂无')+' · '+ranges[scope]+' '+stamp451(board&&board.id===b?.stats?.neId?board.at:0)]
+ for(const key of ['ip','dns','media','ai']){
+   const x=get('write5216.'+key)
+   if(x&&!beforeReset(x.at))lines.push(x.name+' '+stamp451(x.at)+' · '+x.origin+' · '+x.state)
+ }
+ return lines.join('\n')
+}
 export async function maintain518(){
  if(!maintenanceOn())return false
- const now=Date.now(),last=get('tick518')
+ const now=Date.now(),last=get('tick518'),scope=flowScope()
  if(recent(last?.at,300000))return false
- const prev=previousBase(),work=prev&&cachedRoutes(prev)
- const check=work&&lightCheckAt(item(work,'ip'))
- if(prev&&recent(prev.when,600000)&&work&&(!check||check>Date.now())&&!backlog(work).pending&&!backlog(work).missing&&!due(work,'ip')&&!due(work,'dns'))return false
  const token=now+'-'+Math.random()
  if(!memo('tick518',{at:now,token})||get('tick518')?.token!==token)return false
- const b=await basic(now+2300,'维护')
- if(!b.complete||b.issue||!maintenanceOn())return false
- await within(autoRefresh(b.st,b.rows,now+6500,undefined,false,'维护').catch(()=>null),now+6500)
- return true
+ const note=(s:string)=>{if(get('tick518')?.token===token)memo('maint5216',{at:now,note:s})}
+ note('读取基础信息')
+ try{
+  const prev=previousBase(),work=prev&&cachedRoutes(prev),board=savedBoard(scope)
+  const check=work&&lightCheckAt(item(work,'ip'))
+  const needBoard=!board||board.id!==prev?.stats?.neId||!recent(board.at,600000)||board.partial
+  const latencyDue=(rows:any[])=>latencyAuto()&&!recent(get('bench5216'),1800000)&&measurement(rows).age>=0.5
+  if(prev&&recent(prev.when,600000)&&work&&!needBoard&&!latencyDue(prev.rows)&&(!check||check>now)&&!backlog(work).pending&&!backlog(work).missing&&!due(work,'ip')&&!due(work,'dns')){
+    const delayed=sizes501.some(size=>{
+      const p=get('post452'+size)
+      return p&&recent(p.at,86400000)&&!recent(p.basic,1200000)&&prev.when>Number(p.basic||0)
+    })
+    note(delayed?'已有更新快照，申请同步':'共享数据仍有效');return delayed
+  }
+  const b=await basic(now+2300,'维护')
+  if(!b.complete||b.issue||!maintenanceOn()){note(b.issue||'基础不全或维护已关闭');return false}
+  note('基础完成，复核分项')
+  const end=now+7800
+  const flow=needBoard||board?.id!==b.stats.neId?within(nodeBoard(b.stats,Math.min(end,Date.now()+2100),scope).catch(()=>undefined),end):Promise.resolve(board)
+  const batch:number[]=[]
+  const [traffic,report]=await Promise.all([flow,within(autoRefresh(b.st,b.rows,end,ids=>batch.push(...ids),false,'维护').catch(()=>null),end)])
+  const count=batch.filter(i=>{const v=get('site'+i);return v?.collector==='维护'&&v.when>=now}).length
+  let msg=(traffic?.at===b.stats.at510?(traffic?.partial?'流量部分完成':'流量已复核'):needBoard?'流量待复核':'流量复用')+' · '+(report?'平台写入 '+count+'/'+batch.length:'检测延后')
+  if(maintenanceOn()&&latencyDue(b.rows)&&Date.now()<end-1800&&memo('bench5216',Date.now())){
+    msg+=' · 延迟 '+(await within(lightLatency(end).catch(()=>'失败'),end)||'延后')
+  }
+  note(msg)
+  return maintenanceOn()
+ }catch{note('维护异常，保留已有结果');return maintenanceOn()&&previousBase()?.started>=now}
 }
 
 function lagRows519(k:string,v:string,h:any[]):number[][]{
@@ -1436,26 +1499,26 @@ function archiveLag519(k:string,v:string,h:any[]){
  if(/^5[.][0-9]+[.][0-9]+$/.test(v))memo('regularLog474.lag.'+v+'.'+k,lagRows519(k,v,h))
 }
 export function peerResult(run:Run,ok:boolean){
- const s=get('sync5215')
+ const s=get('sync5216')
  if(s?.tag!==run.tag)return
  for(const size of s.sizes.split('、')){
-   const key='peer5215'+size,q=get(key)
+   const key='peer5216'+size,q=get(key)
    if(q?.tag===run.tag)memo(key,{...q,...(!ok&&q.waiting?{waiting:false,attempts:Math.max(0,q.attempts-1)}:{}),failed:!ok,returns:(q.returns||0)+Number(ok)})
  }
- memo('sync5215',{...s,state:ok?'请求返回':'请求失败'})
+ memo('sync5216',{...s,state:ok?'请求返回':'请求失败'})
 }
 function peerStatus(){
- const s=get('sync5215')
+ const s=get('sync5216')
  if(!s?.sizes)return '跨尺寸恢复 · 暂无请求'
  const states=sizes501.map(k=>{
-   const q=get('peer5215'+k)
+   const q=get('peer5216'+k)
    if(!q)return ''
    return k+' '+(q.requests||0)+'/'+(q.returns||0)+'/'+(q.answers||0)+' '+(peerPaused(k)?'冷却中，最长60分':q.failed?'请求失败':q.waiting?'待提交':'已响应')
  }).filter(Boolean)
  return '跨尺寸恢复 · 申请/返回/后续有效提交（本版累计）\n'+states.join(' · ')
 }
 export function autoCoverage(){
- const rows=sites.map((_,i)=>get('autoSites5215.'+i))
+ const rows=sites.map((_,i)=>get('autoSites5216.'+i))
  const mark=(x:any)=>recent(x?.at,86400000)
  const count=(a:any[])=>a.filter(mark).length
  const valid=rows.filter(x=>mark(x)&&x.valid).length
@@ -1474,9 +1537,10 @@ function platformCoverage(b:any){
  const records=d.entries.filter(e=>e&&!e.old)
  const evidence=records.filter(e=>e.ok&&!['拒绝','分流差异','未知'].includes(e.state)).length
  const failed=records.filter(e=>!e.ok).length
- const automated=records.filter(e=>e.collectedVersion==='5.2.15'&&e.collector?.startsWith('组件自动')).length
+ const automated=records.filter(e=>e.collectedVersion==='5.2.16'&&e.collector?.startsWith('组件自动')).length
+ const maintained=records.filter(e=>e.collectedVersion==='5.2.16'&&e.collector==='维护').length
  const counts=[0,6].map(i=>d.entries.slice(i,i+6).filter(e=>e&&!e.old).length)
- return '有效期内记录 '+(counts[0]+counts[1])+'/12 · 流媒体 '+counts[0]+'/6 · AI '+counts[1]+'/6 · 待补 '+q.pending+' · 待核对 '+q.missing+'\n有效证据 '+evidence+'/12 · 失败退避 '+failed+' · 其他 '+(records.length-evidence-failed)+'（有效证据不代表解锁）'+'\n当前记录中由本版组件自动写入 '+automated+'/12'
+ return '有效期内记录 '+(counts[0]+counts[1])+'/12 · 流媒体 '+counts[0]+'/6 · AI '+counts[1]+'/6 · 待补 '+q.pending+' · 待核对 '+q.missing+'\n有效证据 '+evidence+'/12 · 失败退避 '+failed+' · 其他 '+(records.length-evidence-failed)+'（有效证据不代表解锁）'+'\n当前记录中由本版组件自动写入 '+automated+'/12 · 维护写入 '+maintained+'/12'
 }
 // Never use display strings as identities. Synthetic rows carry an explicit kind.
 export function flowLayout(board:Board|undefined,width:number,room:number){

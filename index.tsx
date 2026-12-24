@@ -1,12 +1,13 @@
 import { display500, toggle500, relative491, setRelative491, measureDownload, budget, setBudget, history, type SpeedReport } from './client'
 import { HStack, Spacer, Navigation, NavigationStack, ScrollView, Script, Widget, VStack, Text, SecureField, Button, useState, RoundedRectangle } from 'scripting'
 import { hasKey, read, saveToken, policies, currentGroup, chooseGroup } from './client'
-import { maintenanceOn,toggleMaintenance,autoCoverage,compareIntervals,intervalSummary,flowScope,chooseScope,refreshBoard,ranges,boardDetails, binding470, force470, recover518, fastNext, manualBase, diagnostics, speedIP, deep, type DeepMode, diagnose, refreshIP, sampleDetails, serviceDetails } from './checks'
+import { latencyAuto,toggleLatencyAuto,maintenanceOn,toggleMaintenance,autoCoverage,compareIntervals,intervalSummary,flowScope,chooseScope,refreshBoard,ranges,boardDetails, binding470, force470, recover518, fastNext, manualBase, diagnostics, speedIP, deep, type DeepMode, diagnose, refreshIP, sampleDetails, serviceDetails } from './checks'
 
 function requestFrame(source:string){fastNext(source);Widget.reloadAll()}
 let activeSpeed=false,activeDeep=false
 function Setup() {
   const [range,setRange]=useState(flowScope())
+  const [bench,setBench]=useState(latencyAuto())
   const [enabled518,set518]=useState(maintenanceOn())
   const [helpOpen,setHelpOpen]=useState(false)
   const [autoRows,setAutoRows]=useState('')
@@ -170,7 +171,7 @@ function Setup() {
     finally { setBusy(false) }
   }
   return <NavigationStack><ScrollView><VStack alignment="leading" spacing={12} padding={20}>
-    <Text font={14} foregroundStyle="#3688EF">Loon Radar Share · 5.2.15</Text>
+    <Text font={14} foregroundStyle="#3688EF">Loon Radar Share · 5.2.16</Text>
     <VStack spacing={6} alignment="leading" padding={12} frame={{maxWidth:'infinity',alignment:'leading'}} background={<RoundedRectangle cornerRadius={15} fill={{light:'#EEF5FF',dark:'#202E42'}}/>}>
       <Text font={17} fontWeight="bold">Loon Radar Share 504 · 独立实例</Text>
       <Text font={13}>请长按桌面组件，选择「编辑小组件」，将脚本改为「Loon Radar Share 504」，参数留空。已绑定 504 的组件无需改名。每个尺寸只记录最近一轮提交。同尺寸多块组件共用一行，桌面请逐块核对版本和快照时间。提交返回不保证桌面已重绘。</Text>
@@ -227,19 +228,20 @@ function Setup() {
     {(['version','clock','dot'] as const).map((key,i)=><Button key={key} title={['版本徽标','快照时间显示','快照图标'][i]+' · '+(ui500[key]?'开':'关')} action={()=>{apply500(toggle500(key));requestFrame('标题显示')}}/>)}
     <Text font={11}>核对状态只统计同一出口的独立来源。地址不同的结果分开处理，地区、ASN 或可比标记冲突显示有分歧。双源不保证住宅属性。</Text>
     <Button title={'快照时间 · '+(relative?'相对时间':'时刻')} action={()=>{showRelative(setRelative491(!relative));requestFrame('时间显示')}}/>
-    <Text font={11}>时间图标表示渲染时的基础快照状态。灰为 15 分钟内，黄为 15–30 分钟，橙为读取不全或超过 30 分钟，红为超过 1 小时。默认显示快照时刻。相对时间随系统显示，图标仅代表渲染时的状态。小号和中号地区取自策略选择，平台卡片中的 ≈ 表示推断。IP 分数来自查询服务，仅作估算。</Text>
+    <Text font={11}>时间图标表示渲染时的基础快照状态。灰为 15 分钟内，黄为 15–30 分钟，橙为读取不全或超过 30 分钟，红为超过 1 小时。默认显示动态快照年龄，保留手动时刻偏好。相对时间随系统显示，图标仅代表渲染时的状态。小号和中号地区取自策略选择，平台卡片中的 ≈ 表示推断。IP 分数来自查询服务，仅作估算。</Text>
     <Button title={'自动化维护入口 · '+(enabled518?'已允许':'关闭')} action={()=>set518(toggleMaintenance())}/>
-    <Text font={11}>默认关闭，不注册 Cron。开启后可由快捷指令调用本脚本的 Intent。仅按需刷新基础数据和诊断，最多每 5 分钟一次，不测速。需另行安排触发，可能使用蜂窝流量。</Text>
+    {enabled518?<Button title={'维护时轻测延迟 · '+(bench?'开':'关')} action={()=>setBench(toggleLatencyAuto())}/>:null}
+    <Text font={11}>默认关闭。允许后需另行安排 Cron 或快捷指令调用后台 Run Script，建议每 15 分钟一次。按需更新基础、节点、平台和 IP，5 分钟内去重。可选延迟复查至少间隔 30 分钟，不做下载测速。可能使用蜂窝流量。</Text>
     <Button title="近三版刷新对比 ›" action={()=>showCadence(compareIntervals())}/>
-    <Button title="升级前三版对比 · 5.2.12 至 5.2.14 ›" action={()=>showCadence(compareIntervals(true))}/>
+    <Button title="升级前三版对比 · 5.2.13 至 5.2.15 ›" action={()=>showCadence(compareIntervals(true))}/>
     {cadence?<Button title="收起刷新统计" action={()=>showCadence('')}/>:null}
-    <Button title="各尺寸常规快照间隔与启动成功率 ›" action={()=>showCadence(['5.2.15','5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))}/>
+    <Button title="各尺寸常规快照间隔与启动成功率 ›" action={()=>showCadence(['5.2.16','5.2.15','5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))}/>
     {cadence?<Text font={12}>{'近 24 小时各尺寸按版本保留最多 120 个常规成功快照。旧版只计仍保留的记录。间隔单位为分钟，不代表桌面重绘。Loon 隧道内存仅统计最近 12 条记录中的本版新读数，不含组件自身内存。\n'+cadence}</Text>:null}
     <Button title="查看最新刷新记录" action={()=>{setBinding(binding470());displayDiag(diagnostics())}}/>
     {diag?<Text font={12}>{diag}</Text>:null}
     <Text font={18} fontWeight="semibold">网络诊断</Text>
     {details ? <Text font={13}>{details}</Text> : null}
-    <Text font={13}>基础信息常规请求目标为 10 分钟。DNS 和出口轻查约 30 分钟，完整 IP 约 1 小时。可达、部分或受限约 3 小时，可用及待登录约 6 小时，失败按原因退避。待补测超过 8 项时每轮最多检测 4 项，否则最多 3 项。分区交替，持续无进展时退避至 10 或 15 分钟。点击流媒体或 AI 标题单独限时重测该区，受限流和线路复核影响可能只完成部分项目，刷新时按需解析域名，最终节点变化只重查相关项。未匹配的服务暂缓自动检测。节点延迟与下载测速仅手动执行。实际时间由 iOS 调度。</Text>
+    <Text font={13}>基础信息常规请求目标为 10 分钟。DNS 和出口轻查约 30 分钟，完整 IP 约 1 小时。可达、部分或受限约 3 小时，可用及待登录约 6 小时，失败按原因退避。待补测超过 8 项时每轮最多检测 4 项，否则最多 3 项。分区交替，持续无进展时退避至 10 或 15 分钟。点击流媒体或 AI 标题单独限时重测该区，受限流和线路复核影响可能只完成部分项目，刷新时按需解析域名，最终节点变化只重查相关项。未匹配的服务暂缓自动检测。下载仅手动，定时延迟需单独开启。实际时间由 iOS 调度。</Text>
     <Text font={12}>优先使用 IPQuery 与 IPScope，按线路健康状态选用 ipapi.is、ipwho.is 和 IPinfo。DNS 查询 example.net。服务方可见来源 IP。仅在地址相同且地区、ASN 无冲突时补全缺失属性，评分只取主来源。地址用途未知时，向 PeeringDB 查询公开 ASN，使用网络级分类并标为「ASN 类型」。机构类型和 ASN 类型均不能证明是住宅 IP。</Text>
     <Text font={18} fontWeight="bold">网络测速</Text>
     <Text font={13}>Cloudflare · 参考 BiaoerD 的 NetSpeed 10s。经当前测速组下载，需 MCP 脚本执行权限。可能消耗蜂窝及代理流量，另有协议开销。</Text>
@@ -303,7 +305,7 @@ async function main() {
     try{if(hasKey()&&await recover518())await Widget.reloadAll()}catch{}
     await Navigation.present({element:<Setup/>,modalPresentationStyle:'fullScreen'})
   } catch {
-    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.15',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
+    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.16',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
   }
   Script.exit()
 }

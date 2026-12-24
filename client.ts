@@ -228,7 +228,7 @@ export function toggle500(key:'version'|'clock'|'dot'){
   return display500()
 }
 export function relative491(){
-  try{return vault.get(speedSlot+'.relative')==='1'}catch{return false}
+  try{return vault.get(speedSlot+'.relative')!=='0'}catch{return false}
 }
 export function setRelative491(on:boolean){
   try{vault.set(speedSlot+'.relative',on?'1':'0')}catch{}
@@ -352,4 +352,17 @@ export async function measureSelected(){
     vault.set(lastTest,JSON.stringify({node,group:after.group,when:Date.now(),value:p.latency?p.latency+' ms':p.state==='失败'?'超时':p.state}))
     return p.state
   })
+}
+
+export async function lightLatency(end:number){
+ return exclusive(async()=>{
+  const target=speedTarget(await policies(end))
+  if(!target?.node||target.node==='DIRECT'||Date.now()+750>=end)return '跳过'
+  const p=parseLatency(await read('loon_benchmark_node',{node:target.node},undefined,end),target.node)
+  if(!p.latency||Date.now()>=end)return '未取得新值'
+  const after=speedTarget(await policies(end))
+  if(!after||after.node!==target.node||after.group!==target.group||Date.now()>=end)return '延后'
+  vault.set(lastTest,JSON.stringify({node:after.node,group:after.group,when:Date.now(),value:p.latency+' ms'}))
+  return '完成'
+ })
 }
