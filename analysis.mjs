@@ -10,7 +10,7 @@ const minute=60000, start=Date.UTC(2026,0,2,10),version=JSON.parse(readFileSync(
 let now=start,read
 class Clock extends Date {static now(){return now}}
 const vault=new Map()
-const api=runInNewContext(code+'\n;({refreshBoard,chooseScope,flowScope,tunnelChanged,autoCoverage,compareIntervals,lightCheckAt,runSites,resultTimes,basic,latest502,previousBase,commit,item,retryTarget,tunnelBadge,get,memo,boot481,upgradeRequest,markWidget,startWidget,requestPeers,peerResult,intervalSummary,schedule,balancedJobs,maintenanceOn,nodeBoard,rangeFrom,trafficPercent,boardStamp,savedBoard,platformCoverage,frame,update,override:(f)=>{cachedRoutes=f.routes;report=f.report;backlog=f.backlog;basic=f.basic;autoRefresh=f.auto;context=f.context}})',{
+const api=runInNewContext(code+'\n;({boardDetails,flowLayout,residualLabel,refreshBoard,chooseScope,flowScope,tunnelChanged,autoCoverage,compareIntervals,lightCheckAt,runSites,resultTimes,basic,latest502,previousBase,commit,item,retryTarget,tunnelBadge,get,memo,boot481,upgradeRequest,markWidget,startWidget,requestPeers,peerResult,intervalSummary,schedule,balancedJobs,maintenanceOn,nodeBoard,rangeFrom,trafficPercent,boardStamp,savedBoard,platformCoverage,frame,update,override:(f)=>{cachedRoutes=f.routes;report=f.report;backlog=f.backlog;basic=f.basic;autoRefresh=f.auto;context=f.context}})',{
   success:()=>true,probe:async()=>({state:'可达'}),policies:async()=>[],Date:Clock,read:(...args)=>read(...args),vault,sources:[],targets:Array(12).fill('test'),indices:i=>[i],setTimeout,clearTimeout
 })
 assert.equal(api.maintenanceOn(),false)
@@ -24,13 +24,13 @@ for(const t of [15,20,25,30,45]){
  assert.equal(request,[20,30].includes(t))
  if(request)api.peerResult(run,true)
 }
-assert.equal(api.get('peer5214小').returns,2)
+assert.equal(api.get('peer5215小').returns,2)
 now+=minute
 let small=api.startWidget('systemSmall')
 api.markWidget(small,'基础',{basic:now,mcp:'正常'})
 api.markWidget(small,'已提交',{card:'小号',date:now+15*minute})
-assert.equal(api.get('peer5214小').attempts,0)
-assert.equal(api.get('peer5214小').answers,1)
+assert.equal(api.get('peer5215小').attempts,0)
+assert.equal(api.get('peer5215小').answers,1)
 now+=21*minute
 put('post452大',{...run,at:now,basic:now,card:true})
 assert.ok(api.requestPeers(run))
@@ -106,7 +106,7 @@ for(const [down,up] of [[120,10],[90,20],[80,10],[90,10]]){
 vault.clear()
 read=async(_,args)=>args.policy?one:{...base,neId:2}
 assert.equal(await api.nodeBoard(base,now+1000,0),undefined)
-put('nodeBoard510v4.1',{at:now,scope:1,rows:[],from:api.rangeFrom(1,now)-86400000})
+put('nodeBoard510v5.1',{at:now,scope:1,rows:[],from:api.rangeFrom(1,now)-86400000})
 assert.equal(api.savedBoard(1),undefined)
 console.log('PASS byte drift, nonnegative conservation, deadline fallback, tunnel and midnight')
 vault.clear()
@@ -127,6 +127,16 @@ for(let i=0;i<10;i++){
  await api.update(c,'auto',true,()=>{},now+3000,()=>{},true)
 }
 assert.equal(Array.from({length:12},(_,i)=>api.get('site'+i)).filter(v=>v?.state==='可达').length,12)
+vault.clear()
+for(let i=0;i<12;i++)api.commit(c,'site'+i,{state:'可达'},false)
+put('site8',{...api.get('site8'),when:now-60*minute,next:now-1})
+put('site9',{...api.get('site9'),path:'old-route'})
+put('turn520','ai')
+let preferred=[]
+await api.update(c,'auto',true,()=>{},now+4600,ids=>{preferred=ids},true)
+assert.equal(preferred[0],9)
+console.log('PASS invalidated AI route before expired record')
+
 console.log('PASS 12 distinct sites across simulated minimal batches')
 vault.clear()
 let attempts=0
@@ -174,7 +184,7 @@ for(const t of [0,1,2]){
 }
 assert.equal(basicCalls,2)
 assert.deepEqual(minimum,[true])
-assert.equal(api.get('budget5214大').skips,0)
+assert.equal(api.get('budget5215大').skips,0)
 cost=2150
 const slow={...run,begin:now}
 put('diag452大',slow)
@@ -192,7 +202,7 @@ for(const [delta,expected] of [[0,true],[10,true],[59,false],[1,true],[10,false]
  put('post452大',{...run,at:now,basic:now,card:true})
  assert.equal(api.requestPeers(run),expected)
 }
-assert.equal(api.get('peer5214竖屏').requests,3)
+assert.equal(api.get('peer5215竖屏').requests,3)
 now+=minute
 for(const family of ['systemExtraLargePortrait','systemExtraLarge']){
  const w=api.startWidget(family)
@@ -253,7 +263,7 @@ let status=live,stats={...base,neId:77}
 read=async n=>n==='loon_status'?status:n==='loon_memory'?{usedBytes:123}:stats
 const pre=await api.basic(now+1000,'中')
 assert.ok(pre.complete)
-put('nodeBoard510v4.0',{scope:0,at:now,id:77,rows:[]})
+put('nodeBoard510v5.0',{scope:0,at:now,id:77,rows:[]})
 now+=minute
 status={...live,startedAt:now-3000,uptimeSeconds:3}
 stats=null
@@ -351,13 +361,13 @@ assert.deepEqual(seen5210,[6,7,8,9,10,11])
 console.log('PASS response phases, AI deadline, 429, rolling queue and elapsed retry')
 
 vault.clear()
-for(const v of ['5.2.11','5.2.12']){
- const t=v==='5.2.11'?10:5
+for(const v of ['5.2.12','5.2.13']){
+ const t=v==='5.2.12'?10:5
  put('regularLog474.points.'+v+'.大',[now,now-t*minute,now-t*minute,now-30*minute])
 }
-put('wake500大',[0,10,10,40,41].map((t,i)=>({version:'5.2.12',fast:i===4,at:now-t*minute})))
-assert.match(api.compareIntervals(),/v5\.2\.12  启动 10.0 \/ 20.0 \/ 30.0（2段）\n快照 5.0 \/ 15.0 \/ 25.0/)
-assert.match(api.compareIntervals(true),/v5\.2\.11  启动 无记录\n快照 10.0 \/ 15.0 \/ 20.0/)
+put('wake500大',[0,10,10,40,41].map((t,i)=>({version:'5.2.13',fast:i===4,at:now-t*minute})))
+assert.match(api.compareIntervals(),/v5\.2\.13  启动 10.0 \/ 20.0 \/ 30.0（2段）\n快照 5.0 \/ 15.0 \/ 25.0/)
+assert.match(api.compareIntervals(true),/v5\.2\.12  启动 无记录\n快照 10.0 \/ 15.0 \/ 20.0/)
 assert.equal(api.lightCheckAt({ok:true,ip:{},host:'sample',when:now-30*minute}),now)
 api.commit(c,'ip',{ip:'sample'},false)
 now+=61*minute
@@ -367,8 +377,8 @@ put('post452大',{...run,at:now,basic:now,card:true,coverage:[now-5000]})
 put('post452竖屏',{version,at:now-1000,begin:now-2000,basic:now-2000,card:true,coverage:[0]})
 assert.equal(api.requestPeers(run),true)
 api.peerResult(run,false)
-assert.equal(api.get('peer5214竖屏').attempts,0)
-assert.equal(api.get('peer5214竖屏').waiting,false)
+assert.equal(api.get('peer5215竖屏').attempts,0)
+assert.equal(api.get('peer5215竖屏').waiting,false)
 vault.clear()
 for(let i=0;i<12;i++)if(i!==6&&i!==7)api.commit(c,'site'+i,{state:'可达'},false)
 api.commit(c,'dns',{},false)
@@ -383,8 +393,8 @@ console.log('PASS comparison, IP overdue, peer race, rejected reload, AI short w
 assert.match(api.autoCoverage(),/自动写入 2\/12 · 其中有效 2\/12/)
 api.commit(c,'site6',{state:'超时',collector:'手动分区'},true)
 assert.match(api.autoCoverage(),/ChatGPT · 竖屏 .*可达/)
-assert.doesNotMatch(api.compareIntervals(),/v5\.2\.11 /)
-assert.doesNotMatch(api.compareIntervals(true),/v5\.2\.14 /)
+assert.doesNotMatch(api.compareIntervals(),/v5\.2\.12 /)
+assert.doesNotMatch(api.compareIntervals(true),/v5\.2\.15 /)
 api.commit(c,'site1',{state:'限流',wait:3600000},true)
 api.commit(c,'ip',{ip:'sample'},false)
 now+=1000
@@ -424,8 +434,8 @@ for(const size of ['小','中','大','竖屏','超大']){
  put('regularLog474.points.5.2.13.'+size,[now-22*minute,now-32*minute,now-32*minute,now-52*minute])
 }
 assert.equal(api.compareIntervals(true).split('快照 10.0 / 15.0 / 20.0（2段） · 距末次快照 22.0 分').length,6)
-put('autoSites5214.0',{at:now-minute,valid:true,size:'竖屏',state:'可达'})
-put('autoSites5214.1',{at:now-3*minute,valid:true,size:'大',state:'可达'})
+put('autoSites5215.0',{at:now-minute,valid:true,size:'竖屏',state:'可达'})
+put('autoSites5215.1',{at:now-3*minute,valid:true,size:'大',state:'可达'})
 put('basic451',{...shared,when:now,started:now-100,st:{...shared.st,startedAt:now-2*minute}})
 assert.match(api.autoCoverage(),/最近隧道内有效记录 1\/12/)
 console.log('PASS five deadlines, elapsed gap and tunnel split')
@@ -440,3 +450,32 @@ assert.equal(api.flowScope(),2)
 assert.equal(api.savedBoard(1)?.scope,1)
 assert(!api.savedBoard(2))
 console.log('PASS flow scope captured before async refresh')
+
+const names=['🇺🇸美国 A-01 GTT 1倍率','🇺🇸美国 A-01 GTT 0.1倍率','V1-美国 VLESS-1倍率','V2-美国 VLESS-1倍率','DIRECT','未归属']
+const sample={total:1000,rows:names.map((name,i)=>({name,down:[281,208,175,142,111,83][i],up:0}))}
+const layout=api.flowLayout(sample,320,224)
+assert.deepEqual(Array.from(layout.shown,x=>x.name),names)
+assert.equal(layout.scale,281)
+for(const w of [215,260,300,345])for(const h of [112,154,198,280]){
+ const l=api.flowLayout(sample,w,h)
+ assert.equal(l.shown.reduce((n,x)=>n+x.down+x.up,0),1000)
+ assert(l.shown.every(x=>x.kind||names.includes(x.name)))
+ assert.equal(Math.round(l.pct.reduce((a,x)=>a+parseFloat(x),0)*10),1000)
+}
+const tie=api.flowLayout({total:3,rows:sample.rows.slice(0,3).map(x=>({...x,down:1}))},300,180)
+assert.equal(tie.pct.join(','),'33.4%,33.3%,33.3%')
+for(const [v,t] of [[1,''],[10,'微量未归属'],[100,'部分'],[500,'待复核']]){
+ assert.equal(api.residualLabel({rows:[{kind:'residual',down:0,up:v}],total:10000}),t)
+}
+console.log('PASS exact names, shared prefixes, compact totals, rounding and residual thresholds')
+vault.clear()
+const long='节点  原始前缀 '.repeat(18)+' ×3 🇭🇰'
+const longBoard={...sample,id:1,scope:0,at:now,rows:[{name:long,down:10,up:0},...sample.rows],total:1010}
+put('basic451',{...shared,when:now,started:now-100,stats:{...totals,neId:1,at510:now}})
+put('nodeBoard510v4.0',longBoard)
+assert.equal(api.savedBoard(0).rows[0].name,long)
+assert(api.boardDetails(0).includes(long))
+const short=api.flowLayout(longBoard,290,180)
+assert.equal(short.shown[0].name,names[0])
+assert.equal(short.shown.reduce((a,x)=>a+x.down+x.up,0),1010)
+console.log('PASS legacy cache, long names in details and compact overflow')

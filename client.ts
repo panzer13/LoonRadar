@@ -241,7 +241,7 @@ export function speedStamp491(){
   }catch{return null}
 }
 export function speedReading(rows:any[]|null){
-  const empty={value:'—',time:'',old:false,ok:false,deep:false,revision:0,reason:'线路待核对'}
+  const empty={value:'—',time:'',age:Infinity,old:false,ok:false,deep:false,revision:0,reason:'线路待核对'}
   if(!rows)return empty
   const target=speedTarget(rows)
   if(!target)return {...empty,value:'未选组',reason:'线路待核对'}
@@ -254,7 +254,7 @@ export function speedReading(rows:any[]|null){
       const date=new Date(v.when)
       const time=[date.getHours(),date.getMinutes()].map(x=>String(x).padStart(2,'0')).join(':')
       const ok=Number.isFinite(v.mbps)&&v.mbps>0
-      return {value:ok?v.mbps.toFixed(v.mbps>=100?0:1):'未完成',time,old:!!v.failedAt||age>=6||date.toDateString()!==new Date().toDateString(),ok,deep:!!v.deep,revision:Number(v.failedAt||v.when),reason:!ok?'测速未完成':v.failedAt?'沿用历史':'已读取'}
+      return {value:ok?v.mbps.toFixed(v.mbps>=100?0:1):'未完成',time,age,old:!!v.failedAt||age>=6||date.toDateString()!==new Date().toDateString(),ok,deep:!!v.deep,revision:Number(v.failedAt||v.when),reason:!ok?'测速未完成':v.failedAt?'沿用历史':'已读取'}
     }
   }catch{}
   return empty

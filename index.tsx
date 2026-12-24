@@ -170,7 +170,7 @@ function Setup() {
     finally { setBusy(false) }
   }
   return <NavigationStack><ScrollView><VStack alignment="leading" spacing={12} padding={20}>
-    <Text font={14} foregroundStyle="#3688EF">Loon Radar Share · 5.2.14</Text>
+    <Text font={14} foregroundStyle="#3688EF">Loon Radar Share · 5.2.15</Text>
     <VStack spacing={6} alignment="leading" padding={12} frame={{maxWidth:'infinity',alignment:'leading'}} background={<RoundedRectangle cornerRadius={15} fill={{light:'#EEF5FF',dark:'#202E42'}}/>}>
       <Text font={17} fontWeight="bold">Loon Radar Share 504 · 独立实例</Text>
       <Text font={13}>请长按桌面组件，选择「编辑小组件」，将脚本改为「Loon Radar Share 504」，参数留空。已绑定 504 的组件无需改名。每个尺寸只记录最近一轮提交。同尺寸多块组件共用一行，桌面请逐块核对版本和快照时间。提交返回不保证桌面已重绘。</Text>
@@ -210,13 +210,13 @@ function Setup() {
       setBusy(true);setRange(i);showTraffic('正在核对…')
       try{await refreshBoard();showTraffic(boardDetails());await Widget.reloadAll()}catch{showTraffic('暂未完成，请重试')}finally{setRange(flowScope());setBusy(false)}
     }}/>)}</HStack>
-    <Text font={11}>点选范围刷新排行。仅统计当前隧道保留的请求，按请求开始时间筛选。顶部累计值始终为当前隧道。条长与占比均按所选范围总量计算。时钟根据最近确认的隧道启动时间计时，数据时间请看标题圆点旁。</Text>
+    <Text font={11}>点选范围刷新排行。仅统计当前隧道保留的请求，按请求开始时间筛选。顶部累计值始终为当前隧道。条长相对可见行最大值，蓝色下载、紫色上传。占比按范围总量计算。点节点流量标题查看原名和差额。时钟根据最近确认的隧道启动时间计时，数据时间请看标题时间图标旁。</Text>
     <Button title={traffic?'收起节点流量':'查看节点流量明细 ›'} action={()=>showTraffic(traffic?'':boardDetails())}/>
     {traffic?<VStack alignment="leading" spacing={6}><Text font={12}>{traffic}</Text><Text font={11}>按当前隧道保留请求的最终节点汇总，含直连。优先核对请求数最多的 12 项。拒绝、重名匹配、超时和未核对的流量计入其他。隧道重启或记录淘汰会改变总量。桌面显示节点名，分享截图前请检查。</Text></VStack>:null}
     <Text font={18} fontWeight="semibold">小组件刷新诊断</Text>
     <Text font={12}>先核对各尺寸的版本与提交，再查看常规启动、快照间隔和平台来源。提交返回不保证桌面已重绘。</Text>
     <Button title={helpOpen?'收起诊断说明':'查看诊断说明 ›'} action={()=>setHelpOpen(!helpOpen)}/>
-    {helpOpen?<Text font={12}>本版按尺寸保留近 24 小时最多 120 次启动。30 秒未返回计为未确认，可能仍在运行。同一尺寸连续两次未启动，之后每隔至少一小时可再申请一次。竖屏超大号请看「竖屏」记录。标题旁的 ↻ 更新基础数据，必要时核对线路。常规表示未匹配快速请求，含首次运行。常规间隔排除手动快速提交，下次请求目标由系统安排执行。提交表示调用已返回，无法确认桌面已显示。首次直接显示正式布局，优先使用 5 分钟内的本地快照，过期时限时重读。刷新记录列出各尺寸的快照、提交、下次目标和常规间隔。早晚时间比较本轮启动与上一次请求目标。主线路延迟核对五种尺寸，下载只核对大号和两种超大号。记录只表示脚本提交，无法证明桌面已经更新。快照间隔按去重后的基础快照时间计算，精简模式单独记录。点击“手动刷新基础信息”更新数据。小组件参数填 safe 可使用精简模式，清空恢复完整界面。标题圆点旁是基础快照时间。时钟按最近确认的隧道启动时间计时，重启后等新快照校正。旧快照或系统不支持时显示采集值。蓝色表示不足一分钟，灰色表示数据缺失、降级或快照已满 15 分钟。5.2.0 起偏差按近 24 小时内有目标的常规启动计算，旧版按提交计算，正数表示晚于目标。出口核对与底部属性检测分开计时。若仍见旧版标题，核对下方启动和提交版本及桌面绑定。出口变化仅用本机比较标记判断，不保存完整 IP。</Text>:null}
+    {helpOpen?<Text font={12}>本版按尺寸保留近 24 小时最多 120 次启动。30 秒未返回计为未确认，可能仍在运行。同一尺寸连续两次未启动，之后每隔至少一小时可再申请一次。竖屏超大号请看「竖屏」记录。标题旁的 ↻ 更新基础数据，必要时核对线路。常规表示未匹配快速请求，含首次运行。常规间隔排除手动快速提交，下次请求目标由系统安排执行。提交表示调用已返回，无法确认桌面已显示。首次直接显示正式布局，优先使用 5 分钟内的本地快照，过期时限时重读。刷新记录列出各尺寸的快照、提交、下次目标和常规间隔。早晚时间比较本轮启动与上一次请求目标。主线路延迟核对五种尺寸，下载只核对大号和两种超大号。记录只表示脚本提交，无法证明桌面已经更新。快照间隔按去重后的基础快照时间计算，精简模式单独记录。点击“手动刷新基础信息”更新数据。小组件参数填 safe 可使用精简模式，清空恢复完整界面。标题时间图标旁是基础快照时间。时钟按最近确认的隧道启动时间计时，重启后等新快照校正。旧快照或系统不支持时显示采集值。蓝色表示不足一分钟，灰色表示数据缺失、降级或快照已满 15 分钟。5.2.0 起偏差按近 24 小时内有目标的常规启动计算，旧版按提交计算，正数表示晚于目标。出口核对与底部属性检测分开计时。若仍见旧版标题，核对下方启动和提交版本及桌面绑定。出口变化仅用本机比较标记判断，不保存完整 IP。</Text>:null}
     <Button title="重读 12 个平台自动补测 ›" action={()=>setAutoRows(autoCoverage())}/>
     {autoRows?<VStack alignment="leading" spacing={4}><Text font={12}>{autoRows}</Text><Button title="收起自动补测" action={()=>setAutoRows('')}/></VStack>:null}
     <Button title="手动刷新基础信息" action={async()=>{
@@ -224,16 +224,16 @@ function Setup() {
       setBusy(true);confirm(false)
       try{show(await manualBase());displayDiag(diagnostics());await Widget.reloadAll()}finally{setBusy(false)}
     }}/>
-    {(['version','clock','dot'] as const).map((key,i)=><Button key={key} title={['版本徽标','快照时间显示','新鲜度圆点'][i]+' · '+(ui500[key]?'开':'关')} action={()=>{apply500(toggle500(key));requestFrame('标题显示')}}/>)}
+    {(['version','clock','dot'] as const).map((key,i)=><Button key={key} title={['版本徽标','快照时间显示','快照图标'][i]+' · '+(ui500[key]?'开':'关')} action={()=>{apply500(toggle500(key));requestFrame('标题显示')}}/>)}
     <Text font={11}>核对状态只统计同一出口的独立来源。地址不同的结果分开处理，地区、ASN 或可比标记冲突显示有分歧。双源不保证住宅属性。</Text>
     <Button title={'快照时间 · '+(relative?'相对时间':'时刻')} action={()=>{showRelative(setRelative491(!relative));requestFrame('时间显示')}}/>
-    <Text font={11}>圆点表示渲染时的基础快照状态。绿为 15 分钟内，黄为 15–30 分钟，橙为读取不全或超过 30 分钟，红为超过 1 小时。默认显示快照时刻。相对时间随系统显示，圆点仅代表渲染时的状态。小号和中号地区取自策略选择，平台卡片中的 ≈ 表示推断。IP 分数来自查询服务，仅作估算。</Text>
+    <Text font={11}>时间图标表示渲染时的基础快照状态。灰为 15 分钟内，黄为 15–30 分钟，橙为读取不全或超过 30 分钟，红为超过 1 小时。默认显示快照时刻。相对时间随系统显示，图标仅代表渲染时的状态。小号和中号地区取自策略选择，平台卡片中的 ≈ 表示推断。IP 分数来自查询服务，仅作估算。</Text>
     <Button title={'自动化维护入口 · '+(enabled518?'已允许':'关闭')} action={()=>set518(toggleMaintenance())}/>
     <Text font={11}>默认关闭，不注册 Cron。开启后可由快捷指令调用本脚本的 Intent。仅按需刷新基础数据和诊断，最多每 5 分钟一次，不测速。需另行安排触发，可能使用蜂窝流量。</Text>
     <Button title="近三版刷新对比 ›" action={()=>showCadence(compareIntervals())}/>
-    <Button title="升级前三版对比 · 5.2.11 至 5.2.13 ›" action={()=>showCadence(compareIntervals(true))}/>
+    <Button title="升级前三版对比 · 5.2.12 至 5.2.14 ›" action={()=>showCadence(compareIntervals(true))}/>
     {cadence?<Button title="收起刷新统计" action={()=>showCadence('')}/>:null}
-    <Button title="各尺寸常规快照间隔与启动成功率 ›" action={()=>showCadence(['5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))}/>
+    <Button title="各尺寸常规快照间隔与启动成功率 ›" action={()=>showCadence(['5.2.15','5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))}/>
     {cadence?<Text font={12}>{'近 24 小时各尺寸按版本保留最多 120 个常规成功快照。旧版只计仍保留的记录。间隔单位为分钟，不代表桌面重绘。Loon 隧道内存仅统计最近 12 条记录中的本版新读数，不含组件自身内存。\n'+cadence}</Text>:null}
     <Button title="查看最新刷新记录" action={()=>{setBinding(binding470());displayDiag(diagnostics())}}/>
     {diag?<Text font={12}>{diag}</Text>:null}
@@ -283,12 +283,27 @@ function Setup() {
     <Button title="关闭设置" action={() => dismiss()}/>
   </VStack></ScrollView></NavigationStack>
 }
+function TrafficDetail({scope}:{scope:number}){
+ const dismiss=Navigation.useDismiss()
+ return <NavigationStack><ScrollView><VStack alignment="leading" spacing={14} padding={18}>
+   <HStack><Text font={18} fontWeight="bold">节点流量详情</Text><Spacer/><Button title="关闭" action={()=>dismiss()}/></HStack>
+   <Text font={14}>{boardDetails(scope)}</Text>
+   <Text font={12}>条形图按可见行最大值缩放。占比按范围总量计算。这里只列出已精确匹配的节点和差额，最多核对请求数最多的 12 项。请勿公开含私人节点名称的截图。</Text>
+ </VStack></ScrollView></NavigationStack>
+}
 async function main() {
   try {
+    const q=Script.queryParameters
+    if(q?.view==='traffic'){
+      const n=Number(q.scope)
+      await Navigation.present({element:<TrafficDetail scope={[0,1,2].includes(n)?n:flowScope()}/>,modalPresentationStyle:'fullScreen'})
+      Script.exit()
+      return
+    }
     try{if(hasKey()&&await recover518())await Widget.reloadAll()}catch{}
     await Navigation.present({element:<Setup/>,modalPresentationStyle:'fullScreen'})
   } catch {
-    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.14',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
+    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.15',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
   }
   Script.exit()
 }
