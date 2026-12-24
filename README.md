@@ -6,11 +6,34 @@
 
 在 Safari 打开导入链接。运行 **Loon Radar Share 504**，验证自己的 Loon MCP Key，选择测速组。添加 Scripting 小组件时选同名脚本，参数留空。504 是实例名。手动测速会消耗流量，自动化维护默认关闭。
 
+## 桌面实拍
+
+以下为历史版本的实际界面。截图中的地区、节点、流量和检测结果仅供示意。四位编号用于临时核对桌面绑定。
+
+| 小号 · v5.1.9 | 中号 · v5.1.9 |
+| :---: | :---: |
+| <img src="./radar-small.jpg" alt="小号，出口、延迟及分流地区" width="225"> | <img src="./radar-medium.jpg" alt="中号，流量、内存和策略地区" width="490"> |
+
+| 大号 · v5.1.9 | 竖屏超大号 · v5.1.6 |
+| :---: | :---: |
+| <img src="./radar-large.jpg" alt="大号，出口、测速、流媒体和 AI 服务" width="410"> | <img src="./radar-portrait.jpg" alt="竖屏超大号，节点下载、上传与占比" width="360"> |
+
+## 参考与致谢
+
+| 作者与作品 | Loon Radar 参考的内容 | 对应文件 |
+| --- | --- | --- |
+| lylywayr、ErrBin · Egern 网络诊断雷达 | 平台公开检测页面、IP 风险评分权重 | [检测](checks.ts) · [评分](exit.ts) |
+| BiaoerD · NetSpeed 10s | 10 秒手动下载测速、分秒统计与结果展示思路 | [设置](index.tsx) · [测速](client.ts) |
+| MaYIHEI · Paperclip | 按需追加诊断样本和多源核对思路 | [样本](probes.ts) · [设置](index.tsx) |
+| number5meme · [Loon Probe](https://github.com/number5meme/Loon/tree/main/Plugin/LoonProbe) | 早期多线路监控、图例及对比布局的设计参考，当前桌面以节点流量展示为主 | [组件](widget.tsx) |
+
+前三项按[脚本描述](script.json)、源码注释和设置页署名列出。感谢原作者分享。平台名称与图标用于识别对应服务。
+
 ## 安装与更新
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，已安装的脚本不会自动更新。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.2.0 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.0) · [导入指定版 v5.2.0](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.0%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.0](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.0/LoonRadar-Share.scripting)
+- [v5.2.1 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.1) · [导入指定版 v5.2.1](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.1%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.1](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.1/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>
@@ -21,6 +44,12 @@
 3. 将正式版设为 Latest。检查固定地址最终跳转的标签，并对比下载哈希。预发布版不接管此入口。
 
 </details>
+
+## v5.2.1 更新
+
+- 竖屏和横向超大号在升级或中断恢复的首帧优先显示基础信息，节点流量先读缓存。没有缓存时可点流量区刷新。
+- 旧版提交即使很新也可触发跨尺寸恢复。连续两次无新启动后，改为至少间隔一小时再试，实际执行取决于系统。
+- 核对绑定时分行显示版本和编号。[超大号仍停在旧版时如何检查](USAGE.md) · [v5.2.0 发布记录](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.0)
 
 ## v5.2.0 更新
 
@@ -57,4 +86,4 @@
 
 ## 审查结果
 
-[阅读刷新与缓存审查报告](REVIEW.md) · 包含5.2.0 修复说明、回归用例和验证边界。离线复现见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。
+[阅读刷新与缓存审查报告](REVIEW.md) · 包含 5.2.1 修复说明、回归用例和验证边界。离线复现见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。

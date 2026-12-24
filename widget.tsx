@@ -102,7 +102,7 @@ async function main() {
     markWidget(run,'精简模式',{note:'仅读取基础信息'})
     await Widget.present(<VStack padding={10} spacing={6}>
       <Text font={small?13:18} fontWeight="bold">Loon Radar</Text>
-      <Text font={11} foregroundStyle="#347BDC">{'v5.2.0 · 精简模式'}</Text>
+      <Text font={11} foregroundStyle="#347BDC">{'v5.2.1 · 精简模式'}</Text>
       <Text font={11}>{'渲染 '+time}</Text>
       {stamp?<Text font={11}>{'快照 '+stamp+' · '+fmtBytes(snap.stats?.downloadBytes)}</Text>:null}
       {stamp&&!small?<Text font={12}>{'请求 '+(snap.stats?.count??'—')+' · 内存 '+fmtBytes(snap.mm?.usedBytes)}</Text>:null}
@@ -113,7 +113,7 @@ async function main() {
   }
   const setupURL = Script.createRunURLScheme((Script as any).name || (Script as any).metadata?.name || 'Loon Radar Share 504')
   const big=portrait||family471==='systemExtraLarge'
-  let attemptedBoard=false,uptime='—'
+  let uptime='—'
   let trafficJob:ReturnType<typeof nodeBoard>|undefined
   let scope=flowScope()
   const loadTraffic=(s:any)=>nodeBoard(s,Math.min(run.begin+4600,Date.now()+1400),scope).catch(()=>undefined)
@@ -127,7 +127,7 @@ async function main() {
   let stamp=0,old=false,original:any=null
   try {
     if(!hasKey())throw Error('先运行设置')
-    const base=await frame(run,large,big?(s,reserve)=>{attemptedBoard=true;trafficJob=reserve?nodeBoard(s,Math.min(run.begin+2800,Date.now()+850),scope).catch(()=>undefined):loadTraffic(s)}:undefined)
+    const base=await frame(run,large,big?(s,reserve)=>{trafficJob=reserve?nodeBoard(s,Math.min(run.begin+2800,Date.now()+850),scope).catch(()=>undefined):loadTraffic(s)}:undefined)
     uptime=uptime518(base.st?.uptimeSeconds);original=base;rows=base.rows;stats=base.stats;mm=base.mm;report=base.report
     stamp=base.when;old=!base.complete
     if(fastFirst&&old&&!stamp)firstDeadline=Math.min(firstDeadline,run.begin+60000)
@@ -143,9 +143,9 @@ async function main() {
   if (mode === '先运行设置' || mode === '检查授权') {
     ticket=bindingTicket505()
     await present(<VStack spacing={9} padding={12} widgetURL={setupURL} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      {ticket?<Text font={12} fontWeight="bold">Loon Radar v5.2.0 {'#'+ticket.code}</Text>:null}
+      {ticket?<Text font={12} fontWeight="bold">Loon Radar v5.2.1 {'#'+ticket.code}</Text>:null}
       <Image systemName="key.fill" font={20} foregroundStyle={ORANGE}/>
-      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.0 未配置'}</Text>
+      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.1 未配置'}</Text>
       <Text font={13} fontWeight="semibold" foregroundStyle="#FFFFFF" padding={{horizontal:12,vertical:8}} background={<Capsule fill={BLUE}/>}>设置 MCP Key</Text>
     </VStack>, {policy:'after',date:new Date(Date.now()+900000)})
     return
@@ -158,7 +158,7 @@ async function main() {
     return node.startsWith('REJECT')?'拒绝':regionCode(node)||'代理'
   }
 
-  let board=trafficJob?await trafficJob:undefined
+  let board=trafficJob?await within(trafficJob,run.begin+4600):undefined
   if(original){
     const finalBase=latest502(run,original)
     if(finalBase!==original){
@@ -186,7 +186,7 @@ async function main() {
     if(big&&hasKey()){
       const switched=scope!==flowScope()
       if(switched){scope=flowScope();board=undefined}
-      if((switched||!attemptedBoard&&fastFirst||board&&board.at!==stats?.at510)&&!old&&stats?.at510&&Date.now()-stats.at510<15000&&Date.now()<run.begin+4000)board=await loadTraffic(stats)
+      if(!fastFirst&&(switched||board&&board.at!==stats?.at510)&&!old&&stats?.at510&&Date.now()-stats.at510<15000&&Date.now()<run.begin+4000)board=await loadTraffic(stats)
       scope=flowScope()
       if(board&&(board.id!==stats?.neId||board.scope!==scope||board.at>stats.at510))board=undefined
       const cached=savedBoard(scope)
@@ -254,7 +254,7 @@ void main().catch(async()=>{
   markWidget(run,'执行异常',{note:'渲染异常，已尝试简化界面'})
   try{
     const date=Date.now()+300000
-    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.0</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
+    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.1</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
     markWidget(run,'已提交',{date,fallback:true})
   }catch{markWidget(run,'简化提交失败',{note:'未确认提交'})}
 }).finally(() => Script.exit())

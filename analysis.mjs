@@ -10,13 +10,13 @@ const minute=60000, start=Date.UTC(2026,0,2,10),version=JSON.parse(readFileSync(
 let now=start,read
 class Clock extends Date {static now(){return now}}
 const vault=new Map()
-const api=runInNewContext(code+'\n;({get,memo,markWidget,startWidget,requestPeers,peerResult,intervalSummary,schedule,balancedJobs,maintenanceOn,nodeBoard,rangeFrom,trafficPercent,boardStamp,savedBoard,platformCoverage,frame,update,override:(f)=>{cachedRoutes=f.routes;report=f.report;backlog=f.backlog;basic=f.basic;autoRefresh=f.auto;context=f.context}})',{
+const api=runInNewContext(code+'\n;({get,memo,boot481,upgradeRequest,markWidget,startWidget,requestPeers,peerResult,intervalSummary,schedule,balancedJobs,maintenanceOn,nodeBoard,rangeFrom,trafficPercent,boardStamp,savedBoard,platformCoverage,frame,update,override:(f)=>{cachedRoutes=f.routes;report=f.report;backlog=f.backlog;basic=f.basic;autoRefresh=f.auto;context=f.context}})',{
   success:()=>true,probe:async()=>({state:'可达'}),policies:async()=>[],Date:Clock,read:(...args)=>read(...args),vault,sources:[],targets:Array(12).fill('test'),indices:i=>[i],setTimeout,clearTimeout
 })
 assert.equal(api.maintenanceOn(),false)
 const run={size:'大',tag:'test',version}
 const put=api.memo
-put('post452小',{at:start,begin:start,basic:start,card:true})
+put('post452小',{version,at:start,begin:start,basic:start,card:true})
 for(const t of [15,20,25,30,45]){
  now=start+t*minute
  put('post452大',{...run,at:now,basic:now,card:true})
@@ -24,13 +24,13 @@ for(const t of [15,20,25,30,45]){
  assert.equal(request,[20,30].includes(t))
  if(request)api.peerResult(run,true)
 }
-assert.equal(api.get('peer520小').returns,2)
+assert.equal(api.get('peer521小').returns,2)
 now+=minute
 let small=api.startWidget('systemSmall')
 api.markWidget(small,'基础',{basic:now,mcp:'正常'})
 api.markWidget(small,'已提交',{card:'小号',date:now+15*minute})
-assert.equal(api.get('peer520小').attempts,0)
-assert.equal(api.get('peer520小').answers,1)
+assert.equal(api.get('peer521小').attempts,0)
+assert.equal(api.get('peer521小').answers,1)
 now+=21*minute
 put('post452大',{...run,at:now,basic:now,card:true})
 assert.ok(api.requestPeers(run))
@@ -101,10 +101,42 @@ for(const t of [0,1,2]){
 }
 assert.equal(basicCalls,2)
 assert.deepEqual(minimum,[true])
-assert.equal(api.get('budget520大').skips,0)
+assert.equal(api.get('budget521大').skips,0)
 cost=2150
 const slow={...run,begin:now}
 put('diag452大',slow)
 await api.frame(slow,true)
 assert.deepEqual(minimum,[true,true])
 console.log('PASS zone balance, coverage, budget rescue, 2150ms minimal batch')
+
+vault.clear()
+put('post452竖屏',{version:'5.1.6',at:now,begin:now,basic:now,card:true})
+put('peer520竖屏',{at:now,attempts:2,observed:now})
+put('boot500竖屏',{when:now})
+for(const [delta,expected] of [[0,true],[10,true],[59,false],[1,true],[10,false]]){
+ now+=delta*minute
+ put('post452大',{...run,at:now,basic:now,card:true})
+ assert.equal(api.requestPeers(run),expected)
+}
+assert.equal(api.get('peer521竖屏').requests,3)
+now+=minute
+for(const family of ['systemExtraLargePortrait','systemExtraLarge']){
+ const w=api.startWidget(family)
+ assert.ok(w.cold)
+ put('basic451',{when:now-5000,st:{},stats:{},rows:[]})
+ let starts=0
+ const calls=basicCalls
+ const first=await api.frame({...w,source:'版本升级'},true,()=>starts++)
+ assert.equal(first.when,now-5000)
+ assert.equal(calls,basicCalls)
+ assert.equal(starts,0)
+ api.boot481(w)
+ api.markWidget(w,'已提交',{card:'Radar',date:now+5*minute})
+ now+=5*minute
+ const follow=api.startWidget(family)
+ assert.ok(!follow.cold)
+ cost=20
+ await api.frame(follow,true,()=>starts++)
+ assert.equal(starts,1)
+}
+console.log('PASS stale version, retry at 60min, both XL first frames and subsequent traffic')
