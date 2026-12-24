@@ -277,7 +277,7 @@ function Setup() {
         {action('刷新排行',()=>ranking(range))}
         {line(opened==='查看节点明细'?'收起节点明细':'查看节点明细',opened==='查看节点明细'?'⌃':'原名与占比 ﹀',()=>open(opened==='查看节点明细'?'':'查看节点明细'))}
         {opened==='查看节点明细'?flowView(range,true,true):null}
-        {fold('统计范围怎么算？',()=>hint('选择范围会刷新排行。仅统计当前隧道保留的请求，按请求开始时间筛选。顶部累计始终为当前隧道。优先核对请求数最多的 12 项，统计差额单列。重启和记录淘汰会影响总量。分享截图前请检查节点名。'))}
+        {fold('统计范围怎么算？',()=>hint('选择范围会刷新排行。顶部细条按各行占总流量的比例分段，顺序与下方列表相同。空间不足或统计未完成时隐藏。每行的蓝紫条按最大行缩放，蓝色下载、紫色上传。仅统计当前隧道保留的请求，按请求开始时间筛选。顶部累计始终为当前隧道。优先核对请求数最多的 12 项，统计差额单列。重启和记录淘汰会影响总量。分享截图前请检查节点名。'))}
       </VStack>,ranges[range])}
     </VStack>
   }
@@ -290,7 +290,7 @@ function Setup() {
         {fold('刷新间隔与版本对比',()=><VStack alignment="leading" spacing={9}>
           {action('近三版对比',()=>showCadence(compareIntervals()))}
           {action('升级前三版对比',()=>showCadence(compareIntervals(true)))}
-          {action('全部版本与启动成功率',()=>showCadence(['5.2.18','5.2.17','5.2.16','5.2.15','5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n')))}
+          {action('全部版本与启动成功率',()=>showCadence(['5.2.19','5.2.18','5.2.17','5.2.16','5.2.15','5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n')))}
           {hint('近 24 小时，每个尺寸最多 120 次常规快照。间隔以分钟计，桌面重绘由系统调度。')}
           {cadence?<Text font={13}>{cadence}</Text>:null}
         </VStack>)}
@@ -327,15 +327,15 @@ function Setup() {
               <Text font={13}>基础信息常规请求目标为 10 分钟。DNS 和出口轻查约 30 分钟，完整 IP 约 1 小时。可达、部分或受限约 3 小时，可用及待登录约 6 小时，失败按原因退避。待补测超过 8 项时每轮最多检测 4 项，否则最多 3 项。分区交替，持续无进展时退避至 10 或 15 分钟。点击流媒体或 AI 标题单独限时重测该区，受限流和线路复核影响可能只完成部分项目，刷新时按需解析域名，最终节点变化只重查相关项。未匹配的服务暂缓自动检测。下载仅手动，定时延迟需单独开启。实际时间由 iOS 调度。</Text>
     <Text font={12}>优先使用 IPQuery 与 IPScope，按线路健康状态选用 ipapi.is、ipwho.is 和 IPinfo。DNS 查询 example.net。服务方可见来源 IP。仅在地址相同且地区、ASN 无冲突时补全缺失属性，评分只取主来源。地址用途未知时，向 PeeringDB 查询公开 ASN，使用网络级分类并标为「ASN 类型」。机构类型和 ASN 类型均不能证明是住宅 IP。</Text>
     <Text font={12}>ipapi.is 按风险标记估算纯净度。IPQuery 以 100 减去其风险分，两者口径不同。ipwho.is 仅在响应含安全字段时参与对应标记核对。网络归属、住宅用途和风险分分别判断。底部时间为 IP 样本时间。点击组件底部 IP 检测可直接重查 IP。</Text>
-    <Text font={12}>“解锁”仅指样本片名或播放器，“可用”指样本曲目或地区支持。仅“可达”不计入成功。标题按可用、可达、受限、待验、部分、异常顺序显示前两类非零项，不含旧记录。可用含样本解锁，待验含验证、待登录和跳转，其余见卡片。登录入口可达不代表已登录。匿名检测不验证账号、订阅或实际播放。检测会加载公开页面，建议在 Wi-Fi 下首次运行。≈ 表示同策略取样、同节点样本或节点推断。内容市场单列于详情，不作为出口。IP 检测独立执行，手动测速 6 小时后标为历史，24 小时后显示待测速。</Text>
-    <Text font={11}>时间图标表示渲染时的基础快照状态。灰为 15 分钟内，黄为 15–30 分钟，橙为读取不全或超过 30 分钟，红为超过 1 小时。默认显示动态快照年龄，保留手动时刻偏好。相对时间随系统显示，图标仅代表渲染时的状态。小号和中号地区取自策略选择，平台卡片中的 ≈ 表示推断。IP 分数来自查询服务，仅作估算。</Text>
+    <Text font={12}>“解锁”仅指样本片名或播放器，“可用”指样本曲目或地区支持。仅“可达”不计入成功。标题统计已测数量，优先提示异常、待核、待补中的前两项。验证、待登录、跳转、部分和未知计入待核，旧记录不计入已测。登录入口可达不代表已登录。匿名检测不验证账号、订阅或实际播放。检测会加载公开页面，建议在 Wi-Fi 下首次运行。≈ 表示同策略取样、同节点样本或节点推断。内容市场单列于详情，不作为出口。IP 检测独立执行，手动测速 6 小时后标为历史，24 小时后显示待测速。</Text>
+    <Text font={11}>时间图标表示渲染时的基础快照状态。灰为 10 分钟内，蓝为 10–20 分钟，琥珀色为 20–30 分钟，橙色为读取不全或已满 30 分钟，红色表示无数据或已满 1 小时。内存占比为隧道已用量除以已用量与可用量之和。默认显示动态快照年龄，保留手动时刻偏好。相对时间随系统显示，图标仅代表渲染时的状态。小号和中号地区取自策略选择，平台卡片中的 ≈ 表示推断。IP 分数来自查询服务，仅作估算。</Text>
     <Text font={11}>核对状态只统计同一出口的独立来源。地址不同的结果分开处理，地区、ASN 或可比标记冲突显示有分歧。双源不保证住宅属性。</Text>
         </VStack>)}
       </VStack>)}
     </VStack>
   }
   return <NavigationStack><ScrollView><VStack alignment="leading" spacing={14} padding={16}>
-    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.2.18 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
+    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.2.19 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
     {ready?<HStack spacing={5}>{['概览','测速','诊断','设置'].map((label,i)=><Button key={label} buttonStyle="plain" action={()=>{if(!busy){go(i);open('');confirm(false);setBGP('');edit(false);change('')}}}>{pill(label,i===tab)}</Button>)}</HStack>:null}
     {busy?hint('处理中，请稍候…'):null}
     {reloadError?hint(reloadError):null}
@@ -400,7 +400,7 @@ function TrafficDetail({scope}:{scope:number}){
  return <NavigationStack><ScrollView><VStack alignment="leading" spacing={14} padding={18}>
    <HStack><Text font={18} fontWeight="bold">节点流量详情</Text><Spacer/><Button title="关闭" action={()=>dismiss()}/></HStack>
    {flowView(scope,true)}
-   <Text font={12}>占比按范围总量计算。这里只列出已精确匹配的节点和差额，最多核对请求数最多的 12 项。请勿公开含私人节点名称的截图。</Text>
+   <Text font={12}>占比按范围总量计算。顶部细条按总量分段，行内条按最大行缩放。这里只列出已精确匹配的节点和差额，最多核对请求数最多的 12 项。请勿公开含私人节点名称的截图。</Text>
  </VStack></ScrollView></NavigationStack>
 }
 async function main() {
@@ -415,7 +415,7 @@ async function main() {
     try{if(hasKey()&&await recover518())await Widget.reloadAll()}catch{}
     await Navigation.present({element:<Setup/>,modalPresentationStyle:'fullScreen'})
   } catch {
-    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.18',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
+    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.19',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
   }
   Script.exit()
 }

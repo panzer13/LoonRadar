@@ -50,7 +50,7 @@ function Traffic(p: { icon: string; label: string; value: string; color: any }) 
 function Memory(p: { used?: number; ratio?: number }) {
   const pct = p.ratio === undefined ? undefined : Math.max(0, Math.min(1, p.ratio))
   const width=Math.max(62,Math.min(100,Math.floor((Number((Widget as any).displaySize?.width)||329)/3)-21))
-  const color = pct === undefined ? BLUE : pct >= 0.8 ? RED : pct >= 0.6 ? ORANGE : BLUE
+  const color = pct === undefined ? BLUE : pct >= 0.75 ? RED : pct >= 0.6 ? ORANGE : BLUE
   return (
     <VStack alignment="leading" spacing={1} frame={{ maxWidth: 'infinity', alignment: 'leading' }}>
       <HStack spacing={5} frame={{height:13}}>
@@ -102,7 +102,7 @@ async function main() {
     markWidget(run,'精简模式',{note:'仅读取基础信息'})
     await Widget.present(<VStack padding={10} spacing={6}>
       <Text font={small?13:18} fontWeight="bold">Loon Radar</Text>
-      <Text font={11} foregroundStyle="#347BDC">{'v5.2.18 · 精简模式'}</Text>
+      <Text font={11} foregroundStyle="#347BDC">{'v5.2.19 · 精简模式'}</Text>
       <Text font={11}>{'渲染 '+time}</Text>
       {stamp?<Text font={11}>{'快照 '+stamp+' · '+fmtBytes(snap.stats?.downloadBytes)}</Text>:null}
       {stamp&&!small?<Text font={12}>{'请求 '+(snap.stats?.count??'—')+' · 内存 '+fmtBytes(snap.mm?.usedBytes)}</Text>:null}
@@ -143,9 +143,9 @@ async function main() {
   if(!flow)markWidget(run,'基础异常',{mcp:mode,note:'无可用状态'})
   if (mode === '先运行设置' || mode === '检查授权') {
     await present(<VStack spacing={9} padding={12} widgetURL={setupURL} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      <Text font={12} fontWeight="bold">Loon Radar v5.2.18</Text>
+      <Text font={12} fontWeight="bold">Loon Radar v5.2.19</Text>
       <Image systemName="key.fill" font={20} foregroundStyle={ORANGE}/>
-      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.18 未配置'}</Text>
+      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.19 未配置'}</Text>
       <Text font={13} fontWeight="semibold" foregroundStyle="#FFFFFF" padding={{horizontal:12,vertical:8}} background={<Capsule fill={BLUE}/>}>设置 MCP Key</Text>
     </VStack>, {policy:'after',date:new Date(Date.now()+900000)})
     return
@@ -257,7 +257,7 @@ void main().catch(async()=>{
   markWidget(run,'执行异常',{note:'渲染异常，已尝试简化界面'})
   try{
     const date=Date.now()+300000
-    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.18</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
+    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.19</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
     markWidget(run,'已提交',{date,fallback:true})
   }catch{markWidget(run,'简化提交失败',{note:'未确认提交'})}
 }).finally(() => Script.exit())
@@ -268,8 +268,12 @@ function NodePanel({board,wide,stamp,totals}:{totals:string,board:any,wide:boole
  const panelHeight=Number((Widget as any).displaySize?.height)||(wide?340:540)
  const available=Math.max(166,Math.floor(wide?w/2-55:w-40))
  const room=wide?panelHeight-45:panelHeight-377
- const {shown,scale,pct,compact}=flowLayout(board,available,room)
+ const {shown,scale,pct,compact,distribution,spacious}=flowLayout(board,available,room)
  const gap=compact?2:3,thick=compact?5:6
+ const shades=['#145BA1','#2881CC','#59A4DB','#82BFE7','#A5D4EF','#C7E4F7']
+ const darkShades=['#A2D9FF','#6AB6F0','#458CCB','#346C9F','#305680','#263F62']
+ const sw=Math.max(1,available-(compact?12:16))
+ const shade=(i:number)=>shown[i]?.kind?muted:{light:shades[i],dark:darkShades[i]}
  const num=available<240?44:55
  const bw=Math.max(16,available-2*num-15)
  const state=board?boardStamp(board,stamp):''
@@ -287,8 +291,11 @@ function NodePanel({board,wide,stamp,totals}:{totals:string,board:any,wide:boole
    <Text font={8} lineLimit={1} minScaleFactor={0.65} foregroundStyle={muted}>{board?time+(compact&&state?'':' · '+flowBytes(board.total)):'暂无'}</Text>
    <Button buttonStyle="plain" intent={BoardIntent(undefined)}><Text font={8.5} fontWeight="semibold" foregroundStyle="#FFFFFF" lineLimit={1} padding={{horizontal:5,vertical:2}} background={<Capsule fill="#1869C9"/>}>↻ 刷新</Text></Button>
   </HStack>
+  {distribution.length?<HStack spacing={0} frame={{width:sw,height:5}} clipShape={{type:'rect',cornerRadius:2.5}}>
+    {distribution.map((part,i)=>part>0?<RoundedRectangle key={String(i)} cornerRadius={0} fill={shade(i)} frame={{width:sw*part,height:5}}/>:null)}
+  </HStack>:null}
   {!shown.length?<Text font={10} padding={6} foregroundStyle={muted}>{board?'暂无流量':totals?'节点明细待统计 · '+totals:'节点明细待统计 · 点右上角刷新'}</Text>:null}
-  {shown.map((x,i)=><VStack key={String(i)} spacing={0}>
+  {shown.map((x,i)=><VStack key={String(i)} spacing={spacious?2:0}>
    <HStack spacing={3}>
     <Text font={x.font} minScaleFactor={0.8} fontWeight="semibold" foregroundStyle={x.kind?muted:ink} frame={{maxWidth:'infinity',alignment:'leading'}}>{x.name}</Text>
     <Text font={9} monospacedDigit fontWeight="semibold" foregroundStyle={x.kind?muted:ink} frame={{width:39,alignment:'trailing'}} lineLimit={1} minScaleFactor={0.74}>{pct[i]}</Text>
@@ -296,9 +303,9 @@ function NodePanel({board,wide,stamp,totals}:{totals:string,board:any,wide:boole
    <HStack spacing={4}>
     <ZStack alignment="leading" frame={{width:bw,height:thick}}>
      <Capsule fill={{light:'#DCE6F3',dark:'#414D60'}} frame={{width:bw,height:thick}}/>
-     <HStack spacing={0}>
-      {x.down>0?<RoundedRectangle cornerRadius={1.5} fill={blue} frame={{width:bw*x.down/scale,height:thick}}/>:null}
-      {x.up>0?<RoundedRectangle cornerRadius={1.5} fill={purple} frame={{width:bw*x.up/scale,height:thick}}/>:null}
+     <HStack spacing={0} frame={{width:Math.max(0,bw*(x.down+x.up)/scale),height:thick}} clipShape={{type:'rect',cornerRadius:thick/2}}>
+      {x.down>0?<RoundedRectangle cornerRadius={0} fill={blue} frame={{width:bw*x.down/scale,height:thick}}/>:null}
+      {x.up>0?<RoundedRectangle cornerRadius={0} fill={purple} frame={{width:bw*x.up/scale,height:thick}}/>:null}
      </HStack>
     </ZStack>
     <Text font={9} monospacedDigit foregroundStyle={blue} frame={{width:num,alignment:'trailing'}} lineLimit={1} minScaleFactor={0.68}>{'↓ '+flowBytes(x.down)}</Text>

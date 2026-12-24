@@ -18,12 +18,11 @@
 
 </details>
 
-## v5.2.18 更新
+## v5.2.19 更新
 
-- 设置页分为「概览」「测速」「诊断」「设置」。首次使用先验证 Key，之后直接打开概览。
-- 在概览切换流量范围、刷新排行或展开完整节点名。在测速页可直接查看延迟毫秒数。
-- 旧版组件连续两次未响应后，可在 20 分钟后追加一次恢复请求。六个 AI 平台都可在预算不足后优先补测，实际执行时间由系统调度。
-- [定时维护](USAGE.md#可选定时维护)默认关闭。保留现有远程资源地址和脚本名称。
+- 节点流量新增总量分布条，长名称可换行。点「概览 → 查看节点明细」查看完整原名和上下行数据。
+- 平台汇总分别标出待核、异常与待补测，方便区分需要登录、验证或重试的平台。
+- 调整五种尺寸的快照时间、隧道计时和测速入口，较早的测速记录会提示重测。定时维护默认关闭。
 
 ## 脚本页面与常用操作
 
@@ -68,7 +67,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.2.18 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.18) · [导入指定版 v5.2.18](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.18%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.18](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.18/LoonRadar-Share.scripting)
+- [v5.2.19 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.19) · [导入指定版 v5.2.19](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.19%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.19](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.19/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>
