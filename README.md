@@ -4,7 +4,19 @@
 
 **[一键导入最新版](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Flatest%2Fdownload%2FLoonRadar-Share.scripting%22%5D)**　·　[直接下载最新版](https://github.com/zinhan666/LoonRadar/releases/latest/download/LoonRadar-Share.scripting)　·　[中文使用说明](USAGE.md)　·　[历史版本](https://github.com/zinhan666/LoonRadar/releases)
 
-在 Safari 打开导入链接。运行 **Loon Radar Share 504**，验证自己的 Loon MCP Key，在「测速」页选择测速组。添加 Scripting 小组件时选同名脚本，参数留空。504 是实例名。手动测速会消耗流量，自动化维护默认关闭。
+**首次使用**　用 iPhone 或 iPad 的 Safari 打开「一键导入最新版」，在 Scripting 中运行 **Loon Radar Share 504**。
+
+<details>
+<summary>展开首次连接步骤和界面预览</summary>
+
+1. 在 Loon 中开启本机 MCP，复制自己的 Key。在脚本的「连接 Loon」卡片中粘贴，点 **验证并保存 Key**。请勿在截图或反馈中公开 Key。
+2. 验证通过后，打开 **测速 → 读取并选择测速组**，点选组名。这里只指定测速目标，不会切换 Loon 的当前策略。
+3. 回到 **概览 → 刷新基础数据**，核对采集时间。想立即检测平台时，在 Wi-Fi 下点 **完整联网检测**。
+4. 在桌面添加 Scripting 小组件。长按组件，选择「编辑小组件」，脚本选 **Loon Radar Share 504**，参数留空。每种尺寸都要核对绑定。
+
+<img src="./ui-5218-setup.png" alt="首次连接示意，粘贴本机 MCP Key 后点验证并保存 Key" width="345">
+
+</details>
 
 ## v5.2.18 更新
 
@@ -12,6 +24,22 @@
 - 在概览切换流量范围、刷新排行或展开完整节点名。在测速页可直接查看延迟毫秒数。
 - 旧版组件连续两次未响应后，可在 20 分钟后追加一次恢复请求。六个 AI 平台都可在预算不足后优先补测，实际执行时间由系统调度。
 - [定时维护](USAGE.md#可选定时维护)默认关闭。保留现有远程资源地址和脚本名称。
+
+## 脚本页面与常用操作
+
+以下为通用版页面代码配合示例数据生成的布局预览，设置页展示上半部分。实际字体和间距随设备变化。点击图片可查看大图。
+
+| 概览 | 测速 |
+| :---: | :---: |
+| <img src="./ui-5218-overview.png" alt="概览页，刷新基础快照、复查 IP、检测平台和查看节点排行" width="318"> | <img src="./ui-5218-speed.png" alt="测速页，选择测速组、测节点延迟、轻测和深测" width="318"> |
+| 切换流量范围会刷新排行。点 **查看节点明细** 核对完整名称、占比及上下行流量。 | 点 **测节点延迟** 查看毫秒数。下载可选 **轻测 · 4 MiB** 或先选上限再开始深测，都会消耗流量。 |
+
+| 诊断 | 设置 |
+| :---: | :---: |
+| <img src="./ui-5218-diagnosis.png" alt="诊断页，平台自动补测、各尺寸刷新记录和版本对比" width="318"> | <img src="./ui-5218-settings.png" alt="设置页，更换 Key、切换快照格式和允许后台维护" width="318"> |
+| 展开 **平台自动补测** 查看本地记录。要立即检测，请回到概览。 | 点 **本机 MCP Key** 更换授权，点 **切换快照格式** 选择时刻或已过去时长。 |
+
+**桌面仍显示旧版？** 在「概览 → 桌面绑定与刷新」核对脚本名称，点 **请求刷新所有尺寸**，稍后点 **重读提交记录**。绿色时钟显示隧道运行时长，判断数据是否更新请看快照时间。[查看刷新排查步骤](USAGE.md#更新后检查桌面)
 
 ## 桌面实拍
 
