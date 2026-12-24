@@ -191,7 +191,7 @@ export function summarize(v:any,limit:number){
     samples,peak:Math.max(...samples.map(x=>x??0)),capped:ends.length===limit}
 }
 type Summary=NonNullable<ReturnType<typeof summarize>>
-export type SpeedReport=Summary & {time:string,area:string,delay:string}
+export type SpeedReport=Summary & {node:string,time:string,area:string,delay:string}
 function readSpeed(key:string,target:{node:string,group:string}){
   try{
     const v=JSON.parse(vault.get(key)||'null'),age=Date.now()-v?.when

@@ -3,73 +3,108 @@ import { stripTypeScriptTypes } from 'node:module'
 import { runInNewContext } from 'node:vm'
 import assert from 'node:assert/strict'
 
-// Only run against the reviewed checks.ts. No Scripting runtime or network.
-const source = readFileSync(new URL('./checks.ts', import.meta.url), 'utf8')
-function section(start, end) {
-  const i = source.indexOf(start), j = source.indexOf(end, i+1)
-  assert.ok(i >= 0 && j > i, start)
-  return source.slice(i,j)
-}
-const code = [
- section('const recent=', '\n'),
- section('function versioned513(', 'export function fastNext'),
- section('function schedule(', 'export async function recover518'),
- section('export function requestPeers518(', 'export function maintenanceOn'),
- section('function points514(', 'function savePoints514'),
- section('function lagRows519(', 'function archiveLag519'),
- section('export function intervalSummary(', 'export function uptime518'),
- section('export function rangeFrom(', 'export function boardDetails')
-].join('\n').replaceAll('export ', '')
-const minute = 60000, start = Date.UTC(2026,0,2,10), version='5.1.9'
-let now=start, history=[], read
+// Offline regression suite. Run only with reviewed repository code.
+const source=readFileSync(new URL('./checks.ts',import.meta.url),'utf8')
+const code=stripTypeScriptTypes(source.replace(/^import .*$/gm,'').replace(/^export /gm,''))
+const minute=60000, start=Date.UTC(2026,0,2,10),version=JSON.parse(readFileSync('script.json')).version
+let now=start,read
 class Clock extends Date {static now(){return now}}
-const store=new Map()
-const api=runInNewContext(stripTypeScriptTypes(code)+'\n;({schedule,requestPeers518,intervalSummary,nodeBoard,trafficPercent,rangeFrom,savedBoard})',{
- Date:Clock,hour:60*minute,get:k=>store.get(k),memo:(k,v)=>!!store.set(k,v),
- regularHistory:k=>k==='大'?history:[],read:(...args)=>read(...args),
- within:async p=>p,previousBase:()=>null,flowScope:()=>0
+const vault=new Map()
+const api=runInNewContext(code+'\n;({get,memo,markWidget,startWidget,requestPeers,peerResult,intervalSummary,schedule,balancedJobs,maintenanceOn,nodeBoard,rangeFrom,trafficPercent,boardStamp,savedBoard,platformCoverage,frame,update,override:(f)=>{cachedRoutes=f.routes;report=f.report;backlog=f.backlog;basic=f.basic;autoRefresh=f.auto;context=f.context}})',{
+  success:()=>true,probe:async()=>({state:'可达'}),policies:async()=>[],Date:Clock,read:(...args)=>read(...args),vault,sources:[],targets:Array(12).fill('test'),indices:i=>[i],setTimeout,clearTimeout
 })
+assert.equal(api.maintenanceOn(),false)
 const run={size:'大',tag:'test',version}
-const diag={mcp:'正常',untested:10,skipFill:true,note:'基础读取较慢，诊断延后'}
-store.set('diag452大',diag)
-for(let i=0;i<4;i++){
-  const result=api.schedule(run)
-  assert.equal(result.date-now,5*minute)
-  assert.equal(result.rounds,0)
-  store.set('next454大',{...result,at:now,version})
-  now=result.date
-}
-assert.equal(api.schedule({...run,id:'button'}).date-now,minute)
-assert.equal(api.schedule(run).date-now,5*minute)
-console.log('PASS skipped rounds and quick-refresh deadline')
-store.clear()
-store.set('post452小',{at:start,basic:start,card:true})
+const put=api.memo
+put('post452小',{at:start,begin:start,basic:start,card:true})
 for(const t of [15,20,25,30,45]){
  now=start+t*minute
- store.set('post452大',{at:now,basic:now,card:true,tag:run.tag,version})
- assert.equal(api.requestPeers518(run),[20,30,45].includes(t))
+ put('post452大',{...run,at:now,basic:now,card:true})
+ const request=api.requestPeers(run)
+ assert.equal(request,[20,30].includes(t))
+ if(request)api.peerResult(run,true)
 }
-console.log('PASS stale peer retriggers at 20, 30, 45 min')
-history=[0,40,10,10,42].map((t,i)=>({version:i===4?'5.1.8':version,ok:true,basic:start+t*minute,begin:start+t*minute,targetAt:start+(t-2)*minute}))
-assert.match(api.intervalSummary(),/最近 30.0 · 中位 20.0 · 最长 30.0 分（2 段）/)
-assert.match(api.intervalSummary(),/启动偏差中位 2.0 分，最晚延后 2.0 分（3 次）/)
-console.log('PASS history deduplication, isolation, gaps and lag')
+assert.equal(api.get('peer520小').returns,2)
+now+=minute
+let small=api.startWidget('systemSmall')
+api.markWidget(small,'基础',{basic:now,mcp:'正常'})
+api.markWidget(small,'已提交',{card:'小号',date:now+15*minute})
+assert.equal(api.get('peer520小').attempts,0)
+assert.equal(api.get('peer520小').answers,1)
+now+=21*minute
+put('post452大',{...run,at:now,basic:now,card:true})
+assert.ok(api.requestPeers(run))
+console.log('PASS two retries, pause, reactivation, response, automation off')
+vault.clear()
+put('diag452大',{mcp:'正常',untested:10,budgetSkip:true,skipFill:true})
+assert.equal(api.schedule(run).date-now,5*minute)
+put('next454大',{version,date:now-minute})
+assert.equal(api.schedule({...run,id:'button'}).date-now,minute)
+const launches=[0,10,10,40,42].map((t,i)=>({version:i===4?'5.1.9':version,ok:true,at:start+t*minute,basic:start+t*minute}))
+put('regularLog474大',launches)
+put('wake500大',[{version,at:start+8*minute,targetAt:start},{version,at:start+5*minute,targetAt:start,returned:true}])
+assert.match(api.intervalSummary(),/最近 30.0 · 中位 20.0 · 最长 30.0/)
+assert.match(api.intervalSummary(),/中位 6.5 分，P95 8.0 .*提交返回 50%.*未确认 1/)
+console.log('PASS interrupted wake, P95, history isolation, median and deadline')
+vault.clear()
 const base={at510:now,neId:1,count:2,nodes:{A:1,B:1},downloadBytes:90,uploadBytes:10}
 const one={...base,count:1,nodes:{A:1},downloadBytes:60,uploadBytes:5}
 read=async (_,args)=>args.policy==='A'?one:undefined
 const b=await api.nodeBoard(base,now+2000,0)
-assert.ok(b.partial && b.miss===1)
-assert.equal(b.rows.reduce((n,r)=>n+r.down+r.up,0),100)
+assert.ok(b.partial&&b.miss===1)
 assert.equal(api.trafficPercent(65,100),'65.0%')
 assert.equal(api.trafficPercent(1,2000),'<0.1%')
 assert.equal(api.trafficPercent(0,0),'—')
 assert.equal(api.rangeFrom(2,now),now-86400000)
 assert.equal(new Date(api.rangeFrom(1,now)).getHours(),0)
 assert.equal(api.savedBoard(1),undefined)
-console.log('PASS partial traffic, residual, percentages and scope boundaries')
-read=async (_,args)=>args.policy==='A'?one:args.policy?{...one,nodes:{B:1},downloadBytes:30}: {...base,downloadBytes:120}
-const revised=await api.nodeBoard(base,now+2000,0)
-assert.equal(revised.partial,false)
-assert.equal(revised.miss,0)
-assert.equal(revised.rows[2].down,30)
-console.log('REPRO byte drift with unchanged counts yields unflagged residual')
+for(const [down,up] of [[120,10],[90,20],[80,10],[90,10]]){
+ vault.clear()
+ let calls=0
+ read=async (_,args)=>args.policy==='A'?one:args.policy?{...one,nodes:{B:1},downloadBytes:30}:(calls++,{...base,downloadBytes:down,uploadBytes:up})
+ const board=await api.nodeBoard(base,now+2000,0)
+ assert.equal(board.partial,down!==90||up!==10)
+ assert.equal(calls,board.partial?2:1)
+ assert.equal(api.boardStamp(board,now).includes('变化中'),board.partial)
+ for(const [field,total] of [['down',down],['up',up]])assert.equal(board.rows.reduce((n,r)=>n+r[field],0),total)
+}
+vault.clear()
+read=async(_,args)=>args.policy?one:{...base,neId:2}
+assert.equal(await api.nodeBoard(base,now+1000,0),undefined)
+put('nodeBoard510v4.1',{at:now,scope:1,rows:[],from:api.rangeFrom(1,now)-86400000})
+assert.equal(api.savedBoard(1),undefined)
+console.log('PASS byte drift, nonnegative conservation, deadline fallback, tunnel and midnight')
+vault.clear()
+const c={scope:JSON.stringify(['test','rule']),selection:'[]',paths:Array(12).fill('DIRECT'),extra:{},match:async links=>links.map(()=>'DIRECT')}
+read=async()=>({flowMode:'rule',activeProfile:'test'})
+put('lastMinimal520',0)
+for(const expected of [0,6]){
+ let batch
+ put('lastMinimal520',0)
+ await api.update(c,'auto',true,()=>{},now+3000,ids=>{batch=ids},true)
+ assert.deepEqual([...batch],[expected])
+ assert.equal(api.get('site'+expected).state,'可达')
+}
+assert.deepEqual([...api.balancedJobs([0,1,6,7],4)],[0,6,1,7])
+const entries=Array.from({length:12},(_,i)=>({ok:i<10,state:i<10?'可达':'超时'}))
+let cost=3300,basicCalls=0,minimum=[]
+api.override({routes:()=>c,report:()=>({entries,regions:[],old:[]}),backlog:()=>({pending:10,missing:0}),
+ basic:async()=>{basicCalls++;now+=cost;return {complete:true,fresh:true,st:{},rows:[],stats:{},when:now}},
+ auto:async(st,rows,end,callback,minimal)=>{minimum.push(minimal);callback([6]);return null}})
+assert.match(api.platformCoverage({when:now}),/12\/12.*\n有效证据 10\/12 · 失败退避 2/)
+for(const t of [0,1,2]){
+ let current={...run,begin:now}
+ put('diag452大',current)
+ put('basic451',{when:now-5000,st:{},stats:{},rows:[]})
+ await api.frame(current,true)
+ now+=5*minute
+}
+assert.equal(basicCalls,2)
+assert.deepEqual(minimum,[true])
+assert.equal(api.get('budget520大').skips,0)
+cost=2150
+const slow={...run,begin:now}
+put('diag452大',slow)
+await api.frame(slow,true)
+assert.deepEqual(minimum,[true,true])
+console.log('PASS zone balance, coverage, budget rescue, 2150ms minimal batch')

@@ -3,7 +3,7 @@ import { RangeIntent, BaseIntent, RefreshIntent } from './app_intents'
 import { theme500, Fresh491, Radar, PanelHeader } from './radar'
 import { simulated } from './exit'
 import { targets } from './probes'
-import { uptime518,requestPeers518,peerResult519,boardStamp,trafficPercent,ranges, flowScope, flowBytes, nodeBoard, savedBoard, bindingTicket505, latest502, local481, boot481, nextRefresh, healthLevel, cardLabel, startWidget, markWidget, frame, within } from './checks'
+import { uptime518,requestPeers,peerResult,boardStamp,trafficPercent,ranges, flowScope, flowBytes, nodeBoard, savedBoard, bindingTicket505, latest502, local481, boot481, nextRefresh, healthLevel, cardLabel, startWidget, markWidget, frame, within } from './checks'
 import { VStack, HStack, ZStack, Text, Image, Spacer, Capsule, RoundedRectangle, Button, Path, Script, Widget } from 'scripting'
 
 const {green:GREEN,amber:ORANGE,blue:BLUE,ink:T1,muted:T2,card:CARD}=theme500
@@ -82,7 +82,7 @@ async function present(view:any,policy:any,card=''){
   if(hasKey()&&card)boot481(run)
   const trigger=ticket&&date>=ticket.expires&&date<=ticket.expires+1100?'编号到期':date===Math.max(earliest,firstDeadline)?'首屏复查':undefined
   markWidget(run,'已提交',{card,date,ticket,trigger,speed:sync491,latencyAt:latencyAt492})
-  if(card&&requestPeers518(run)){try{await Widget.reloadAll();peerResult519(run,true)}catch{peerResult519(run,false)}}
+  if(card&&requestPeers(run)){try{await Widget.reloadAll();peerResult(run,true)}catch{peerResult(run,false)}}
 }
 async function main() {
   const large = portrait||family471==='systemLarge'||family471==='systemExtraLarge'
@@ -102,7 +102,7 @@ async function main() {
     markWidget(run,'精简模式',{note:'仅读取基础信息'})
     await Widget.present(<VStack padding={10} spacing={6}>
       <Text font={small?13:18} fontWeight="bold">Loon Radar</Text>
-      <Text font={11} foregroundStyle="#347BDC">{'v5.1.9 · 精简模式'}</Text>
+      <Text font={11} foregroundStyle="#347BDC">{'v5.2.0 · 精简模式'}</Text>
       <Text font={11}>{'渲染 '+time}</Text>
       {stamp?<Text font={11}>{'快照 '+stamp+' · '+fmtBytes(snap.stats?.downloadBytes)}</Text>:null}
       {stamp&&!small?<Text font={12}>{'请求 '+(snap.stats?.count??'—')+' · 内存 '+fmtBytes(snap.mm?.usedBytes)}</Text>:null}
@@ -143,9 +143,9 @@ async function main() {
   if (mode === '先运行设置' || mode === '检查授权') {
     ticket=bindingTicket505()
     await present(<VStack spacing={9} padding={12} widgetURL={setupURL} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      {ticket?<Text font={12} fontWeight="bold">Loon Radar v5.1.9 {'#'+ticket.code}</Text>:null}
+      {ticket?<Text font={12} fontWeight="bold">Loon Radar v5.2.0 {'#'+ticket.code}</Text>:null}
       <Image systemName="key.fill" font={20} foregroundStyle={ORANGE}/>
-      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.1.9 未配置'}</Text>
+      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.0 未配置'}</Text>
       <Text font={13} fontWeight="semibold" foregroundStyle="#FFFFFF" padding={{horizontal:12,vertical:8}} background={<Capsule fill={BLUE}/>}>设置 MCP Key</Text>
     </VStack>, {policy:'after',date:new Date(Date.now()+900000)})
     return
@@ -254,7 +254,7 @@ void main().catch(async()=>{
   markWidget(run,'执行异常',{note:'渲染异常，已尝试简化界面'})
   try{
     const date=Date.now()+300000
-    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.1.9</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
+    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.0</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
     markWidget(run,'已提交',{date,fallback:true})
   }catch{markWidget(run,'简化提交失败',{note:'未确认提交'})}
 }).finally(() => Script.exit())

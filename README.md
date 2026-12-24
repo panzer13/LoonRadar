@@ -10,7 +10,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，已安装的脚本不会自动更新。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.1.9 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.1.9) · [导入指定版 v5.1.9](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.1.9%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.1.9](https://github.com/zinhan666/LoonRadar/releases/download/v5.1.9/LoonRadar-Share.scripting)
+- [v5.2.0 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.0) · [导入指定版 v5.2.0](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.0%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.0](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.0/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>
@@ -21,6 +21,13 @@
 3. 将正式版设为 Latest。检查固定地址最终跳转的标签，并对比下载哈希。预发布版不接管此入口。
 
 </details>
+
+## v5.2.0 更新
+
+- 同一目标尺寸一直没有启动时，跨尺寸恢复最多主动请求两次。新增启动偏差 P95、未确认次数和提交率。
+- 预算紧张时先测一个平台，连续跳过后尝试复用近期基础数据。设置页区分检测记录、有效证据与失败退避。
+- 下载、上传分别复核。流量变化期间标记「变化中」，在明细里解释未归属原因。
+- [v5.1.9 历史版本](https://github.com/zinhan666/LoonRadar/releases/tag/v5.1.9) · [自动回归测试](https://github.com/zinhan666/LoonRadar/actions)
 
 ## 建议阅读顺序
 
@@ -50,4 +57,4 @@
 
 ## 审查结果
 
-[阅读刷新与缓存审查报告](REVIEW.md) · 包含五项发现、复现步骤和改进建议。离线复现见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。
+[阅读刷新与缓存审查报告](REVIEW.md) · 包含5.2.0 修复说明、回归用例和验证边界。离线复现见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。

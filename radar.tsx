@@ -117,7 +117,7 @@ export function PanelHeader(p:any){
   const brand=<HStack spacing={mini?2:4}>
     <Image systemName="waveform.path.ecg" font={mini?11:14} foregroundStyle={blue}/>
     <Text font={mini?10:narrow?12:13} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.72}>Loon Radar</Text>
-    {code504&&(mini||narrow)?<VStack spacing={0}><Text font={mini?7:8} fontWeight="bold" foregroundStyle={purple} lineLimit={1}>v5.1.9</Text><Text font={mini?7:8} foregroundStyle={blue} fontWeight="bold" lineLimit={1}>{'#'+code504}</Text></VStack>:(code504||display500().version)?<Text font={mini?6.5:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{code504?(mini||narrow?'#'+code504:'v5.1.9 · #'+code504):'v5.1.9'}</Text>:null}
+    {code504&&(mini||narrow)?<VStack spacing={0}><Text font={mini?7:8} fontWeight="bold" foregroundStyle={purple} lineLimit={1}>v5.2.0</Text><Text font={mini?7:8} foregroundStyle={blue} fontWeight="bold" lineLimit={1}>{'#'+code504}</Text></VStack>:(code504||display500().version)?<Text font={mini?6.5:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{code504?(mini||narrow?'#'+code504:'v5.2.0 · #'+code504):'v5.2.0'}</Text>:null}
   </HStack>
   return <HStack spacing={mini?3:narrow?2:5} padding={{horizontal:mini?0:2}}>
     {brand}
@@ -158,6 +158,8 @@ export function Radar(p:any) {
   const coverage=(i:number)=>{
     const a=checks.map((s,j)=>last?.old?.[j]?'':s)
     const n=a.slice(i,i+6).filter(Boolean).length
+    const failed=a.slice(i,i+6).filter((v,j)=>v&&last?.entries?.[i+j]?.ok===false).length
+    if(failed)return '已测 '+n+'/6 · '+failed+'异常'
     return n===6?serviceCount(a,i):!n?(checks.slice(i,i+6).some(Boolean)?'待更新':last?.why?.slice(i,i+6).every((t:string)=>t==='待核对')?'待核对':'点此检测'):'已测 '+n+'/6'
   }
   const section=(i:number) => <VStack spacing={tileGap} padding={8} frame={flex} background={panel()}>
