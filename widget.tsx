@@ -1,9 +1,9 @@
 import { read, regionCode, groupLabel, measurement, speedReading, hasKey } from './client'
 import { RangeIntent, BaseIntent, RefreshIntent } from './app_intents'
-import { theme500, Fresh491, Radar, PanelHeader } from './radar'
+import { theme500, TunnelClock, Fresh491, Radar, PanelHeader } from './radar'
 import { simulated } from './exit'
 import { targets } from './probes'
-import { uptime518,requestPeers,peerResult,boardStamp,trafficPercent,ranges, flowScope, flowBytes, nodeBoard, savedBoard, bindingTicket505, latest502, local481, boot481, nextRefresh, healthLevel, cardLabel, startWidget, markWidget, frame, within } from './checks'
+import { requestPeers,peerResult,boardStamp,trafficPercent,ranges, flowScope, flowBytes, nodeBoard, savedBoard, bindingTicket505, latest502, local481, boot481, nextRefresh, healthLevel, cardLabel, startWidget, markWidget, frame, within } from './checks'
 import { VStack, HStack, ZStack, Text, Image, Spacer, Capsule, RoundedRectangle, Button, Path, Script, Widget } from 'scripting'
 
 const {green:GREEN,amber:ORANGE,blue:BLUE,ink:T1,muted:T2,card:CARD}=theme500
@@ -102,7 +102,7 @@ async function main() {
     markWidget(run,'精简模式',{note:'仅读取基础信息'})
     await Widget.present(<VStack padding={10} spacing={6}>
       <Text font={small?13:18} fontWeight="bold">Loon Radar</Text>
-      <Text font={11} foregroundStyle="#347BDC">{'v5.2.1 · 精简模式'}</Text>
+      <Text font={11} foregroundStyle="#347BDC">{'v5.2.2 · 精简模式'}</Text>
       <Text font={11}>{'渲染 '+time}</Text>
       {stamp?<Text font={11}>{'快照 '+stamp+' · '+fmtBytes(snap.stats?.downloadBytes)}</Text>:null}
       {stamp&&!small?<Text font={12}>{'请求 '+(snap.stats?.count??'—')+' · 内存 '+fmtBytes(snap.mm?.usedBytes)}</Text>:null}
@@ -113,7 +113,7 @@ async function main() {
   }
   const setupURL = Script.createRunURLScheme((Script as any).name || (Script as any).metadata?.name || 'Loon Radar Share 504')
   const big=portrait||family471==='systemExtraLarge'
-  let uptime='—'
+  let uptime:number|undefined
   let trafficJob:ReturnType<typeof nodeBoard>|undefined
   let scope=flowScope()
   const loadTraffic=(s:any)=>nodeBoard(s,Math.min(run.begin+4600,Date.now()+1400),scope).catch(()=>undefined)
@@ -128,7 +128,7 @@ async function main() {
   try {
     if(!hasKey())throw Error('先运行设置')
     const base=await frame(run,large,big?(s,reserve)=>{trafficJob=reserve?nodeBoard(s,Math.min(run.begin+2800,Date.now()+850),scope).catch(()=>undefined):loadTraffic(s)}:undefined)
-    uptime=uptime518(base.st?.uptimeSeconds);original=base;rows=base.rows;stats=base.stats;mm=base.mm;report=base.report
+    uptime=base.st?.uptimeSeconds;original=base;rows=base.rows;stats=base.stats;mm=base.mm;report=base.report
     stamp=base.when;old=!base.complete
     if(fastFirst&&old&&!stamp)firstDeadline=Math.min(firstDeadline,run.begin+60000)
     flow=base.st?.flowMode||'';profile=base.st?.activeProfile||''
@@ -143,9 +143,9 @@ async function main() {
   if (mode === '先运行设置' || mode === '检查授权') {
     ticket=bindingTicket505()
     await present(<VStack spacing={9} padding={12} widgetURL={setupURL} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      {ticket?<Text font={12} fontWeight="bold">Loon Radar v5.2.1 {'#'+ticket.code}</Text>:null}
+      {ticket?<Text font={12} fontWeight="bold">Loon Radar v5.2.2 {'#'+ticket.code}</Text>:null}
       <Image systemName="key.fill" font={20} foregroundStyle={ORANGE}/>
-      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.1 未配置'}</Text>
+      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.2 未配置'}</Text>
       <Text font={13} fontWeight="semibold" foregroundStyle="#FFFFFF" padding={{horizontal:12,vertical:8}} background={<Capsule fill={BLUE}/>}>设置 MCP Key</Text>
     </VStack>, {policy:'after',date:new Date(Date.now()+900000)})
     return
@@ -162,7 +162,7 @@ async function main() {
   if(original){
     const finalBase=latest502(run,original)
     if(finalBase!==original){
-      if(finalBase.changed502&&!large)routes=(small?[6,4]:[6,4,1,9]).map(i=>finalBase.paths?.[i]||'');uptime=uptime518(finalBase.st?.uptimeSeconds);ok=true;old=false;rows=finalBase.rows;stats=finalBase.stats;mm=finalBase.mm;report=finalBase.report
+      if(finalBase.changed502&&!large)routes=(small?[6,4]:[6,4,1,9]).map(i=>finalBase.paths?.[i]||'');uptime=finalBase.st?.uptimeSeconds;ok=true;old=false;rows=finalBase.rows;stats=finalBase.stats;mm=finalBase.mm;report=finalBase.report
       stamp=finalBase.when;flow=finalBase.st.flowMode;profile=finalBase.st.activeProfile||''
       mode=({rule:'自动分流',global:'全局代理',direct:'全局直连'} as Record<string,string>)[flow]??'已连接'
     }
@@ -195,13 +195,13 @@ async function main() {
       if(board&&!board.partial&&board.scope===0&&board.at===stats.at510){stats={...stats,downloadBytes:board.down,uploadBytes:board.up}}
     }
     down=pick(stats,"downloadBytes");up=pick(stats,"uploadBytes")
-    const chart=big?<NodePanel uptime={uptime} board={board} wide={wide} stamp={stats?.at510||stamp}/>:null
-    await present(<Radar {...{proofCode,portrait,wide,chart,mode,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),active,memRatio,report,result,downTest}}
+    const chart=big?<NodePanel board={board} wide={wide} stamp={stats?.at510||stamp}/>:null
+    await present(<Radar {...{uptime,proofCode,portrait,wide,chart,mode,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),active,memRatio,report,result,downTest}}
       download={fmtBytes(down)} upload={fmtBytes(up)} memory={fmtBytes(memUsed)}
       count={pick(stats,'count')}/>, {policy:'after',date:new Date(Date.now()+900000)},cardLabel(result,downTest))
     return
   }
-  const header = <PanelHeader proofCode={proofCode} small={small} mode={mode} setupURL={setupURL} health={healthLevel(stamp,old)} stamp={stamp}/>
+  const header = <PanelHeader uptime={uptime} proofCode={proofCode} small={small} mode={mode} setupURL={setupURL} health={healthLevel(stamp,old)} stamp={stamp}/>
   const trafficRow = (
     <HStack spacing={8} padding={{ horizontal: 4 }}>
       <Traffic icon="arrow.down.circle.fill" label="累计下载" value={fmtBytes(down)} color={GREEN} />
@@ -235,7 +235,7 @@ async function main() {
   const view = small ? (
     <VStack spacing={tight?3:5} padding={{horizontal:tight?6:9,vertical:tight?5:8}} widgetURL={setupURL} frame={{maxWidth:'infinity', maxHeight:'infinity'}}>
       {header}
-      <HStack spacing={3}><Text font={9} foregroundStyle={T2} lineLimit={1} minScaleFactor={0.7}>{mode}</Text><Spacer/><Fresh491 small stamp={stamp} health={healthLevel(stamp,old)}/></HStack>
+      <HStack spacing={3}><Text font={9} foregroundStyle={T2} lineLimit={1} minScaleFactor={0.7}>{mode}</Text><Spacer minLength={0}/><TunnelClock compact seconds={uptime} stamp={stamp} health={healthLevel(stamp,old)}/><Spacer minLength={0}/><Fresh491 small stamp={stamp} health={healthLevel(stamp,old)}/></HStack>
       <HStack spacing={5}>
         <Cell icon="globe" label="测速组" value={exit} fontSize={11} color={GREEN}/>
         <Button buttonStyle="plain" frame={{maxWidth:'infinity'}} intent={RefreshIntent(undefined)}><Cell icon="bolt.fill" label="节点延迟" value={delay} fontSize={11} color={delayTint}/></Button>
@@ -254,12 +254,12 @@ void main().catch(async()=>{
   markWidget(run,'执行异常',{note:'渲染异常，已尝试简化界面'})
   try{
     const date=Date.now()+300000
-    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.1</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
+    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.2</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
     markWidget(run,'已提交',{date,fallback:true})
   }catch{markWidget(run,'简化提交失败',{note:'未确认提交'})}
 }).finally(() => Script.exit())
 
-function NodePanel({board,wide,stamp,uptime}:{uptime:string,board:any,wide:boolean,stamp:number}){
+function NodePanel({board,wide,stamp}:{board:any,wide:boolean,stamp:number}){
  const {card,blue,purple,muted,ink}=theme500
  const w=Number((Widget as any).displaySize?.width)||(wide?680:340)
  const panelHeight=Number((Widget as any).displaySize?.height)||(wide?340:540)
@@ -299,7 +299,7 @@ function NodePanel({board,wide,stamp,uptime}:{uptime:string,board:any,wide:boole
    <Button buttonStyle="plain" intent={BaseIntent(undefined)}><Image systemName="arrow.clockwise" font={11} foregroundStyle={blue}/></Button>
   </HStack>
   {shown.length?<HStack spacing={space}>
-   <Text font={8} foregroundStyle={muted} lineLimit={1} minScaleFactor={0.76} frame={{maxWidth:'infinity',alignment:'leading'}}>{board?.scope===0&&uptime!=='—'&&!compact?'运行 '+uptime:'节点'}</Text>
+   <Text font={8} foregroundStyle={muted} lineLimit={1} minScaleFactor={0.76} frame={{maxWidth:'infinity',alignment:'leading'}}>节点名称</Text>
    <Text frame={{width:bw}} font={8.5} lineLimit={1} minScaleFactor={0.65} foregroundStyle={muted}>{bw<45?'分布':'流量分布'}</Text>
    {share?<Text frame={{width:32,alignment:'trailing'}} font={8.5} foregroundStyle={muted}>占比</Text>:null}
    <Text frame={{width:num,alignment:'trailing'}} font={8.5} foregroundStyle={blue}>↓ 下载</Text>
