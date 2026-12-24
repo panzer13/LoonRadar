@@ -1,6 +1,12 @@
-# Loon Radar Share 5.1.9
+# Loon Radar · v5.1.9 通用分享版
 
-供静态代码审查的 Scripting iOS 小组件源码快照，来自通用分享版。第三方图标 assets/ 与安装包未收录，无法从本目录直接还原完整小组件外观。
+在 iPhone 或 iPad 的 Scripting 小组件里查看 Loon 隧道流量、节点延迟、出口 IP 和 12 个平台的检测结果。
+
+**[一键导入 Scripting](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fraw.githubusercontent.com%2Fzinhan666%2FLoonRadar%2Fmain%2FLoonRadar-Share-5.1.9.scripting%22%5D)**　·　[直接下载安装包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share-5.1.9.scripting)　·　[中文使用说明](USAGE.md)　·　[代码审查](REVIEW.md)
+
+用装有 Scripting 和 Loon 的设备打开导入链接。导入后运行 **Loon Radar Share 504**，验证自己的 Loon MCP Key，选择测速组。添加 Scripting 小组件时选择同名脚本，参数留空。504 是实例名，版本号为 5.1.9。
+
+> 请使用上方 .scripting 安装包。GitHub 的 Code → Download ZIP 包含整个开发仓库，不能直接作为脚本安装。安装包内含界面图标，仓库根目录另列源码供审查。手动下载测速会消耗流量，自动化维护默认关闭。
 
 ## 建议阅读顺序
 
@@ -31,4 +37,3 @@
 ## 审查结果
 
 [阅读刷新与缓存审查报告](REVIEW.md) · 包含五项发现、复现步骤和改进建议。离线复现见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。
-
