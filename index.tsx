@@ -330,7 +330,7 @@ function Setup() {
         {fold('刷新间隔与版本对比',()=><VStack alignment="leading" spacing={9}>
           {action('近三版对比',()=>{setIntervalCopy('');showCadence(compareIntervals())})}
           {action('升级前三版对比',()=>{setIntervalCopy('');showCadence(compareIntervals(true))})}
-          {action('全部版本与启动成功率',()=>{setIntervalCopy('');showCadence(['5.2.23','5.2.22','5.2.21','5.2.20','5.2.19','5.2.18','5.2.17','5.2.16','5.2.15','5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))})}
+          {action('全部版本与启动成功率',()=>{setIntervalCopy('');showCadence(['5.2.24','5.2.23','5.2.22','5.2.21','5.2.20','5.2.19','5.2.18','5.2.17','5.2.16','5.2.15','5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))})}
           {hint('近 24 小时，每个尺寸最多 120 个采集时间。可复制下方统计，未完成间隔不计入中位数。间隔以分钟计，桌面重绘由系统调度。')}
           {cadence?action('复制当前间隔统计',()=>copy520(cadence,setIntervalCopy)):null}
           {intervalCopy?hint(intervalCopy):null}
@@ -377,7 +377,7 @@ function Setup() {
     </VStack>
   }
   return <NavigationStack><ScrollView><VStack alignment="leading" spacing={14} padding={16}>
-    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.2.23 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
+    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.2.24 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
     {ready?<HStack spacing={5}>{['概览','测速','诊断','设置'].map((label,i)=><Button key={label} buttonStyle="plain" action={()=>{if(!busy){go(i);open('');confirm(false);setBGP('');edit(false);change('')}}}>{pill(label,i===tab)}</Button>)}</HStack>:null}
     {busy?hint('处理中，请稍候…'):null}
     {reloadError?hint(reloadError):null}
@@ -413,10 +413,10 @@ function Setup() {
         {enabled518?<VStack alignment="leading" spacing={9}>
           <Text font={14} fontWeight="semibold">{maintenanceState523()}</Text>
           {action('立即执行一次维护',runNow523,true)}
-          {action('重读维护记录',()=>setRunNote('记录已重读 · '+new Date().toLocaleTimeString()))}
+          {action('重读维护记录',()=>{setBinding(binding470());setRunNote('记录已重读 · '+new Date().toLocaleTimeString())})}
           {runNote?hint(runNote):null}
           {flip('维护时轻测延迟',bench,()=>setBench(toggleLatencyAuto()))}
-          {hint('维护可能使用蜂窝流量。5 分钟内去重，轻测延迟至少间隔 30 分钟，不自动下载测速。')}
+          {hint('维护可能使用蜂窝流量。同版 5 分钟内去重，轻测延迟至少间隔 30 分钟，不自动下载测速。')}
           <Text font={14} fontWeight="semibold">建议触发周期</Text>
           <HStack spacing={5}>{[10,15,30].map(n=><Button key={String(n)} buttonStyle="plain" action={()=>{if(!busy){setPeriod(choosePeriod523(n));setCronNote('')}}}>{pill((period===n?'✓ ':'')+n+' 分钟',period===n)}</Button>)}</HStack>
           {hint('周期用于生成表达式及判断触发逾期。修改后请同步修改外部定时工具。')}
@@ -470,7 +470,7 @@ async function main() {
     try{if(hasKey()&&await recover518())await Widget.reloadAll()}catch{}
     await Navigation.present({element:<Setup/>,modalPresentationStyle:'fullScreen'})
   } catch {
-    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.23',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
+    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.24',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
   }
   Script.exit()
 }
