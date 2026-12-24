@@ -1,3 +1,4 @@
+import {full525,choose525,label525,audit525} from './checks'
 import {period523,choosePeriod523,maintenanceState523,sourceCounts523,maintain518,maintenanceResult} from './checks'
 import * as Runtime520 from 'scripting'
 import { environment520, summary520 } from './checks'
@@ -198,6 +199,22 @@ function Setup() {
   const [tab,go]=useState(0)
   const [opened,open]=useState('')
   const [editing,edit]=useState(false)
+  const [audit,setAudit]=useState('')
+  const [choiceNote,setChoiceNote]=useState('')
+  async function checkRequests(){
+    if(busy)return
+    setBusy(true);start('核对请求来源');setAudit('正在核对…')
+    try{setAudit(await audit525())}finally{setBusy(false);start('')}
+  }
+  async function switchRequests(full:boolean){
+    if(busy||full525()===full)return
+    setAudit('');flowStatus('');setCopyNote('')
+    if(!choose525(full)){setChoiceNote('保存失败，请重试');return}
+    await job('切换请求来源',async()=>{
+      await refreshBoard()
+      return previousBase()?'已采集 · '+label525(previousBase()?.stats):'选项已保存，请检查环境后刷新'
+    },setChoiceNote)
+  }
   const [flowNote,flowStatus]=useState('')
   const [netNote,status]=useState('')
   const [groupNote,groupFeedback]=useState('')
@@ -281,7 +298,7 @@ function Setup() {
       {!chosen?line('选择测速策略组','前往测速 ›',()=>go(1)):null}
       {card('基础快照',<VStack alignment="leading" spacing={10}>
         <Text font={26} fontWeight="bold" monospacedDigit>{base?time(base.when):'暂无近期数据'}</Text>
-        {hint('最近完整快照。分项采集时间见诊断页。')}
+        {hint('最近完整快照 · '+label525(base?.stats)+'。分项时间见诊断页。')}
         {line('Loon 环境检查',environment520()?.tip?'查看提示 ›':'查看详情 ›',()=>go(2))}
         {action('刷新基础数据',()=>job('刷新基础数据',manualBase),true)}
         <HStack spacing={8}>{action('复查 IP',()=>check(true))}{action('完整联网检测',()=>check(false))}</HStack>
@@ -298,7 +315,7 @@ function Setup() {
         {action('刷新排行',()=>ranking(range))}
         {line(opened==='查看节点明细'?'收起节点明细':'查看节点明细',opened==='查看节点明细'?'⌃':'原名与占比 ﹀',()=>open(opened==='查看节点明细'?'':'查看节点明细'))}
         {opened==='查看节点明细'?flowView(range,true,true):null}
-        {fold('统计范围怎么算？',()=>hint('选择范围会刷新排行。顶部细条按各行占总流量的比例分段，顺序与下方列表相同。空间不足或统计未完成时隐藏。每行的蓝紫条按最大行缩放，蓝色下载、紫色上传。仅统计当前隧道保留的请求，按请求开始时间筛选。顶部累计始终为当前隧道。优先核对请求数最多的 12 项，统计差额单列。重启和记录淘汰会影响总量。分享截图前请检查节点名。'))}
+        {fold('统计范围怎么算？',()=>hint('选择范围会刷新排行。顶部细条按各行占总流量的比例分段，顺序与下方列表相同。空间不足或统计未完成时隐藏。每行的蓝紫条按最大行缩放，蓝色下载、紫色上传。仅统计当前隧道保留的请求，按请求开始时间筛选。顶部累计始终为当前隧道。优先核对请求数最多的 12 项，无节点的流量（如部分 DoH）归入统计差额。重启和记录淘汰会影响总量。分享截图前请检查节点名。'))}
       </VStack>,ranges[range])}
     </VStack>
   }
@@ -322,6 +339,11 @@ function Setup() {
         {environment520()?action('复制脱敏摘要',()=>copy520(summary520())):null}
         {copyNote?hint(copyNote):null}
       </VStack>)}
+      {card('请求来源核对',<VStack alignment="leading" spacing={9}>
+        {hint('按同一截止时间查询本隧道各来源。会话编号仅供对照，不计入总数。')}
+        {action('核对请求来源',checkRequests)}
+        {audit?<Text font={13} monospacedDigit>{audit}</Text>:null}
+      </VStack>,label525(base?.stats))}
       {card('刷新诊断',<VStack alignment="leading" spacing={8}>
         {hint('展开只读取本地记录。收起后再次展开可重读。')}
         {hint(sourceCounts523())}
@@ -330,7 +352,7 @@ function Setup() {
         {fold('刷新间隔与版本对比',()=><VStack alignment="leading" spacing={9}>
           {action('近三版对比',()=>{setIntervalCopy('');showCadence(compareIntervals())})}
           {action('升级前三版对比',()=>{setIntervalCopy('');showCadence(compareIntervals(true))})}
-          {action('全部版本与启动成功率',()=>{setIntervalCopy('');showCadence(['5.2.24','5.2.23','5.2.22','5.2.21','5.2.20','5.2.19','5.2.18','5.2.17','5.2.16','5.2.15','5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))})}
+          {action('全部版本与启动成功率',()=>{setIntervalCopy('');showCadence(['5.2.25','5.2.24','5.2.23','5.2.22','5.2.21','5.2.20','5.2.19','5.2.18','5.2.17','5.2.16','5.2.15','5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))})}
           {hint('近 24 小时，每个尺寸最多 120 个采集时间。可复制下方统计，未完成间隔不计入中位数。间隔以分钟计，桌面重绘由系统调度。')}
           {cadence?action('复制当前间隔统计',()=>copy520(cadence,setIntervalCopy)):null}
           {intervalCopy?hint(intervalCopy):null}
@@ -377,7 +399,7 @@ function Setup() {
     </VStack>
   }
   return <NavigationStack><ScrollView><VStack alignment="leading" spacing={14} padding={16}>
-    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.2.24 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
+    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.2.25 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
     {ready?<HStack spacing={5}>{['概览','测速','诊断','设置'].map((label,i)=><Button key={label} buttonStyle="plain" action={()=>{if(!busy){go(i);open('');confirm(false);setBGP('');edit(false);change('')}}}>{pill(label,i===tab)}</Button>)}</HStack>:null}
     {busy?hint('处理中，请稍候…'):null}
     {reloadError?hint(reloadError):null}
@@ -402,6 +424,12 @@ function Setup() {
       </VStack>)}
     </VStack>:tab===2?diagnosticsPage():<VStack alignment="leading" spacing={14}>
       {setup()}
+      {card('请求统计来源',<VStack alignment="leading" spacing={9}>
+        <HStack spacing={6}>{[true,false].map(v=><Button key={String(v)} buttonStyle="plain" action={()=>switchRequests(v)}>{pill((full525()===v?'✓ ':'')+(v?'全部请求':'常规请求'),full525()===v)}</Button>)}</HStack>
+        {hint('全部含普通、脚本和 DoH。常规不含 DoH。切换后重新采集基础数据和当前排行。')}
+        {hint('最近完整快照 · '+label525(base?.stats))}
+        {choiceNote?hint(choiceNote):null}
+      </VStack>)}
       {card('小组件显示',<VStack spacing={9}>
         {(['version','clock','dot'] as const).map((key,i)=><VStack key={key}>{flip(['版本徽标','快照时间','快照图标'][i],ui500[key],()=>{apply500(toggle500(key));requestFrame('标题显示')})}</VStack>)}
         {line('切换快照格式',relative?'已过去时长 ⇄':'采集时刻 ⇄',()=>{showRelative(setRelative491(!relative));requestFrame('时间显示')})}
@@ -409,7 +437,7 @@ function Setup() {
       </VStack>)}
       {card('定时维护',<VStack alignment="leading" spacing={9}>
         {flip('允许后台维护',enabled518,()=>{set518(toggleMaintenance());setRunNote('')})}
-        {hint('默认关闭。开启仅允许执行，定时唤醒需在本机另配快捷指令自动化或定时工具。')}
+        {hint('默认关闭。小组件随系统调度自动刷新。独立维护需另配快捷指令自动化或能调用本脚本的定时工具。')}
         {enabled518?<VStack alignment="leading" spacing={9}>
           <Text font={14} fontWeight="semibold">{maintenanceState523()}</Text>
           {action('立即执行一次维护',runNow523,true)}
@@ -470,7 +498,7 @@ async function main() {
     try{if(hasKey()&&await recover518())await Widget.reloadAll()}catch{}
     await Navigation.present({element:<Setup/>,modalPresentationStyle:'fullScreen'})
   } catch {
-    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.24',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
+    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.25',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
   }
   Script.exit()
 }

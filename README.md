@@ -18,11 +18,11 @@
 
 </details>
 
-## v5.2.24 更新
+## v5.2.25 更新
 
-- 「设置 → 定时维护」分开显示外部和手动维护结果。升级后缩短旧版去重等待，Cron 仍默认关闭，定时触发需配置[本机自动化](USAGE.md#可选定时维护)。
-- 延长 AI 预算不足时的补测优先期，保留流媒体轮换。IP 轻查异常后保留原采样时间并安排重试。
-- 诊断页按组件、维护、手动分别展示平台写入。维护复用缓存时也检查未完成的组件提交。
+- 默认统计普通、脚本和 DoH 请求。可在「设置 → 请求统计来源」切回常规。上下行、活跃请求和节点排行使用相同来源。
+- 「诊断 → 核对请求来源」可查看各来源数量、占比、流量、活跃数和最近留存会话编号。[如何核对统计](USAGE.md#请求统计来源)
+- 无需快捷指令即可随系统调度刷新组件。独立定时维护默认关闭，需另配[本机自动化](USAGE.md#可选定时维护)。
 
 [只有内存有值时如何排查](USAGE.md#只有内存有值)
 
@@ -69,7 +69,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.2.24 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.24) · [导入指定版 v5.2.24](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.24%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.24](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.24/LoonRadar-Share.scripting)
+- [v5.2.25 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.25) · [导入指定版 v5.2.25](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.25%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.25](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.25/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>

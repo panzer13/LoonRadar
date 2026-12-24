@@ -10,7 +10,7 @@ export function saveToken(token: string) {
   vault.set(slot, token)
   if (vault.get(slot) !== token) throw Error('钥匙串不可用')
 }
-type Tool = 'loon_request_status' | 'loon_script_run' | 'loon_rule_match_batch' | 'loon_dns_query' | 'loon_status' | 'loon_policy_list' | 'loon_request_stats' | 'loon_memory' | 'loon_benchmark_node'
+type Tool = 'loon_request_list' | 'loon_request_status' | 'loon_script_run' | 'loon_rule_match_batch' | 'loon_dns_query' | 'loon_status' | 'loon_policy_list' | 'loon_request_stats' | 'loon_memory' | 'loon_benchmark_node'
 let id = 0
 // Serialize Loon rule simulations across both diagnostics and trend sampling.
 let matchTail480:Promise<void>=Promise.resolve()
