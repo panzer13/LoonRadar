@@ -80,7 +80,7 @@ async function present(view:any,policy:any,card=''){
   await Widget.present(view,{...policy,date:new Date(date)})
   if(hasKey()&&card)boot481(run)
   const trigger=date===Math.max(earliest,firstDeadline)?'首屏复查':undefined
-  markWidget(run,'已提交',{card,date,trigger,speed:card==='竖屏摘要'?undefined:sync491,latencyAt:latencyAt492})
+  markWidget(run,'已提交',{card,date,trigger,speed:sync491,latencyAt:latencyAt492})
   if(card&&requestPeers(run)){try{await Widget.reloadAll();peerResult(run,true)}catch{peerResult(run,false)}}
 }
 async function main() {
@@ -101,7 +101,7 @@ async function main() {
     markWidget(run,'精简模式',{note:'仅读取基础信息'})
     await Widget.present(<VStack padding={10} spacing={6}>
       <Text font={small?13:18} fontWeight="bold">Loon Radar</Text>
-      <Text font={11} foregroundStyle="#347BDC">{'v5.2.5 · 精简模式'}</Text>
+      <Text font={11} foregroundStyle="#347BDC">{'v5.2.7 · 精简模式'}</Text>
       <Text font={11}>{'渲染 '+time}</Text>
       {stamp?<Text font={11}>{'快照 '+stamp+' · '+fmtBytes(snap.stats?.downloadBytes)}</Text>:null}
       {stamp&&!small?<Text font={12}>{'请求 '+(snap.stats?.count??'—')+' · 内存 '+fmtBytes(snap.mm?.usedBytes)}</Text>:null}
@@ -113,6 +113,7 @@ async function main() {
   const setupURL = Script.createRunURLScheme((Script as any).name || (Script as any).metadata?.name || 'Loon Radar Share 504')
   const big=portrait||family471==='systemExtraLarge'
   let uptime:number|undefined
+  let trafficAt=0
   let trafficJob:ReturnType<typeof nodeBoard>|undefined
   let scope=flowScope()
   const loadTraffic=(s:any)=>nodeBoard(s,Math.min(run.begin+3900,Date.now()+1400),scope).catch(()=>undefined)
@@ -126,7 +127,7 @@ async function main() {
   let stamp=0,old=false,original:any=null
   try {
     if(!hasKey())throw Error('先运行设置')
-    const base=await frame(run,large,big?(s,reserve)=>{trafficJob=reserve?nodeBoard(s,Math.min(run.begin+2800,Date.now()+850),scope).catch(()=>undefined):loadTraffic(s)}:undefined)
+    const base=await frame(run,large,big?(s,reserve)=>{trafficAt=s.at510;trafficJob=reserve?nodeBoard(s,Math.min(run.begin+2800,Date.now()+850),scope).catch(()=>undefined):loadTraffic(s)}:undefined)
     uptime=base.st?.uptimeSeconds;original=base;rows=base.rows;stats=base.stats;mm=base.mm;report=base.report
     stamp=base.when;old=!base.complete
     if(fastFirst&&old&&!stamp)firstDeadline=Math.min(firstDeadline,run.begin+60000)
@@ -141,9 +142,9 @@ async function main() {
   if(!flow)markWidget(run,'基础异常',{mcp:mode,note:'无可用状态'})
   if (mode === '先运行设置' || mode === '检查授权') {
     await present(<VStack spacing={9} padding={12} widgetURL={setupURL} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      <Text font={12} fontWeight="bold">Loon Radar v5.2.5</Text>
+      <Text font={12} fontWeight="bold">Loon Radar v5.2.7</Text>
       <Image systemName="key.fill" font={20} foregroundStyle={ORANGE}/>
-      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.5 未配置'}</Text>
+      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.7 未配置'}</Text>
       <Text font={13} fontWeight="semibold" foregroundStyle="#FFFFFF" padding={{horizontal:12,vertical:8}} background={<Capsule fill={BLUE}/>}>设置 MCP Key</Text>
     </VStack>, {policy:'after',date:new Date(Date.now()+900000)})
     return
@@ -183,7 +184,7 @@ async function main() {
     if(big&&hasKey()){
       const switched=scope!==flowScope()
       if(switched){scope=flowScope();board=undefined}
-      if(!fastFirst&&(switched||board&&board.at!==stats?.at510)&&!old&&stats?.at510&&Date.now()-stats.at510<15000&&Date.now()<run.begin+3350)board=await loadTraffic(stats)
+      if(!fastFirst&&(switched||trafficJob&&trafficAt!==stats?.at510)&&!old&&stats?.at510&&Date.now()-stats.at510<15000&&Date.now()<run.begin+3350)board=await loadTraffic(stats)
       scope=flowScope()
       if(board&&(!stats||board.id!==stats.neId||board.scope!==scope||board.at>stats.at510))board=undefined
       const cached=savedBoard(scope)
@@ -192,28 +193,10 @@ async function main() {
       if(board&&!board.partial&&board.scope===0&&board.at===stats.at510){stats={...stats,downloadBytes:board.down,uploadBytes:board.up}}
     }
     down=pick(stats,"downloadBytes");up=pick(stats,"uploadBytes")
-    if(portrait&&(run.interrupted||run.cold&&!board)){
-      // Use one local summary on startup. No external images, custom paths or nested action buttons.
-      const summary=(from:number)=>Array.from({length:6},(_,k)=>from+k).filter(i=>report?.results?.[i]&&!report?.old?.[i]).length
-      const lines=[
-        ['累计下载',fmtBytes(down)],['累计上传',fmtBytes(up)],['请求总数',String(stats?.count??'—')],
-        ['节点延迟',delay],['节点流量',board?flowBytes(board.total):'待统计'],
-        ['流媒体','已测 '+summary(0)+'/6'],['AI 服务','已测 '+summary(6)+'/6']]
-      firstDeadline=Math.min(firstDeadline,Date.now()+60000)
-      markWidget(run,'竖屏摘要',{note:'首屏或中断恢复，下一轮加载完整布局'})
-      await present(<VStack padding={16} spacing={12} widgetURL={setupURL}>
-        <Text font={16} fontWeight="bold" foregroundStyle={T1}>Loon Radar · v5.2.5</Text>
-        <HStack><Text font={11} foregroundStyle={T2}>{mode+' · 快照 '+time}</Text><Spacer/><TunnelClock compact seconds={uptime} stamp={stamp} health={healthLevel(stamp,old)}/></HStack>
-        {lines.map(([k,v])=><HStack key={k} padding={8} background={<RoundedRectangle cornerRadius={9} fill={CARD}/>}>
-          <Text font={12} foregroundStyle={T2}>{k}</Text><Spacer/><Text font={13} fontWeight="semibold" foregroundStyle={T1}>{v}</Text>
-        </HStack>)}
-        <Text font={10} foregroundStyle={T2}>竖屏摘要 · 轻点打开设置刷新</Text>
-      </VStack>,{policy:'after'},'竖屏摘要')
-      return
-    }
+    if(portrait&&fastFirst&&!board)firstDeadline=Math.min(firstDeadline,Date.now()+60000)
     const light=big&&(fastFirst||Date.now()-run.begin>3500)
     if(light)markWidget(run,'轻量渲染',{note:'保留流量及平台数据，简化图标'})
-    const chart=big?<NodePanel board={board} wide={wide} stamp={stats?.at510||stamp}/>:null
+    const chart=big?<NodePanel totals={scope===0&&down!=null&&up!=null?'↓ '+fmtBytes(down)+'   ↑ '+fmtBytes(up):''} board={board} wide={wide} stamp={stats?.at510||stamp}/>:null
     await present(<Radar {...{light,uptime,portrait,wide,chart,mode,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),active,memRatio,report,result,downTest}}
       download={fmtBytes(down)} upload={fmtBytes(up)} memory={fmtBytes(memUsed)}
       count={pick(stats,'count')}/>, {policy:'after',date:new Date(Date.now()+900000)},cardLabel(result,downTest))
@@ -272,12 +255,12 @@ void main().catch(async()=>{
   markWidget(run,'执行异常',{note:'渲染异常，已尝试简化界面'})
   try{
     const date=Date.now()+300000
-    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.5</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
+    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.7</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
     markWidget(run,'已提交',{date,fallback:true})
   }catch{markWidget(run,'简化提交失败',{note:'未确认提交'})}
 }).finally(() => Script.exit())
 
-function NodePanel({board,wide,stamp}:{board:any,wide:boolean,stamp:number}){
+function NodePanel({board,wide,stamp,totals}:{totals:string,board:any,wide:boolean,stamp:number}){
  const {card,blue,purple,muted,ink}=theme500
  const w=Number((Widget as any).displaySize?.width)||(wide?680:340)
  const panelHeight=Number((Widget as any).displaySize?.height)||(wide?340:540)
@@ -322,7 +305,7 @@ function NodePanel({board,wide,stamp}:{board:any,wide:boolean,stamp:number}){
    {share?<Text frame={{width:32,alignment:'trailing'}} font={8.5} foregroundStyle={muted}>占比</Text>:null}
    <Text frame={{width:num,alignment:'trailing'}} font={8.5} foregroundStyle={blue}>↓ 下载</Text>
    <Text frame={{width:num,alignment:'trailing'}} font={8.5} foregroundStyle={purple}>↑ 上传</Text>
-  </HStack>:<Text font={10} padding={8} foregroundStyle={muted}>{board?'暂无流量':'暂无节点统计 · 点右上角重试'}</Text>}
+  </HStack>:<Text font={10} padding={8} foregroundStyle={muted}>{board?'暂无流量':totals?'节点明细待统计 · '+totals:'节点明细待统计 · 点此分区右上角刷新'}</Text>}
   {shown.map((x,i)=><HStack key={String(i)} spacing={space} frame={{height:rowHeight}}>
    <Text font={fontSize} lineLimit={1} minScaleFactor={0.82} fontWeight="semibold" foregroundStyle={merged&&i===shown.length-1?muted:ink} frame={{maxWidth:'infinity',alignment:'leading'}}>{x.name==='DIRECT'?'直连':x.name}</Text>
    <ZStack alignment="leading" frame={{width:bw,height:thick}}>

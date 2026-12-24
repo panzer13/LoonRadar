@@ -24,13 +24,13 @@ for(const t of [15,20,25,30,45]){
  assert.equal(request,[20,30].includes(t))
  if(request)api.peerResult(run,true)
 }
-assert.equal(api.get('peer525小').returns,2)
+assert.equal(api.get('peer527小').returns,2)
 now+=minute
 let small=api.startWidget('systemSmall')
 api.markWidget(small,'基础',{basic:now,mcp:'正常'})
 api.markWidget(small,'已提交',{card:'小号',date:now+15*minute})
-assert.equal(api.get('peer525小').attempts,0)
-assert.equal(api.get('peer525小').answers,1)
+assert.equal(api.get('peer527小').attempts,0)
+assert.equal(api.get('peer527小').answers,1)
 now+=21*minute
 put('post452大',{...run,at:now,basic:now,card:true})
 assert.ok(api.requestPeers(run))
@@ -92,11 +92,38 @@ for(let i=0;i<10;i++){
 }
 assert.equal(Array.from({length:12},(_,i)=>api.get('site'+i)).filter(v=>v?.state==='可达').length,12)
 console.log('PASS 12 distinct sites across simulated minimal batches')
+vault.clear()
+let attempts=0
+await api.update(c,'auto',true,()=>{},now+1800,()=>attempts++,true)
+assert.equal(attempts,0)
+assert.equal(api.get('cursor451')??0,0)
+const many={...base,at510:now,count:13,nodes:Object.fromEntries(Array.from({length:13},(_,i)=>['N'+i,1]))}
+let requests=0
+read=async(_,a)=>{requests++;return a.policy?{...one,nodes:{[a.policy]:1},downloadBytes:1,uploadBytes:0}:many}
+const cap=await api.nodeBoard(many,now+2000,0)
+assert.equal(cap.miss,1)
+assert.equal(cap.retryMissing,0)
+await api.nodeBoard(many,now+2000,0)
+assert.equal(requests,13)
+vault.clear()
+read=async(_,a)=>a.policy==='A'?one:base
+const mixed=await api.nodeBoard(base,now+2000,0)
+assert.equal(mixed.miss,1)
+assert.equal(mixed.retryMissing,0)
+assert.equal(mixed.rows.at(-1).down,30)
+console.log('PASS insufficient probe time and 13-node snapshot reuse')
+vault.clear()
 const entries=Array.from({length:12},(_,i)=>({ok:i<10,state:i<10?'可达':'超时'}))
 let cost=3300,basicCalls=0,minimum=[]
 api.override({routes:()=>c,report:()=>({entries,regions:[],old:[]}),backlog:()=>({pending:10,missing:0}),
  basic:async()=>{basicCalls++;now+=cost;return {complete:true,fresh:true,st:{},rows:[],stats:{},when:now}},
  auto:async(st,rows,end,callback,minimal)=>{minimum.push(minimal);callback([6]);return null}})
+const shared={complete:true,when:now,started:now-100,st:{activeProfile:'test',flowMode:'rule'},stats:base,rows:[]}
+put('basic451',shared)
+entries[0].when=now
+assert.equal(api.latest502(run,shared).report.entries[0].when,now)
+assert.equal(api.latest502(run,{...shared,report:{cached:true}}).report.cached,true)
+console.log('PASS peer platform results on identical base and degraded report guard')
 assert.match(api.platformCoverage({when:now}),/12\/12.*\n有效证据 10\/12 · 失败退避 2/)
 for(const t of [0,1,2]){
  let current={...run,begin:now}
@@ -107,7 +134,7 @@ for(const t of [0,1,2]){
 }
 assert.equal(basicCalls,2)
 assert.deepEqual(minimum,[true])
-assert.equal(api.get('budget525大').skips,0)
+assert.equal(api.get('budget527大').skips,0)
 cost=2150
 const slow={...run,begin:now}
 put('diag452大',slow)
@@ -125,7 +152,7 @@ for(const [delta,expected] of [[0,true],[10,true],[59,false],[1,true],[10,false]
  put('post452大',{...run,at:now,basic:now,card:true})
  assert.equal(api.requestPeers(run),expected)
 }
-assert.equal(api.get('peer525竖屏').requests,3)
+assert.equal(api.get('peer527竖屏').requests,3)
 now+=minute
 for(const family of ['systemExtraLargePortrait','systemExtraLarge']){
  const w=api.startWidget(family)

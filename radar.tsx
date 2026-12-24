@@ -72,7 +72,7 @@ function metric(icon:string,name:string,color:typeof blue,value:string) {
     <Text font={11} fontWeight="bold" monospacedDigit foregroundStyle={ink} lineLimit={1} minScaleFactor={0.7} frame={{height:15}}>{value}</Text>
   </VStack>
 }
-function gauge(score:number|null|undefined,old=false) {
+function gauge(score:number|null|undefined,old=false,light=false) {
   const tint=old||score==null?muted:score<40?red:score<60?amber:score<80?blue:green
   const arc=(part:number,color:any)=><PathShape frame={{width:59,height:38}} fill="clear" stroke={{shapeStyle:color,strokeStyle:{lineWidth:4.8,lineCap:'round'}}} draw={(path:any)=>{
     for(let i=0;i<=40;i++){
@@ -81,8 +81,8 @@ function gauge(score:number|null|undefined,old=false) {
     }
   }}/>
   return <ZStack frame={{width:59,height:38}}>
-    {arc(1,{light:'#CED8E6',dark:'#566078'})}
-    {score!=null&&score>0?arc(Math.min(1,score/100),tint):null}
+    {light?null:arc(1,{light:'#CED8E6',dark:'#566078'})}
+    {!light&&score!=null&&score>0?arc(Math.min(1,score/100),tint):null}
     <VStack spacing={0} offset={{x:0,y:5}}>
       <Text font={14} fontWeight="bold" monospacedDigit foregroundStyle={tint}>{String(score??'—')}</Text>
       <Text font={7} foregroundStyle={muted}>纯净度估算</Text>
@@ -126,7 +126,7 @@ export function PanelHeader(p:any){
   const brand=<HStack spacing={mini||narrow?2:4} frame={{width:(mini?73:narrow?61:93)+(version?(mini?30:narrow?34:41):0)}}>
     {mini||!narrow?<Image systemName="waveform.path.ecg" font={mini?11:14} foregroundStyle={blue}/>:null}
     <Text font={mini?10:narrow?10.5:13} fontWeight="bold" foregroundStyle={ink} lineLimit={1} frame={{width:mini?59:narrow?61:75}} minScaleFactor={0.76}>Loon Radar</Text>
-    {version?<Text frame={{width:mini?22:narrow?26:27}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.5'}</Text>:null}
+    {version?<Text frame={{width:mini?22:narrow?26:27}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.7'}</Text>:null}
   </HStack>
   return <HStack spacing={mini?3:narrow?2:4} padding={{horizontal:mini?0:2}}>
     {brand}
@@ -210,7 +210,7 @@ export function Radar(p:any) {
           <Text font={14} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.65}>{cityLabel(ip?.city ?? last?.ipError ?? (last?'未获取':'待检测'))}</Text>
           {label(last?.a||last?.aaaa ? (last?.dnsOld?'旧 ':'')+(last?.a?.kind==='缓存'?'DNS':last?.a?.kind??'DNS')+' · A '+dns(last?.a)+'  AAAA '+dns(last?.aaaa) : 'DNS 未检测',muted)}
         </VStack>
-        {gauge(ip?.score,stale)}
+        {gauge(ip?.score,stale,p.light)}
       </HStack>
       <VStack padding={8} frame={flex} background={panel()}>
         <VStack alignment="leading" spacing={4} frame={diagnostic}>
