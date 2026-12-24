@@ -8,13 +8,13 @@
 
 ## 桌面实拍
 
-以下为历史版本的实际界面。截图中的地区、节点、流量和检测结果仅供示意。新版已移除图中的四位编号。
+小号、中号和大号为 v5.2.5 实拍。竖屏超大号暂用旧版完整布局示例。
 
 | 小号 | 中号 |
 | :---: | :---: |
-| <img src="./radar-small.jpg" alt="小号，出口、延迟及分流地区" width="225"> | <img src="./radar-medium.jpg" alt="中号，流量、内存和策略地区" width="490"> |
+| <img src="./radar-small.jpg" alt="小号，测速组、延迟及分流地区" width="225"> | <img src="./radar-medium.jpg" alt="中号，流量、内存和策略地区" width="490"> |
 
-| 大号 | 竖屏超大号 |
+| 大号 | 竖屏超大号（历史示例） |
 | :---: | :---: |
 | <img src="./radar-large.jpg" alt="大号，出口、测速、流媒体和 AI 服务" width="410"> | <img src="./radar-portrait.jpg" alt="竖屏超大号，节点下载、上传与占比" width="360"> |
 
