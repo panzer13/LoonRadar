@@ -18,11 +18,11 @@
 
 </details>
 
-## v5.2.21 更新
+## v5.2.22 更新
 
-- 确认请求留存或诊断访问关闭后，组件在提交前再次检查，隐藏失效的请求统计和节点排行。
-- 五种尺寸可同步同一轮采集的分项数据。隧道切换后清除旧时间提示，分项读取不计入完整快照。
-- 「诊断 → 刷新间隔与版本对比」新增复制当前间隔统计，补回全部版本列表缺失的记录。Cron 默认关闭。
+- 手动检查环境后，五种尺寸可读取同一轮有效分项。隧道重启时先显示已确认的新状态，缺失项留空。
+- 修复授权失败后旧统计可能继续显示的问题。超大号等待节点流量返回后再次核对权限和隧道。
+- 快速刷新与常规启动分开保留，避免连续点按挤掉常规记录。Cron 默认关闭。
 
 [只有内存有值时如何排查](USAGE.md#只有内存有值)
 
@@ -69,7 +69,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.2.21 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.21) · [导入指定版 v5.2.21](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.21%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.21](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.21/LoonRadar-Share.scripting)
+- [v5.2.22 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.22) · [导入指定版 v5.2.22](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.22%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.22](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.22/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>
