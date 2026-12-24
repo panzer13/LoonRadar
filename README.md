@@ -1,12 +1,26 @@
-# Loon Radar · v5.1.9 通用分享版
+# Loon Radar · Scripting 通用分享版
 
 在 iPhone 或 iPad 的 Scripting 小组件里查看 Loon 隧道流量、节点延迟、出口 IP 和 12 个平台的检测结果。
 
-**[一键导入 Scripting](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fraw.githubusercontent.com%2Fzinhan666%2FLoonRadar%2Fmain%2FLoonRadar-Share-5.1.9.scripting%22%5D)**　·　[直接下载安装包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share-5.1.9.scripting)　·　[中文使用说明](USAGE.md)　·　[代码审查](REVIEW.md)
+**[一键导入最新版](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Flatest%2Fdownload%2FLoonRadar-Share.scripting%22%5D)**　·　[直接下载最新版](https://github.com/zinhan666/LoonRadar/releases/latest/download/LoonRadar-Share.scripting)　·　[中文使用说明](USAGE.md)　·　[历史版本](https://github.com/zinhan666/LoonRadar/releases)
 
-用装有 Scripting 和 Loon 的设备打开导入链接。导入后运行 **Loon Radar Share 504**，验证自己的 Loon MCP Key，选择测速组。添加 Scripting 小组件时选择同名脚本，参数留空。504 是实例名，版本号为 5.1.9。
+在 Safari 打开导入链接。运行 **Loon Radar Share 504**，验证自己的 Loon MCP Key，选择测速组。添加 Scripting 小组件时选同名脚本，参数留空。504 是实例名。手动测速会消耗流量，自动化维护默认关闭。
 
-> 请使用上方 .scripting 安装包。GitHub 的 Code → Download ZIP 包含整个开发仓库，不能直接作为脚本安装。安装包内含界面图标，仓库根目录另列源码供审查。手动下载测速会消耗流量，自动化维护默认关闭。
+## 安装与更新
+
+- 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，已安装的脚本不会自动更新。
+- 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
+- [v5.1.9 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.1.9) · [导入指定版 v5.1.9](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.1.9%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.1.9](https://github.com/zinhan666/LoonRadar/releases/download/v5.1.9/LoonRadar-Share.scripting)
+- 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
+
+<details>
+<summary>维护者发布约定</summary>
+
+1. 校验通用版脚本版本、资源和文件清单，更新 main 中的 LoonRadar-Share.scripting 和相应说明。保留已有版本直链。
+2. 为对应提交创建独立版本标签。在每次正式 Release 附加同名文件 LoonRadar-Share.scripting，记录该版本 SHA-256。不要替换历史附件。
+3. 将正式版设为 Latest。检查固定地址最终跳转的标签，并对比下载哈希。预发布版不接管此入口。
+
+</details>
 
 ## 建议阅读顺序
 

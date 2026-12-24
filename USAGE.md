@@ -1,6 +1,14 @@
 # Loon Radar 使用说明
 
-**通用分享版 v5.1.9**　·　[一键导入 Scripting](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fraw.githubusercontent.com%2Fzinhan666%2FLoonRadar%2Fmain%2FLoonRadar-Share-5.1.9.scripting%22%5D)　·　[下载 .scripting](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share-5.1.9.scripting)
+**[一键导入最新版](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Flatest%2Fdownload%2FLoonRadar-Share.scripting%22%5D)**　·　[下载最新版 .scripting](https://github.com/zinhan666/LoonRadar/releases/latest/download/LoonRadar-Share.scripting)　·　[历史版本](https://github.com/zinhan666/LoonRadar/releases)
+
+## 更新与回退
+
+固定链接每次打开时获取 GitHub 最新正式版。更新前备份个人修改，重新打开一键导入链接，确认同名脚本更新后运行一次，核对设置页版本和测速组。若生成了副本，重新检查桌面组件绑定。系统不会因仓库更新而自动替换手机上的脚本。
+
+需要回退时，在历史版本中选择对应标签，下载该版 Assets 下的 LoonRadar-Share.scripting。不同版本的附件名称相同，请根据标签及校验值辨别。回退前备份现有脚本及必要设置，旧版可能无法读取新版缓存。
+
+[v5.1.9 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v5.1.9)　·　[仅导入 v5.1.9](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.1.9%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v5.1.9](https://github.com/zinhan666/LoonRadar/releases/download/v5.1.9/LoonRadar-Share.scripting)
 
 ## 1　安装
 
@@ -8,8 +16,8 @@
 
 1. 在 iPhone 或 iPad 的 Safari 中打开上方「一键导入 Scripting」。
 2. 确认打开 Scripting，核对导入来源和脚本名称后完成导入。若页面未跳转，尝试页面上的重试按钮。
-3. 如果所在浏览器拦截跳转，点「下载 .scripting」，在「文件」App 的下载目录中找到 LoonRadar-Share-5.1.9.scripting，轻点打开，或从分享菜单选择 Scripting。不要解压文件。
-4. 在 Scripting 脚本列表运行 **Loon Radar Share 504**。设置页顶部应显示 5.1.9。如果出现同名覆盖提示，请先备份自己修改过的脚本。
+3. 如果所在浏览器拦截跳转，点「下载最新版 .scripting」，在「文件」App 的下载目录中找到 LoonRadar-Share.scripting，轻点打开，或从分享菜单选择 Scripting。不要解压文件。
+4. 在 Scripting 脚本列表运行 **Loon Radar Share 504**。核对设置页与所选发布版本是否一致。如果出现同名覆盖提示，请先备份自己修改过的脚本。
 
 ## 2　连接本机 Loon
 
@@ -39,7 +47,7 @@
 
 | 现象 | 建议按顺序检查 |
 | --- | --- |
-| 导入链接打不开 | 用 Safari 打开，确认已安装 Scripting。若无法访问 GitHub 原始文件，改用 [GitHub 文件页](https://github.com/zinhan666/LoonRadar/blob/main/LoonRadar-Share-5.1.9.scripting) 的下载按钮。 |
+| 导入链接打不开 | 用 Safari 打开，确认已安装 Scripting。若 Release 跳转受阻，改用 [GitHub 文件页](https://github.com/zinhan666/LoonRadar/blob/main/LoonRadar-Share.scripting) 的下载按钮。 |
 | 授权失败或无数据 | 核对 Loon 隧道、本机 MCP 地址、令牌和读取权限，重新验证。不要在其他设备上使用这台设备的本机地址。 |
 | 测速组空白 | 检查策略组读取权限，重新选择有效策略组。只有使用相关功能时才按需授权。 |
 | 仍显示旧版或旧快照 | 核对绑定名称和空参数。点「核对桌面绑定 · 显示四位编号」，再点「重读各尺寸提交记录」。比较桌面编号、提交版本和快照时间。必要时点「强制重读基础数据并请求刷新」。 |
@@ -48,5 +56,5 @@
 
 ## 5　版本与校验
 
-- 安装包 SHA-256 为 `cb26809b9c513fbf9adb57b0e1d8044f5bff001618d946873a168e6da07a2bb3`。
+- v5.1.9 安装包 SHA-256 为 `cb26809b9c513fbf9adb57b0e1d8044f5bff001618d946873a168e6da07a2bb3`。
 - [查看本版已知问题和离线测试](REVIEW.md)　·　[返回仓库首页](README.md)
