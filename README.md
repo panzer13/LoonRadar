@@ -18,11 +18,13 @@
 
 </details>
 
-## v5.2.19 更新
+## v5.2.20 更新
 
-- 节点流量新增总量分布条，长名称可换行。点「概览 → 查看节点明细」查看完整原名和上下行数据。
-- 平台汇总分别标出待核、异常与待补测，方便区分需要登录、验证或重试的平台。
-- 调整五种尺寸的快照时间、隧道计时和测速入口，较早的测速记录会提示重测。定时维护默认关闭。
+- 修复保存 Key 后误报连接失败的问题。首次连接后自动自检，已有用户可到「诊断 → Loon 环境检查」重新检查并复制脱敏摘要。
+- 隧道、策略组、请求统计和内存分开保存。统计暂时缺失时，按可用字段显示会话流量和连接总数，缺失项保留横线。
+- 手动刷新给统计读取留出更多时间，遇到临时错误最多重试一次。定时维护默认关闭。
+
+[只有内存有值时如何排查](USAGE.md#只有内存有值)
 
 ## 脚本页面与常用操作
 
@@ -67,7 +69,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.2.19 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.19) · [导入指定版 v5.2.19](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.19%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.19](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.19/LoonRadar-Share.scripting)
+- [v5.2.20 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.20) · [导入指定版 v5.2.20](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.20%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.20](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.20/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>

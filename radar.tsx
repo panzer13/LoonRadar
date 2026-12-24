@@ -151,7 +151,7 @@ export function PanelHeader(p:any){
   const brand=<HStack spacing={mini||narrow?2:4} frame={{width:(mini?73:narrow?61:93)+(version?(mini?34:narrow?37:46):0)}}>
     {mini||!narrow?<Image systemName="waveform.path.ecg" font={mini?11:14} foregroundStyle={blue}/>:null}
     <Text font={mini?10:narrow?10.5:13} fontWeight="bold" foregroundStyle={ink} lineLimit={1} frame={{width:mini?59:narrow?61:75}} minScaleFactor={0.76}>Loon Radar</Text>
-    {version?<Text frame={{width:mini?26:narrow?29:32}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.19'}</Text>:null}
+    {version?<Text frame={{width:mini?26:narrow?29:32}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.20'}</Text>:null}
   </HStack>
   return <HStack spacing={mini?3:narrow?2:4} padding={{horizontal:mini?0:2}}>
     {brand}
@@ -224,11 +224,11 @@ export function Radar(p:any) {
   const dashboard=<VStack spacing={rowGap} padding={{horizontal:12,vertical:tall?9:11}} frame={{maxWidth:'infinity',maxHeight:'infinity',alignment:'center'}}>
     <PanelHeader dashboard wideClock={p.wide&&Number((Runtime as any).Widget?.displaySize?.width||680)>=760} split={p.wide} startedAt={p.startedAt} uptime={p.uptime} mode={p.mode} setupURL={p.setupURL} health={p.health} stamp={p.stamp}/>
     <HStack spacing={3} padding={{horizontal:6,vertical:7}} background={panel()}>
-      {metric('arrow.down.circle.fill','累计下载',green,p.download)}
+      {metric('arrow.down.circle.fill',p.aggregate?'会话流量':'累计下载',green,p.download)}
       {divider(24)}
       {metric('arrow.up.circle.fill','累计上传',amber,p.upload)}
       {divider(24)}
-      {metric('network','请求总数',blue,p.count==null?'—':Number(p.count).toLocaleString('en-US'))}
+      {metric('network',p.connected?'连接总数':'请求总数',blue,p.count==null?'—':Number(p.count).toLocaleString('en-US'))}
       {divider(24)}
       {metric('link','活跃请求',purple,String(p.active ?? '—'))}
       {divider(24)}

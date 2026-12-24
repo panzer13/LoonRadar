@@ -102,7 +102,7 @@ async function main() {
     markWidget(run,'精简模式',{note:'仅读取基础信息'})
     await Widget.present(<VStack padding={10} spacing={6}>
       <Text font={small?13:18} fontWeight="bold">Loon Radar</Text>
-      <Text font={11} foregroundStyle="#347BDC">{'v5.2.19 · 精简模式'}</Text>
+      <Text font={11} foregroundStyle="#347BDC">{'v5.2.20 · 精简模式'}</Text>
       <Text font={11}>{'渲染 '+time}</Text>
       {stamp?<Text font={11}>{'快照 '+stamp+' · '+fmtBytes(snap.stats?.downloadBytes)}</Text>:null}
       {stamp&&!small?<Text font={12}>{'请求 '+(snap.stats?.count??'—')+' · 内存 '+fmtBytes(snap.mm?.usedBytes)}</Text>:null}
@@ -130,11 +130,11 @@ async function main() {
     if(!hasKey())throw Error('先运行设置')
     const base=await frame(run,large,big?(s,reserve)=>{trafficAt=s.at510;trafficJob=reserve?nodeBoard(s,Math.min(run.begin+2800,Date.now()+850),scope).catch(()=>undefined):loadTraffic(s)}:undefined)
     startedAt=base.st?.startedAt;uptime=base.st?.uptimeSeconds;original=base;rows=base.rows;stats=base.stats;mm=base.mm;report=base.report
-    stamp=base.when;old=!base.complete
-    if(fastFirst&&old&&!stamp)firstDeadline=Math.min(firstDeadline,run.begin+60000)
+    stamp=base.when||base.partAt||0;old=!base.complete
+    if(fastFirst&&old&&!base.when)firstDeadline=Math.min(firstDeadline,run.begin+60000)
     flow=base.st?.flowMode||'';profile=base.st?.activeProfile||''
     ok=base.complete
-    mode=old?(stamp?'缓存':'部分数据'):({rule:'自动分流',global:'全局代理',direct:'全局直连'} as Record<string,string>)[flow]??'已连接'
+    mode=old?(base.when?'缓存':base.times?.stats&&base.times.stats<base.started?'统计缓存':'部分数据'):({rule:'自动分流',global:'全局代理',direct:'全局直连'} as Record<string,string>)[flow]??'已连接'
     if(!large&&base.quick&&base.paths)routes=(small?[6,4]:[6,4,1,9]).map(i=>base.paths?.[i]||'')
     if(!large&&rows&&flow==='rule'&&!base.quick&&Date.now()<run.begin+3000)routes=await within(simulated((small?[6,4]:[6,4,1,9]).map(i=>targets[i]),rows,flow),run.begin+3400)||[]
   } catch(e) {
@@ -143,9 +143,9 @@ async function main() {
   if(!flow)markWidget(run,'基础异常',{mcp:mode,note:'无可用状态'})
   if (mode === '先运行设置' || mode === '检查授权') {
     await present(<VStack spacing={9} padding={12} widgetURL={setupURL} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      <Text font={12} fontWeight="bold">Loon Radar v5.2.19</Text>
+      <Text font={12} fontWeight="bold">Loon Radar v5.2.20</Text>
       <Image systemName="key.fill" font={20} foregroundStyle={ORANGE}/>
-      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.19 未配置'}</Text>
+      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.20 未配置'}</Text>
       <Text font={13} fontWeight="semibold" foregroundStyle="#FFFFFF" padding={{horizontal:12,vertical:8}} background={<Capsule fill={BLUE}/>}>设置 MCP Key</Text>
     </VStack>, {policy:'after',date:new Date(Date.now()+900000)})
     return
@@ -162,14 +162,21 @@ async function main() {
   if(original){
     const finalBase=latest502(run,original)
     if(finalBase!==original){
+      original=finalBase
       if(finalBase.changed502&&!large)routes=(small?[6,4]:[6,4,1,9]).map(i=>finalBase.paths?.[i]||'');startedAt=finalBase.st?.startedAt;uptime=finalBase.st?.uptimeSeconds;ok=finalBase.complete;old=!ok;rows=finalBase.rows;stats=finalBase.stats;mm=finalBase.mm;report=finalBase.report
-      stamp=finalBase.when;flow=finalBase.st?.flowMode||'';profile=finalBase.st?.activeProfile||''
+      stamp=finalBase.when||finalBase.partAt||0;flow=finalBase.st?.flowMode||'';profile=finalBase.st?.activeProfile||''
       mode=old?'待刷新':({rule:'自动分流',global:'全局代理',direct:'全局直连'} as Record<string,string>)[flow]??'已连接'
     }
   }
   const exit=groupLabel(rows)
   const needsGroup=exit==='请选组'
   let down = pick(stats,'downloadBytes'), up = pick(stats,'uploadBytes')
+  const session=stats?null:original?.st
+  const splitBytes=session?.downloadBytes!=null&&session?.uploadBytes!=null
+  const aggregate=!splitBytes&&session?.totalBytes!=null
+  const connected=session?.connections!=null
+  const bytesDown=()=>fmtBytes(down??(aggregate?session.totalBytes:splitBytes?session.downloadBytes:undefined))
+  const bytesUp=()=>fmtBytes(up??(splitBytes?session.uploadBytes:undefined))
   const active = pick(stats?.statuses,'active') ?? (stats?.statuses ? 0 : undefined)
   const result=measurement(rows),downTest=speedReading(rows)
   latencyAt492=result.at
@@ -200,22 +207,22 @@ async function main() {
     const chart=big?<NodePanel totals={scope===0&&down!=null&&up!=null?'↓ '+fmtBytes(down)+'   ↑ '+fmtBytes(up):''} board={board} wide={wide} stamp={stats?.at510||stamp}/>:null
     coverage=resultTimes(report)
     await present(<Radar {...{light,uptime,startedAt,portrait,wide,chart,mode,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),active,memRatio,report,result,downTest}}
-      download={fmtBytes(down)} upload={fmtBytes(up)} memory={fmtBytes(memUsed)}
-      count={pick(stats,'count')}/>, {policy:'after',date:new Date(Date.now()+900000)},cardLabel(result,downTest))
+      aggregate={aggregate} connected={connected} download={bytesDown()} upload={bytesUp()} memory={fmtBytes(memUsed)}
+      count={pick(stats,'count')??session?.connections}/>, {policy:'after',date:new Date(Date.now()+900000)},cardLabel(result,downTest))
     return
   }
   const header = <PanelHeader startedAt={startedAt} uptime={uptime} small={small} mode={mode} setupURL={setupURL} health={healthLevel(stamp,old)} stamp={stamp}/>
   const trafficRow = (
     <HStack spacing={8} padding={{ horizontal: 4 }}>
-      <Traffic icon="arrow.down.circle.fill" label="累计下载" value={fmtBytes(down)} color={GREEN} />
-      <Traffic icon="arrow.up.circle.fill" label="累计上传" value={fmtBytes(up)} color={ORANGE} />
+      <Traffic icon="arrow.down.circle.fill" label={aggregate?"会话流量":"累计下载"} value={bytesDown()} color={GREEN} />
+      <Traffic icon="arrow.up.circle.fill" label="累计上传" value={bytesUp()} color={ORANGE} />
       <Memory used={memUsed} ratio={memRatio} />
     </HStack>
   )
   const cards = (
     <HStack spacing={6}>
       {needsGroup?<Link url={setupURL}><Cell icon="gearshape" label="测速组" value={rows?'选择 ›':'待连接'} fontSize={11} color={BLUE}/></Link>:<Cell icon="globe" label="测速组" value={exit} fontSize={11} color={GREEN} />}
-      <Cell icon="network" label="请求总数" value={stats?.count==null?'—':Number(stats.count).toLocaleString('en-US')} fontSize={11} />
+      <Cell icon="network" label={connected?"连接总数":"请求总数"} value={connected?Number(session.connections).toLocaleString("en-US"):stats?.count==null?'—':Number(stats.count).toLocaleString('en-US')} fontSize={11} />
       <Cell icon="link" label="活跃请求" value={String(active ?? '—')} fontSize={11} />
       {needsGroup?<Cell icon="bolt.fill" label="节点延迟" value="—" fontSize={11} color={T2}/>:<Button buttonStyle="plain" frame={{maxWidth:'infinity'}} intent={RefreshIntent(undefined)}><Cell icon="bolt.fill" label="测延迟 ›" value={delay} fontSize={11} color={delayTint} /></Button>}
     </HStack>
@@ -257,7 +264,7 @@ void main().catch(async()=>{
   markWidget(run,'执行异常',{note:'渲染异常，已尝试简化界面'})
   try{
     const date=Date.now()+300000
-    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.19</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
+    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.20</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
     markWidget(run,'已提交',{date,fallback:true})
   }catch{markWidget(run,'简化提交失败',{note:'未确认提交'})}
 }).finally(() => Script.exit())

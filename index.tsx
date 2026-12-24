@@ -1,3 +1,5 @@
+import * as Runtime520 from 'scripting'
+import { environment520, summary520 } from './checks'
 import { measureSelected,display500, toggle500, relative491, setRelative491, measureDownload, budget, setBudget, history, type SpeedReport } from './client'
 import { HStack, Spacer, Navigation, NavigationStack, ScrollView, Script, Widget, VStack, Text, SecureField, Button, useState, RoundedRectangle } from 'scripting'
 import { hasKey, read, saveToken, policies, currentGroup, chooseGroup } from './client'
@@ -146,9 +148,11 @@ function Setup() {
     if (!token) return show('请先粘贴 MCP Key。')
     setBusy(true)
     try {
-      const status = await read('loon_status', {}, token)
-      if (!status?.flowMode) throw Error()
-      saveToken(token);status("已连接 Loon，Key 已保存。");edit(false);go(0)
+      const connection = await read('loon_status', {}, token)
+      if (!connection?.flowMode) throw Error()
+      saveToken(token);edit(false);go(0)
+      status('Key 已保存，正在检查本机接口…')
+      status('Key 已保存 · '+await manualBase().catch(()=> '请在诊断页重新检查'))
       change('')
       requestFrame('保存授权')
       show('已连接 Loon，Key 已保存到钥匙串。请在测速页选择测速组。')
@@ -261,7 +265,8 @@ function Setup() {
       {!chosen?line('选择测速策略组','前往测速 ›',()=>go(1)):null}
       {card('基础快照',<VStack alignment="leading" spacing={10}>
         <Text font={26} fontWeight="bold" monospacedDigit>{base?time(base.when):'暂无近期数据'}</Text>
-        {hint('共享数据的采集时间。各尺寸桌面可能仍显示上次提交。')}
+        {hint('最近完整快照。分项采集时间见诊断页。')}
+        {line('Loon 环境检查',environment520()?.tip?'查看提示 ›':'查看详情 ›',()=>go(2))}
         {action('刷新基础数据',()=>job('刷新基础数据',manualBase),true)}
         <HStack spacing={8}>{action('复查 IP',()=>check(true))}{action('完整联网检测',()=>check(false))}</HStack>
         {hint('联网检测会访问 IP 服务及平台公开页面，服务方可见出口 IP，建议使用 Wi-Fi。')}
@@ -281,8 +286,25 @@ function Setup() {
       </VStack>,ranges[range])}
     </VStack>
   }
+  const [copyNote,setCopyNote]=useState('')
+  async function copy520(){
+    try{
+      const p=(Runtime520 as any).Pasteboard??(globalThis as any).Pasteboard
+      const fn=p?.setString??p?.setText
+      if(!fn)throw Error()
+      const ok=await fn.call(p,summary520())
+      setCopyNote(ok===false?'复制失败，请手动记录':'已复制脱敏摘要')
+    }catch{setCopyNote('当前环境无法复制，请手动记录')}
+  }
   function diagnosticsPage(){
     return <VStack alignment="leading" spacing={13}>
+      {card('Loon 环境检查',<VStack alignment="leading" spacing={9}>
+        <Text font={13}>{summary520()}</Text>
+        {hint('仅检查本机接口。请求留存关闭时，按需在 Loon 开启并产生新请求。连接数和请求数口径不同。')}
+        {action('重新检查环境',async()=>{setCopyNote('');await job('检查环境',manualBase)},true)}
+        {environment520()?action('复制脱敏摘要',copy520):null}
+        {copyNote?hint(copyNote):null}
+      </VStack>)}
       {card('刷新诊断',<VStack alignment="leading" spacing={8}>
         {hint('展开只读取本地记录。收起后再次展开可重读。')}
         {fold('平台自动补测',()=><Text font={13}>{autoCoverage()}</Text>,automaticCount())}
@@ -290,7 +312,7 @@ function Setup() {
         {fold('刷新间隔与版本对比',()=><VStack alignment="leading" spacing={9}>
           {action('近三版对比',()=>showCadence(compareIntervals()))}
           {action('升级前三版对比',()=>showCadence(compareIntervals(true)))}
-          {action('全部版本与启动成功率',()=>showCadence(['5.2.19','5.2.18','5.2.17','5.2.16','5.2.15','5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n')))}
+          {action('全部版本与启动成功率',()=>showCadence(['5.2.20','5.2.18','5.2.17','5.2.16','5.2.15','5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n')))}
           {hint('近 24 小时，每个尺寸最多 120 次常规快照。间隔以分钟计，桌面重绘由系统调度。')}
           {cadence?<Text font={13}>{cadence}</Text>:null}
         </VStack>)}
@@ -335,7 +357,7 @@ function Setup() {
     </VStack>
   }
   return <NavigationStack><ScrollView><VStack alignment="leading" spacing={14} padding={16}>
-    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.2.19 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
+    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.2.20 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
     {ready?<HStack spacing={5}>{['概览','测速','诊断','设置'].map((label,i)=><Button key={label} buttonStyle="plain" action={()=>{if(!busy){go(i);open('');confirm(false);setBGP('');edit(false);change('')}}}>{pill(label,i===tab)}</Button>)}</HStack>:null}
     {busy?hint('处理中，请稍候…'):null}
     {reloadError?hint(reloadError):null}
@@ -415,7 +437,7 @@ async function main() {
     try{if(hasKey()&&await recover518())await Widget.reloadAll()}catch{}
     await Navigation.present({element:<Setup/>,modalPresentationStyle:'fullScreen'})
   } catch {
-    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.19',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
+    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.20',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
   }
   Script.exit()
 }
