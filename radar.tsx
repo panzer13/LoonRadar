@@ -122,11 +122,10 @@ export function Fresh491(p:any){
 export function PanelHeader(p:any){
   const mini=p.small,health=p.health||0
   const narrow=Number((Runtime as any).Widget?.displaySize?.width||340)<365
-  const code504=p.proofCode
   const brand=<HStack spacing={mini||narrow?2:4}>
     <Image systemName="waveform.path.ecg" font={mini?11:14} foregroundStyle={blue}/>
     <Text font={mini?10:narrow?11.5:13} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.72}>Loon Radar</Text>
-    {code504?<VStack spacing={0}><Text font={mini?7:8} fontWeight="bold" foregroundStyle={purple} lineLimit={1}>v5.2.2</Text><Text font={mini?7:8} foregroundStyle={blue} fontWeight="bold" lineLimit={1}>{'#'+code504}</Text></VStack>:display500().version?<Text font={mini?6.5:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.2'}</Text>:null}
+    {display500().version?<Text font={mini?6.5:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.3'}</Text>:null}
   </HStack>
   return <HStack spacing={mini?3:narrow?2:4} padding={{horizontal:mini?0:2}}>
     {brand}
@@ -191,7 +190,7 @@ export function Radar(p:any) {
   const delayInk=reading.age>=6&&tested?muted:ms==null?(/超时|失败/.test(delay)?red:muted):ms<=100?green:ms<=200?blue:ms<=400?amber:red
   const speedInk=speed.old?muted:speed.ok?blue:speed.time?red:blue
   const dashboard=<VStack spacing={rowGap} padding={{horizontal:12,vertical:tall?9:11}} frame={{maxWidth:'infinity',maxHeight:'infinity',alignment:'center'}}>
-    <PanelHeader uptime={p.uptime} proofCode={p.proofCode} mode={p.mode} setupURL={p.setupURL} health={p.health} stamp={p.stamp}/>
+    <PanelHeader uptime={p.uptime} mode={p.mode} setupURL={p.setupURL} health={p.health} stamp={p.stamp}/>
     <HStack spacing={3} padding={{horizontal:6,vertical:8}} background={panel()}>
       {metric('arrow.down.circle.fill','累计下载',green,p.download)}
       {divider(24)}

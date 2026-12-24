@@ -3,7 +3,7 @@ import { RangeIntent, BaseIntent, RefreshIntent } from './app_intents'
 import { theme500, TunnelClock, Fresh491, Radar, PanelHeader } from './radar'
 import { simulated } from './exit'
 import { targets } from './probes'
-import { requestPeers,peerResult,boardStamp,trafficPercent,ranges, flowScope, flowBytes, nodeBoard, savedBoard, bindingTicket505, latest502, local481, boot481, nextRefresh, healthLevel, cardLabel, startWidget, markWidget, frame, within } from './checks'
+import { requestPeers,peerResult,boardStamp,trafficPercent,ranges, flowScope, flowBytes, nodeBoard, savedBoard, latest502, local481, boot481, nextRefresh, healthLevel, cardLabel, startWidget, markWidget, frame, within } from './checks'
 import { VStack, HStack, ZStack, Text, Image, Spacer, Capsule, RoundedRectangle, Button, Path, Script, Widget } from 'scripting'
 
 const {green:GREEN,amber:ORANGE,blue:BLUE,ink:T1,muted:T2,card:CARD}=theme500
@@ -71,17 +71,16 @@ const portrait=family471==='systemExtraLargePortrait'
 const compact484=String((Widget as any).parameter||'').trim().toLowerCase()==='safe'
 const run=startWidget(compact484?'safe':family471)
 let firstDeadline=Infinity
-let ticket:ReturnType<typeof bindingTicket505>=null
 let latencyAt492=0
 let sync491:{rev:number,reason:string}|undefined
 async function present(view:any,policy:any,card=''){ 
   const earliest=Date.now()+1000
-  const date=Math.max(earliest,Math.min(nextRefresh(run),firstDeadline,ticket?.expires??Infinity))
+  const date=Math.max(earliest,Math.min(nextRefresh(run),firstDeadline))
   markWidget(run,'调用界面提交',{calling:Date.now(),fallback:['大','竖屏','超大'].includes(run.size)&&!card})
   await Widget.present(view,{...policy,date:new Date(date)})
   if(hasKey()&&card)boot481(run)
-  const trigger=ticket&&date>=ticket.expires&&date<=ticket.expires+1100?'编号到期':date===Math.max(earliest,firstDeadline)?'首屏复查':undefined
-  markWidget(run,'已提交',{card,date,ticket,trigger,speed:sync491,latencyAt:latencyAt492})
+  const trigger=date===Math.max(earliest,firstDeadline)?'首屏复查':undefined
+  markWidget(run,'已提交',{card,date,trigger,speed:sync491,latencyAt:latencyAt492})
   if(card&&requestPeers(run)){try{await Widget.reloadAll();peerResult(run,true)}catch{peerResult(run,false)}}
 }
 async function main() {
@@ -102,7 +101,7 @@ async function main() {
     markWidget(run,'精简模式',{note:'仅读取基础信息'})
     await Widget.present(<VStack padding={10} spacing={6}>
       <Text font={small?13:18} fontWeight="bold">Loon Radar</Text>
-      <Text font={11} foregroundStyle="#347BDC">{'v5.2.2 · 精简模式'}</Text>
+      <Text font={11} foregroundStyle="#347BDC">{'v5.2.3 · 精简模式'}</Text>
       <Text font={11}>{'渲染 '+time}</Text>
       {stamp?<Text font={11}>{'快照 '+stamp+' · '+fmtBytes(snap.stats?.downloadBytes)}</Text>:null}
       {stamp&&!small?<Text font={12}>{'请求 '+(snap.stats?.count??'—')+' · 内存 '+fmtBytes(snap.mm?.usedBytes)}</Text>:null}
@@ -141,11 +140,10 @@ async function main() {
   }
   if(!flow)markWidget(run,'基础异常',{mcp:mode,note:'无可用状态'})
   if (mode === '先运行设置' || mode === '检查授权') {
-    ticket=bindingTicket505()
     await present(<VStack spacing={9} padding={12} widgetURL={setupURL} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      {ticket?<Text font={12} fontWeight="bold">Loon Radar v5.2.2 {'#'+ticket.code}</Text>:null}
+      <Text font={12} fontWeight="bold">Loon Radar v5.2.3</Text>
       <Image systemName="key.fill" font={20} foregroundStyle={ORANGE}/>
-      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.2 未配置'}</Text>
+      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.3 未配置'}</Text>
       <Text font={13} fontWeight="semibold" foregroundStyle="#FFFFFF" padding={{horizontal:12,vertical:8}} background={<Capsule fill={BLUE}/>}>设置 MCP Key</Text>
     </VStack>, {policy:'after',date:new Date(Date.now()+900000)})
     return
@@ -162,9 +160,9 @@ async function main() {
   if(original){
     const finalBase=latest502(run,original)
     if(finalBase!==original){
-      if(finalBase.changed502&&!large)routes=(small?[6,4]:[6,4,1,9]).map(i=>finalBase.paths?.[i]||'');uptime=finalBase.st?.uptimeSeconds;ok=true;old=false;rows=finalBase.rows;stats=finalBase.stats;mm=finalBase.mm;report=finalBase.report
-      stamp=finalBase.when;flow=finalBase.st.flowMode;profile=finalBase.st.activeProfile||''
-      mode=({rule:'自动分流',global:'全局代理',direct:'全局直连'} as Record<string,string>)[flow]??'已连接'
+      if(finalBase.changed502&&!large)routes=(small?[6,4]:[6,4,1,9]).map(i=>finalBase.paths?.[i]||'');uptime=finalBase.st?.uptimeSeconds;ok=finalBase.complete;old=!ok;rows=finalBase.rows;stats=finalBase.stats;mm=finalBase.mm;report=finalBase.report
+      stamp=finalBase.when;flow=finalBase.st?.flowMode||'';profile=finalBase.st?.activeProfile||''
+      mode=old?'待刷新':({rule:'自动分流',global:'全局代理',direct:'全局直连'} as Record<string,string>)[flow]??'已连接'
     }
   }
   const exit=groupLabel(rows)
@@ -178,8 +176,6 @@ async function main() {
   const memUsed = pick(mm,'usedBytes'), avail = pick(mm,'availableBytes')
   const memRatio = memUsed !== undefined && avail !== undefined && memUsed + avail > 0 ? memUsed / (memUsed + avail) : undefined
   const time = stamp?new Date(stamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }):'—'
-  ticket=bindingTicket505()
-  const proofCode=ticket?.code
   if(large){
     markWidget(run,'渲染 Radar')
     const wide=family471==='systemExtraLarge'
@@ -188,20 +184,20 @@ async function main() {
       if(switched){scope=flowScope();board=undefined}
       if(!fastFirst&&(switched||board&&board.at!==stats?.at510)&&!old&&stats?.at510&&Date.now()-stats.at510<15000&&Date.now()<run.begin+4000)board=await loadTraffic(stats)
       scope=flowScope()
-      if(board&&(board.id!==stats?.neId||board.scope!==scope||board.at>stats.at510))board=undefined
+      if(board&&(!stats||board.id!==stats.neId||board.scope!==scope||board.at>stats.at510))board=undefined
       const cached=savedBoard(scope)
-      if(cached?.id===stats?.neId&&cached&&cached.at<=stats.at510&&Date.now()-cached.at<7200000&&(scope!==0||cached.at>=stats.at510||cached.down<=stats.downloadBytes&&cached.up<=stats.uploadBytes)&&(!board||cached.at>=board.at))board=cached
-      if(board&&(board.id!==stats?.neId||board.scope!==flowScope()||board.at>stats.at510))board=undefined
+      if(stats&&cached&&cached.id===stats.neId&&cached.at<=stats.at510&&Date.now()-cached.at<7200000&&(scope!==0||cached.at>=stats.at510||cached.down<=stats.downloadBytes&&cached.up<=stats.uploadBytes)&&(!board||cached.at>=board.at))board=cached
+      if(board&&(!stats||board.id!==stats.neId||board.scope!==flowScope()||board.at>stats.at510))board=undefined
       if(board&&!board.partial&&board.scope===0&&board.at===stats.at510){stats={...stats,downloadBytes:board.down,uploadBytes:board.up}}
     }
     down=pick(stats,"downloadBytes");up=pick(stats,"uploadBytes")
     const chart=big?<NodePanel board={board} wide={wide} stamp={stats?.at510||stamp}/>:null
-    await present(<Radar {...{uptime,proofCode,portrait,wide,chart,mode,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),active,memRatio,report,result,downTest}}
+    await present(<Radar {...{uptime,portrait,wide,chart,mode,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),active,memRatio,report,result,downTest}}
       download={fmtBytes(down)} upload={fmtBytes(up)} memory={fmtBytes(memUsed)}
       count={pick(stats,'count')}/>, {policy:'after',date:new Date(Date.now()+900000)},cardLabel(result,downTest))
     return
   }
-  const header = <PanelHeader uptime={uptime} proofCode={proofCode} small={small} mode={mode} setupURL={setupURL} health={healthLevel(stamp,old)} stamp={stamp}/>
+  const header = <PanelHeader uptime={uptime} small={small} mode={mode} setupURL={setupURL} health={healthLevel(stamp,old)} stamp={stamp}/>
   const trafficRow = (
     <HStack spacing={8} padding={{ horizontal: 4 }}>
       <Traffic icon="arrow.down.circle.fill" label="累计下载" value={fmtBytes(down)} color={GREEN} />
@@ -254,7 +250,7 @@ void main().catch(async()=>{
   markWidget(run,'执行异常',{note:'渲染异常，已尝试简化界面'})
   try{
     const date=Date.now()+300000
-    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.2</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
+    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.3</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
     markWidget(run,'已提交',{date,fallback:true})
   }catch{markWidget(run,'简化提交失败',{note:'未确认提交'})}
 }).finally(() => Script.exit())

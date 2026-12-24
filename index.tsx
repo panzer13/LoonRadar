@@ -1,7 +1,7 @@
 import { display500, toggle500, relative491, setRelative491, measureDownload, budget, setBudget, history, type SpeedReport } from './client'
 import { HStack, Spacer, Navigation, NavigationStack, ScrollView, Script, Widget, VStack, Text, SecureField, Button, useState, RoundedRectangle } from 'scripting'
 import { hasKey, read, saveToken, policies, currentGroup, chooseGroup } from './client'
-import { maintenanceOn,toggleMaintenance,intervalSummary,flowScope,chooseScope,refreshBoard,ranges,boardDetails, bindingCode504, checkBinding504, binding470, force470, recover518, fastNext, manualBase, diagnostics, speedIP, deep, type DeepMode, diagnose, refreshIP, sampleDetails, serviceDetails } from './checks'
+import { maintenanceOn,toggleMaintenance,intervalSummary,flowScope,chooseScope,refreshBoard,ranges,boardDetails, binding470, force470, recover518, fastNext, manualBase, diagnostics, speedIP, deep, type DeepMode, diagnose, refreshIP, sampleDetails, serviceDetails } from './checks'
 
 function requestFrame(source:string){fastNext(source);Widget.reloadAll()}
 let activeSpeed=false,activeDeep=false
@@ -13,7 +13,6 @@ function Setup() {
   const [ui500,apply500]=useState(display500())
   const [relative,showRelative]=useState(relative491())
   const [diag,displayDiag]=useState('')
-  const [proof,setProof]=useState(bindingCode504()?'当前核对编号 #'+bindingCode504():'')
   const [binding,setBinding]=useState(binding470())
   const dismiss = Navigation.useDismiss()
   const details=sampleDetails()
@@ -169,19 +168,17 @@ function Setup() {
     finally { setBusy(false) }
   }
   return <NavigationStack><ScrollView><VStack alignment="leading" spacing={12} padding={20}>
-    <Text font={14} foregroundStyle="#3688EF">Loon Radar Share · 5.2.2</Text>
+    <Text font={14} foregroundStyle="#3688EF">Loon Radar Share · 5.2.3</Text>
     <VStack spacing={6} alignment="leading" padding={12} frame={{maxWidth:'infinity',alignment:'leading'}} background={<RoundedRectangle cornerRadius={15} fill={{light:'#EEF5FF',dark:'#202E42'}}/>}>
       <Text font={17} fontWeight="bold">Loon Radar Share 504 · 独立实例</Text>
-      <Text font={13}>请长按桌面组件，选择「编辑小组件」，将脚本改为「Loon Radar Share 504」，参数留空。已绑定 504 的组件无需改名。每个尺寸只记录最近一轮提交。同尺寸多块组件共用一行，桌面请逐块核对编号。提交返回不保证桌面已重绘。</Text>
+      <Text font={13}>请长按桌面组件，选择「编辑小组件」，将脚本改为「Loon Radar Share 504」，参数留空。已绑定 504 的组件无需改名。每个尺寸只记录最近一轮提交。同尺寸多块组件共用一行，桌面请逐块核对版本和快照时间。提交返回不保证桌面已重绘。</Text>
       <Text font={12}>{binding}</Text>
       <Text font={11}>竖屏和超大号展示节点流量。点选范围可切换当前隧道、今日及近 24 小时。</Text>
-      <Button title="核对桌面绑定 · 显示四位编号" action={async()=>{
-        const code=checkBinding504();setBinding(binding470())
-        setProof(code?'请核对桌面标题旁的 v5.2.2 和 #'+code+'。编号有效 10 分钟，过期后下次重绘时移除。上次记录与本次核对分开显示。':'编号写入失败')
-        if(code)try{await Widget.reloadAll();setBinding(binding470())}catch{setProof('请求重载失败，请检查桌面绑定')}
+      <Button title="核对桌面绑定 · 请求刷新" action={async()=>{
+        fastNext('核对桌面')
+        try{await Widget.reloadAll();setBinding(binding470())}catch{setBinding('请求重载失败，请检查桌面绑定')}
       }}/>
-      {proof?<Text font={13} foregroundStyle="#3688EF">{proof}</Text>:null}
-      <Button title="重读各尺寸提交记录" action={()=>{setBinding(binding470());const n=bindingCode504();setProof(n?'当前核对编号 #'+n:'没有有效编号')}}/>
+      <Button title="重读各尺寸提交记录" action={()=>{setBinding(binding470())}}/>
       <Button title="强制重读基础数据并请求刷新" action={async()=>{
         if(busy)return
         if(!hasKey()){show('请先保存 MCP Key');return}
@@ -227,9 +224,9 @@ function Setup() {
     <Text font={11}>圆点表示渲染时的基础快照状态。绿为 15 分钟内，黄为 15–30 分钟，橙为读取不全或超过 30 分钟，红为超过 1 小时。相对时间随系统显示。小号和中号地区取自策略选择，平台卡片中的 ≈ 表示推断。IP 分数来自查询服务，仅作估算。</Text>
     <Button title={'自动化维护入口 · '+(enabled518?'已允许':'关闭')} action={()=>set518(toggleMaintenance())}/>
     <Text font={11}>默认关闭，不注册 Cron。开启后可由快捷指令调用本脚本的 Intent。仅按需刷新基础数据和诊断，最多每 5 分钟一次，不测速。需另行安排触发，可能使用蜂窝流量。</Text>
-    <Button title="各尺寸常规快照间隔与启动成功率 ›" action={()=>showCadence(['5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))}/>
+    <Button title="各尺寸常规快照间隔与启动成功率 ›" action={()=>showCadence(['5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))}/>
     {cadence?<Text font={12}>{'近 24 小时各尺寸按版本保留最多 120 个常规成功快照。旧版只计仍保留的记录。间隔单位为分钟，不代表桌面重绘。Loon 隧道内存仅统计最近 12 条记录中的本版新读数，不含组件自身内存。\n'+cadence}</Text>:null}
-    <Button title="查看最新刷新记录" action={()=>{setBinding(binding470());displayDiag(diagnostics());const n=bindingCode504();setProof(n?'当前核对编号 #'+n:'没有有效编号')}}/>
+    <Button title="查看最新刷新记录" action={()=>{setBinding(binding470());displayDiag(diagnostics())}}/>
     {diag?<Text font={12}>{diag}</Text>:null}
     <Text font={18} fontWeight="semibold">网络诊断</Text>
     {details ? <Text font={13}>{details}</Text> : null}
@@ -282,7 +279,7 @@ async function main() {
     try{if(hasKey()&&await recover518())await Widget.reloadAll()}catch{}
     await Navigation.present({element:<Setup/>,modalPresentationStyle:'fullScreen'})
   } catch {
-    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.2',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
+    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.3',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
   }
   Script.exit()
 }

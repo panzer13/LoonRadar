@@ -8,7 +8,7 @@
 
 ## 桌面实拍
 
-以下为历史版本的实际界面。截图中的地区、节点、流量和检测结果仅供示意。四位编号用于临时核对桌面绑定。
+以下为历史版本的实际界面。截图中的地区、节点、流量和检测结果仅供示意。截图中的四位编号已于 v5.2.3 移除。
 
 | 小号 · v5.1.9 | 中号 · v5.1.9 |
 | :---: | :---: |
@@ -33,7 +33,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，已安装的脚本不会自动更新。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.2.2 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.2) · [导入指定版 v5.2.2](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.2%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.2](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.2/LoonRadar-Share.scripting)
+- [v5.2.3 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.3) · [导入指定版 v5.2.3](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.3%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.3](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.3/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>
@@ -44,6 +44,13 @@
 3. 将正式版设为 Latest。检查固定地址最终跳转的标签，并对比下载哈希。预发布版不接管此入口。
 
 </details>
+
+## v5.2.3 更新
+
+- 移除标题和设置中的四位编号，保留版本号及各尺寸的启动、提交和快照时间。
+- 检测到隧道重启后，隔离旧基础快照及节点流量。新数据不完整时等待下一次刷新。
+- 组件可用时间不足时保留原记录。平台超时与连接失败的复查目标依次为 5、10、20、30 分钟，遵守服务端等待时间。实际唤醒由系统决定。
+- [上一版 v5.2.2](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.2)
 
 ## v5.2.2 更新
 
@@ -92,4 +99,4 @@
 
 ## 审查结果
 
-[阅读刷新与缓存审查报告](REVIEW.md) · 包含 5.2.2 修复说明、回归用例和验证边界。离线复现见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。
+[阅读刷新与缓存审查报告](REVIEW.md) · 包含 5.2.3 修复说明、回归用例和验证边界。离线复现见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。

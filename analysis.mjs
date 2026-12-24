@@ -10,7 +10,7 @@ const minute=60000, start=Date.UTC(2026,0,2,10),version=JSON.parse(readFileSync(
 let now=start,read
 class Clock extends Date {static now(){return now}}
 const vault=new Map()
-const api=runInNewContext(code+'\n;({tunnelBadge,get,memo,boot481,upgradeRequest,markWidget,startWidget,requestPeers,peerResult,intervalSummary,schedule,balancedJobs,maintenanceOn,nodeBoard,rangeFrom,trafficPercent,boardStamp,savedBoard,platformCoverage,frame,update,override:(f)=>{cachedRoutes=f.routes;report=f.report;backlog=f.backlog;basic=f.basic;autoRefresh=f.auto;context=f.context}})',{
+const api=runInNewContext(code+'\n;({basic,latest502,previousBase,commit,item,retryTarget,tunnelBadge,get,memo,boot481,upgradeRequest,markWidget,startWidget,requestPeers,peerResult,intervalSummary,schedule,balancedJobs,maintenanceOn,nodeBoard,rangeFrom,trafficPercent,boardStamp,savedBoard,platformCoverage,frame,update,override:(f)=>{cachedRoutes=f.routes;report=f.report;backlog=f.backlog;basic=f.basic;autoRefresh=f.auto;context=f.context}})',{
   success:()=>true,probe:async()=>({state:'可达'}),policies:async()=>[],Date:Clock,read:(...args)=>read(...args),vault,sources:[],targets:Array(12).fill('test'),indices:i=>[i],setTimeout,clearTimeout
 })
 assert.equal(api.maintenanceOn(),false)
@@ -24,13 +24,13 @@ for(const t of [15,20,25,30,45]){
  assert.equal(request,[20,30].includes(t))
  if(request)api.peerResult(run,true)
 }
-assert.equal(api.get('peer522小').returns,2)
+assert.equal(api.get('peer523小').returns,2)
 now+=minute
 let small=api.startWidget('systemSmall')
 api.markWidget(small,'基础',{basic:now,mcp:'正常'})
 api.markWidget(small,'已提交',{card:'小号',date:now+15*minute})
-assert.equal(api.get('peer522小').attempts,0)
-assert.equal(api.get('peer522小').answers,1)
+assert.equal(api.get('peer523小').attempts,0)
+assert.equal(api.get('peer523小').answers,1)
 now+=21*minute
 put('post452大',{...run,at:now,basic:now,card:true})
 assert.ok(api.requestPeers(run))
@@ -101,7 +101,7 @@ for(const t of [0,1,2]){
 }
 assert.equal(basicCalls,2)
 assert.deepEqual(minimum,[true])
-assert.equal(api.get('budget522大').skips,0)
+assert.equal(api.get('budget523大').skips,0)
 cost=2150
 const slow={...run,begin:now}
 put('diag452大',slow)
@@ -118,7 +118,7 @@ for(const [delta,expected] of [[0,true],[10,true],[59,false],[1,true],[10,false]
  put('post452大',{...run,at:now,basic:now,card:true})
  assert.equal(api.requestPeers(run),expected)
 }
-assert.equal(api.get('peer522竖屏').requests,3)
+assert.equal(api.get('peer523竖屏').requests,3)
 now+=minute
 for(const family of ['systemExtraLargePortrait','systemExtraLarge']){
  const w=api.startWidget(family)
@@ -150,3 +150,49 @@ assert.equal(api.tunnelBadge(3600,now-15*minute,0).tone,'muted')
 assert.equal(api.tunnelBadge(3600,now,1).tone,'muted')
 assert.equal(api.tunnelBadge(2,now,0).label,'2s')
 console.log('PASS tunnel clock boundaries, stale, incomplete and restart')
+
+vault.clear()
+const live={flowMode:'rule',activeProfile:'test',startedAt:now-3600000,uptimeSeconds:3600}
+let status=live,stats={...base,neId:77}
+read=async n=>n==='loon_status'?status:n==='loon_memory'?{usedBytes:123}:stats
+const pre=await api.basic(now+1000,'中')
+assert.ok(pre.complete)
+put('nodeBoard510v4.0',{scope:0,at:now,id:77,rows:[]})
+now+=minute
+status={...live,startedAt:now-3000,uptimeSeconds:3}
+stats=null
+const part=await api.basic(now+1000,'大')
+assert.equal(part.st.uptimeSeconds,3)
+assert.equal(api.latest502(run,pre).st,null)
+assert.ok(!part.complete&&!part.stats&&!api.previousBase()&&!api.savedBoard(0))
+now+=1000
+status={...status,uptimeSeconds:4}
+stats={...base,neId:78}
+assert.ok((await api.basic(now+1000,'竖屏')).complete)
+for(const size of ['小','中','大','竖屏','超大']){
+ const snap=api.latest502({...run,size},pre)
+ assert.equal(snap.stats.neId,78)
+ assert.equal(snap.st.uptimeSeconds,4)
+}
+vault.clear()
+for(const mins of [5,10,20,30]){
+ api.commit(c,'site4',{state:'超时',retry:900000},true)
+ const retryAt=api.retryTarget(c)
+ assert.equal(retryAt-now,mins*minute)
+ put('diag452大',{mcp:'正常',basic:now,retryAt})
+ assert.equal(api.schedule(run).date-now,Math.min(15,mins)*minute)
+ now=retryAt
+}
+api.commit(c,'site4',{state:'可达'},false)
+assert.equal(api.item(c,'site4').attempts,0)
+assert.equal(api.retryTarget(c),0)
+api.commit(c,'site4',{state:'超时',retry:900000,wait:3600000},true)
+
+assert.equal(api.retryTarget(c),now+3600000)
+const raw=readFileSync('probes.ts','utf8')
+const probeCode=stripTypeScriptTypes(raw.replace(/^import .*$/gm,'').replace(/^export /gm,''))
+const testProbe=runInNewContext(probeCode+'\n;probe',{Date:Clock,AbortSignal:{timeout:()=>({aborted:true})},request:async()=>{throw Error('timeout')}})
+await assert.rejects(testProbe(4,true,()=>false,false,now+1000),/budget/)
+assert.equal((await testProbe(4,true,()=>false,false,now+4000)).state,'超时')
+for(const file of ['radar.tsx','index.tsx','widget.tsx','checks.ts'])assert.doesNotMatch(readFileSync(file,'utf8'),/proofCode|bindingTicket505|bindingCode504|四位编号|ticket\.code/)
+console.log('PASS restart during missing stats, five sizes, timeout recovery, budget and header')

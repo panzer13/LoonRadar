@@ -171,7 +171,8 @@ export async function probe(i:number,auto:boolean,follow:(k:number,url:string)=>
   for(const k of extra?extraIndices(i):indices(i)){
     let url=resource(k)
     for(let hop=0;hop<2;hop++){
-      if(Date.now()>=deadline)throw Error('budget')
+      if(Date.now()>=deadline||auto&&deadline-Date.now()<500)throw Error('budget')
+      const shortened=auto&&deadline-Date.now()<3200
       const signal=AbortSignal.timeout(auto?Math.max(1,Math.min(3200,deadline-Date.now())):8500)
       try{
         const r=await request(url,{method:'GET',credentials:'omit',redirect:'manual',signal,headers:{'Cache-Control':'no-cache'}})
@@ -183,6 +184,7 @@ export async function probe(i:number,auto:boolean,follow:(k:number,url:string)=>
         parts.push(classify(k,r.status,headers,body,url))
       }catch(e){
         const timeout=signal.aborted||/timeout|timed out|abort|超时/i.test(String(e))
+        if(shortened&&timeout&&(signal.aborted||Date.now()>=deadline-30))throw Error('budget')
         parts.push({state:timeout?'超时':'连接失败',cc:'',origin:'',status:0,reason:timeout?'请求超时':/tls|ssl|certificate|证书/i.test(String(e))?'TLS 连接失败':'未收到响应',wait:0})
       }
       break
