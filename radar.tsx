@@ -58,9 +58,9 @@ function title(symbol:string,name:string,color:typeof blue,extra:string) {
   return <HStack spacing={4}>
     <Image systemName={symbol} foregroundStyle={color} font={10}/>
     <Text font={11} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.72}>{name}</Text>
-    {symbol==='sparkles'||symbol==='play.rectangle.fill'?<Image systemName="arrow.clockwise" font={9} foregroundStyle={color}/>:null}
+    {symbol==='sparkles'||symbol==='play.rectangle.fill'?<Text font={8} fontWeight="semibold" foregroundStyle={color} lineLimit={1} minScaleFactor={0.8} padding={{horizontal:3,vertical:1}} background={<Capsule fill={theme500.tile}/>}>检测 ›</Text>:null}
     <Spacer minLength={0}/>
-    {extra.includes(' · ')||/点此检测|已测|待核|可用|可达|异常/.test(extra)?<HStack spacing={3}>{extra.split(' · ').map((t,i)=><Text key={i} font={8} fontWeight="semibold" foregroundStyle={/异常|超时|受限/.test(t)?red:/待核|部分/.test(t)?amber:t.includes('可用')?green:t.includes('可达')?blue:/已测|点此检测/.test(t)?color:muted} lineLimit={1} minScaleFactor={0.72}>{t}</Text>)}</HStack>:<Text font={9.5} fontWeight="semibold" foregroundStyle={color} lineLimit={1} minScaleFactor={0.65}>{extra}</Text>}
+    {extra.includes(' · ')||/点此检测|已测|待核|可用|可达|异常/.test(extra)?<HStack spacing={3}>{extra.split(' · ').map((t,i)=><Text key={i} font={8} fontWeight="semibold" foregroundStyle={/异常|超时|受限/.test(t)?red:/待核|部分|验证/.test(t)?amber:t.includes('可用')?green:t.includes('可达')?blue:/已测|点此检测/.test(t)?color:muted} lineLimit={1} minScaleFactor={0.72}>{t}</Text>)}</HStack>:<Text font={9.5} fontWeight="semibold" foregroundStyle={color} lineLimit={1} minScaleFactor={0.65}>{extra}</Text>}
   </HStack>
 }
 function metric(icon:string,name:string,color:typeof blue,value:string) {
@@ -95,13 +95,18 @@ function property(name:string,value:string,tint=ink) {
     <Text font={10} fontWeight="semibold" foregroundStyle={tint} lineLimit={1} minScaleFactor={0.7}>{value}</Text>
   </VStack>
 }
-export function TunnelClock(p:{seconds?:number,stamp:number,health:number,compact?:boolean}){
-  const {tone,label}=tunnelBadge(p.seconds,p.stamp,p.health)
-  const color=tone==='muted'?muted:tone==='new'?blue:{light:'#087F68',dark:'#63DFC0'}
-  const bg=tone==='muted'?theme500.line:tone==='new'?{light:'#E3EFFF',dark:'#183753'}:{light:'#E1F5EF',dark:'#183D35'}
+export function TunnelClock(p:{startedAt?:number,seconds?:number,stamp:number,health:number,compact?:boolean}){
+  const Timer=(Runtime as any).DateLabel
+  const start=Number(p.startedAt)
+  const valid=start>=1000000000000&&start<=p.stamp&&p.stamp<=Date.now()&&Number.isFinite(start)
+  const {tone,label}=tunnelBadge(p.seconds??(valid?Math.floor((p.stamp-start)/1000):undefined),p.stamp,p.health)
+  const consistent=p.seconds==null||Math.abs((p.stamp-start)/1000-p.seconds)<60
+  const live=Timer&&valid&&consistent&&tone!=='muted'
+  const color=tone==='muted'||!live?muted:tone==='new'?blue:{light:'#087F68',dark:'#63DFC0'}
+  const bg=tone==='muted'||!live?theme500.line:tone==='new'?{light:'#E3EFFF',dark:'#183753'}:{light:'#E1F5EF',dark:'#183D35'}
   return <HStack spacing={2} padding={{horizontal:p.compact?3:5,vertical:p.compact?1:2}} background={<Capsule fill={bg}/>}>
-    <Image systemName="clock.fill" font={p.compact?8:9} foregroundStyle={color}/>
-    <Text font={p.compact?8.5:9.5} fontWeight="semibold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.8}>{label}</Text>
+    <Image systemName={live?"clock.fill":"clock.badge.exclamationmark"} font={p.compact?8:9} foregroundStyle={color}/>
+    {live?<Timer date={new Date(start)} style="timer" font={p.compact?8.5:9.5} fontWeight="semibold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.7} frame={{width:p.compact?39:47}}/>:<Text font={p.compact?8.5:9.5} fontWeight="semibold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.8}>{label}</Text>}
   </HStack>
 }
 export function Fresh491(p:any){
@@ -126,15 +131,15 @@ export function PanelHeader(p:any){
   const brand=<HStack spacing={mini||narrow?2:4} frame={{width:(mini?73:narrow?61:93)+(version?(mini?34:narrow?37:46):0)}}>
     {mini||!narrow?<Image systemName="waveform.path.ecg" font={mini?11:14} foregroundStyle={blue}/>:null}
     <Text font={mini?10:narrow?10.5:13} fontWeight="bold" foregroundStyle={ink} lineLimit={1} frame={{width:mini?59:narrow?61:75}} minScaleFactor={0.76}>Loon Radar</Text>
-    {version?<Text frame={{width:mini?26:narrow?29:32}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.12'}</Text>:null}
+    {version?<Text frame={{width:mini?26:narrow?29:32}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.14'}</Text>:null}
   </HStack>
   return <HStack spacing={mini?3:narrow?2:4} padding={{horizontal:mini?0:2}}>
     {brand}
     {mini?<Spacer minLength={0}/>:<Fresh491 compact={narrow} health={health} stamp={p.stamp}/>}
-    <Button intent={BaseIntent(undefined)} buttonStyle="plain"><Image systemName="arrow.clockwise" font={mini?11:12} foregroundStyle={blue} frame={{width:17,height:18}}/></Button>
+    <Button intent={BaseIntent(undefined)} buttonStyle="plain"><Image systemName="arrow.clockwise.circle.fill" font={17} foregroundStyle={blue} frame={{width:21,height:20}}/></Button>
     {!mini?<Spacer minLength={0}/>:null}
-    {!mini?<TunnelClock compact={narrow} seconds={p.uptime} stamp={p.stamp} health={health}/>:null}
-    {!mini?<Link url={p.setupURL}><Image systemName="gearshape" font={13} foregroundStyle={blue} frame={{width:19,height:19}}/></Link>:null}
+    {!mini?<TunnelClock startedAt={p.startedAt} compact={narrow} seconds={p.uptime} stamp={p.stamp} health={health}/>:null}
+    {!mini?<Link url={p.setupURL}><Image systemName="gearshape.fill" font={14} foregroundStyle={blue} frame={{width:19,height:19}}/></Link>:null}
     {!mini?<Link url="loon://"><Text font={10} lineLimit={1} minScaleFactor={0.7} foregroundStyle="#FFFFFF" padding={{horizontal:narrow?4:7,vertical:3}} background={<Capsule fill="#1869C9"/>}>{p.mode}</Text></Link>:null}
   </HStack>
 }
@@ -170,10 +175,12 @@ export function Radar(p:any) {
     const n=a.slice(i,i+6).filter(Boolean).length
     const failed=a.slice(i,i+6).filter((v,j)=>v&&last?.entries?.[i+j]?.ok===false).length
     if(failed){
+      const verify=a.slice(i,i+6).filter((v,j)=>v&&last?.entries?.[i+j]?.ok===false&&last.entries[i+j].state==='验证').length
+      if(verify===failed)return '已测 '+n+'/6 · '+verify+'验证'
       const timed=a.slice(i,i+6).filter((v,j)=>v&&last?.entries?.[i+j]?.ok===false&&last.entries[i+j].state==='超时').length
       return '已测 '+n+'/6 · '+failed+(timed===failed?'超时':'异常')
     }
-    return n===6?serviceCount(a,i):!n?(checks.slice(i,i+6).some(Boolean)?'待更新':last?.why?.slice(i,i+6).every((t:string)=>t==='待核对')?'待核对':'点此检测'):'已测 '+n+'/6'
+    return n===6?serviceCount(a,i):!n?(checks.slice(i,i+6).some(Boolean)?'待更新':last?.why?.slice(i,i+6).every((t:string)=>t==='待核对')?'待核对':'待测'):'已测 '+n+'/6'
   }
   const section=(i:number) => <VStack spacing={tileGap} padding={8} frame={flex} background={panel()}>
     <Button buttonStyle="plain" intent={i?AIIntent(undefined):MediaIntent(undefined)}>
@@ -194,7 +201,7 @@ export function Radar(p:any) {
   const delayInk=reading.age>=6&&tested?muted:ms==null?(/超时|失败/.test(delay)?red:muted):ms<=100?green:ms<=200?blue:ms<=400?amber:red
   const speedInk=speed.old?muted:speed.ok?blue:speed.time?red:blue
   const dashboard=<VStack spacing={rowGap} padding={{horizontal:12,vertical:tall?9:11}} frame={{maxWidth:'infinity',maxHeight:'infinity',alignment:'center'}}>
-    <PanelHeader uptime={p.uptime} mode={p.mode} setupURL={p.setupURL} health={p.health} stamp={p.stamp}/>
+    <PanelHeader startedAt={p.startedAt} uptime={p.uptime} mode={p.mode} setupURL={p.setupURL} health={p.health} stamp={p.stamp}/>
     <HStack spacing={3} padding={{horizontal:6,vertical:8}} background={panel()}>
       {metric('arrow.down.circle.fill','累计下载',green,p.download)}
       {divider(24)}
@@ -233,7 +240,7 @@ export function Radar(p:any) {
                 <Text font={14} fontWeight="bold" monospacedDigit foregroundStyle={delayInk} lineLimit={1} minScaleFactor={0.62}>{ms==null?delay:String(ms)}</Text>
                 {ms!=null?<Text font={8} fontWeight="semibold" foregroundStyle={delayInk} lineLimit={1}>ms</Text>:null}
               </HStack>
-              <Text font={8.5} foregroundStyle={muted} lineLimit={1} minScaleFactor={0.7}>{tested?(reading.age>=6?'历史 ':'延迟 ')+tested:'点测延迟'}</Text>
+              <Text font={8.5} foregroundStyle={blue} lineLimit={1} minScaleFactor={0.7}>{tested?(reading.age>=6?'历史 ':'重测 ')+tested:'点测延迟'} ›</Text>
             </VStack>
           </Button>
           {divider(25)}
@@ -244,7 +251,7 @@ export function Radar(p:any) {
                 <Text font={14} fontWeight="bold" monospacedDigit foregroundStyle={speedInk} lineLimit={1} minScaleFactor={0.62}>{speed.ok||speed.time?speed.value:speed.reason==='线路不符'?'重新测速':'点击测速'}</Text>
                 {speed.ok?<Text font={8} fontWeight="semibold" foregroundStyle={speedInk} lineLimit={1}>Mbps</Text>:null}
               </HStack>
-              <Text font={8.5} foregroundStyle={muted} lineLimit={1} minScaleFactor={0.7}>{speed.time?(!speed.ok?'重试 ':speed.old?'历史 ':speed.deep?'深测 ':'轻测 ')+speed.time:'轻测 ≤4 MiB'}</Text>
+              <Text font={8.5} foregroundStyle={blue} lineLimit={1} minScaleFactor={0.7}>{speed.time?(!speed.ok?'重试 ':speed.old?'历史 ':speed.deep?'深测 ':'轻测 ')+speed.time:'轻测 ≤4 MiB'} ›</Text>
             </VStack>
           </Button>
         </HStack>
@@ -268,7 +275,7 @@ export function Radar(p:any) {
           <VStack spacing={3} frame={column} background={<RoundedRectangle cornerRadius={6} fill={{light:'#E8E5FE',dark:'#39354F'}}/>}>
             <HStack spacing={3}>
               <Image systemName="arrow.clockwise" font={8} foregroundStyle={purple}/>
-              <Text font={8} foregroundStyle={purple} lineLimit={1}>{last?.cached?'缓存样本':ip?'IP 样本':'IP 检测'}</Text>
+              <Text font={8} foregroundStyle={purple} lineLimit={1}>{last?.cached?'复查 IP':'测 IP ›'}</Text>
             </HStack>
             <Text font={10} fontWeight="semibold" monospacedDigit foregroundStyle={purple} lineLimit={1}>{!ip && last?.ipError?'重试':stamp}</Text>
           </VStack>
