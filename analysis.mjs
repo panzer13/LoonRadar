@@ -24,13 +24,13 @@ for(const t of [15,20,25,30,45]){
  assert.equal(request,[20,30].includes(t))
  if(request)api.peerResult(run,true)
 }
-assert.equal(api.get('peer523小').returns,2)
+assert.equal(api.get('peer525小').returns,2)
 now+=minute
 let small=api.startWidget('systemSmall')
 api.markWidget(small,'基础',{basic:now,mcp:'正常'})
 api.markWidget(small,'已提交',{card:'小号',date:now+15*minute})
-assert.equal(api.get('peer523小').attempts,0)
-assert.equal(api.get('peer523小').answers,1)
+assert.equal(api.get('peer525小').attempts,0)
+assert.equal(api.get('peer525小').answers,1)
 now+=21*minute
 put('post452大',{...run,at:now,basic:now,card:true})
 assert.ok(api.requestPeers(run))
@@ -86,6 +86,12 @@ for(const expected of [0,6]){
  assert.equal(api.get('site'+expected).state,'可达')
 }
 assert.deepEqual([...api.balancedJobs([0,1,6,7],4)],[0,6,1,7])
+for(let i=0;i<10;i++){
+ now+=5*minute
+ await api.update(c,'auto',true,()=>{},now+3000,()=>{},true)
+}
+assert.equal(Array.from({length:12},(_,i)=>api.get('site'+i)).filter(v=>v?.state==='可达').length,12)
+console.log('PASS 12 distinct sites across simulated minimal batches')
 const entries=Array.from({length:12},(_,i)=>({ok:i<10,state:i<10?'可达':'超时'}))
 let cost=3300,basicCalls=0,minimum=[]
 api.override({routes:()=>c,report:()=>({entries,regions:[],old:[]}),backlog:()=>({pending:10,missing:0}),
@@ -101,7 +107,7 @@ for(const t of [0,1,2]){
 }
 assert.equal(basicCalls,2)
 assert.deepEqual(minimum,[true])
-assert.equal(api.get('budget523大').skips,0)
+assert.equal(api.get('budget525大').skips,0)
 cost=2150
 const slow={...run,begin:now}
 put('diag452大',slow)
@@ -111,14 +117,15 @@ console.log('PASS zone balance, coverage, budget rescue, 2150ms minimal batch')
 
 vault.clear()
 put('post452竖屏',{version:'5.1.6',at:now,begin:now,basic:now,card:true})
-put('peer520竖屏',{at:now,attempts:2,observed:now})
+put('upgrade523',{when:now});put('sync523',{at:now});put('peer523竖屏',{at:now,attempts:2,observed:now})
 put('boot500竖屏',{when:now})
+assert.equal(api.upgradeRequest(),true)
 for(const [delta,expected] of [[0,true],[10,true],[59,false],[1,true],[10,false]]){
  now+=delta*minute
  put('post452大',{...run,at:now,basic:now,card:true})
  assert.equal(api.requestPeers(run),expected)
 }
-assert.equal(api.get('peer523竖屏').requests,3)
+assert.equal(api.get('peer525竖屏').requests,3)
 now+=minute
 for(const family of ['systemExtraLargePortrait','systemExtraLarge']){
  const w=api.startWidget(family)
@@ -196,3 +203,20 @@ await assert.rejects(testProbe(4,true,()=>false,false,now+1000),/budget/)
 assert.equal((await testProbe(4,true,()=>false,false,now+4000)).state,'超时')
 for(const file of ['radar.tsx','index.tsx','widget.tsx','checks.ts'])assert.doesNotMatch(readFileSync(file,'utf8'),/proofCode|bindingTicket505|bindingCode504|四位编号|ticket\.code/)
 console.log('PASS restart during missing stats, five sizes, timeout recovery, budget and header')
+
+const client525=readFileSync('client.ts','utf8')
+if(client525.includes('function chooseGroup(')){
+ const body=stripTypeScriptTypes(client525.replace(/^import .*$/gm,'').replace(/^export /gm,''))
+ const mock=new Map()
+ const group=runInNewContext(body+'\n;({chooseGroup,groupLabel,resolve,measurement})',{Keychain:mock})
+ const rows=[{name:'Outer',selected:'Pool'},{name:'Pool',selected:'HK-01'}]
+ assert.equal(group.groupLabel(rows),'请选组')
+ group.chooseGroup('Outer')
+ assert.match(group.groupLabel(rows),/香港/)
+ assert.equal(group.resolve(rows,'Outer').node,'HK-01')
+ assert.equal(group.measurement(rows).value,'点刷新')
+ assert.equal(group.groupLabel([]),'请选组')
+ mock.set=()=>{}
+ assert.throws(()=>group.chooseGroup('Pool'),/保存失败/)
+ console.log('PASS nested group, empty result, missing group and failed save')
+}

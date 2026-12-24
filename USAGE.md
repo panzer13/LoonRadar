@@ -8,7 +8,13 @@
 
 需要回退时，在历史版本中选择对应标签，下载该版 Assets 下的 LoonRadar-Share.scripting。不同版本的附件名称相同，请根据标签及校验值辨别。回退前备份现有脚本及必要设置，旧版可能无法读取新版缓存。
 
-[v5.2.3 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.3)　·　[仅导入 v5.2.3](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.3%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v5.2.3](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.3/LoonRadar-Share.scripting)
+[v5.2.5 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.5)　·　[仅导入 v5.2.5](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.5%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v5.2.5](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.5/LoonRadar-Share.scripting)
+
+## 更新后检查桌面
+
+- 逐块长按并编辑小组件，确认绑定 **Loon Radar Share 504**，参数留空。先运行一次脚本，重读各尺寸提交记录。大号仍显示旧版时，核对大号自己的启动和提交版本。其他尺寸已更新不能证明它已重绘。
+- 竖屏首启无可用节点缓存或上次启动中断时，脚本显示「竖屏摘要」，申请约一分钟后重试。下一次正常执行恢复完整卡片。白色占位没有版本号，不能用来推断脚本是否已执行。若持续空白，可临时填入参数 `safe` 核对基础视图，随后清空参数。
+- 未选测速组时点击「选择」进入设置。已有地区但显示「待测速」时，点延迟进行一次手动测试。平台检测独立于测速组，直接点流媒体或 AI 标题复查对应分区。
 
 ## 1　安装
 
@@ -54,7 +60,7 @@
 | 部分平台长期待更新 | 先点对应分区刷新，再查「查看最新刷新记录」。基础读取耗时过长可能跳过平台检测。 |
 | 时间间隔不规律 | 展开「各尺寸常规快照间隔与提交率」。提交返回只说明脚本提交调用已完成，不能证明桌面已经重绘。 |
 
-## 5　如何读懂 5.2.3 的诊断
+## 5　如何读懂 5.2.5 的诊断
 
 - **跨尺寸恢复**　目标快照超过 20 分钟，其他尺寸有新快照时可申请重载。按尺寸冷却，通常 10 分钟，失败后 1 分钟。连续两次未见启动后，后续每次至少间隔 60 分钟。再次启动后恢复资格。「申请 / 返回 / 后续有效提交」按目标尺寸累计，返回只表示调用完成。再次提交可能由系统独立触发。
 - **常规快照间隔与提交率**　各尺寸取过去 24 小时内保留的最近 120 次启动，排除快速请求。提交返回率和 15 分钟内的近期快照提交率均以常规启动为分母。超过 30 秒未见返回记为未确认，不一定是崩溃。偏差为实际启动减目标时间，P95 取升序第 ceil(0.95 × 样本数) 项，负值表示提前。旧版偏差仍按历史提交计算。最长断档由成功快照去重后计算，当前仍在持续的空档看「距今」。
@@ -66,7 +72,7 @@
 
 ## 6　版本与校验
 
-- v5.2.3 安装包 SHA-256 为 `3907c7799e26529c1a509d441bf26a3e22d20b471c0f5b2ef5d519676f3f91eb`。
+- v5.2.5 安装包 SHA-256 为 `4b4c8154623fc7adbd70cf91e8aae0fe24782abce9fc026b9edc25e744c9b1ce`。
 - [查看本版已知问题和离线测试](REVIEW.md)　·　[返回仓库首页](README.md)
 
 ## 超大号仍显示旧版本

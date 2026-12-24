@@ -107,7 +107,7 @@ export function region(rows: any[], group: string) {
 
 const groupSlot='loon.radar.share.group.v1'
 export function currentGroup():string {try{return vault.get(groupSlot)||''}catch{return ''}}
-export function chooseGroup(name:string){vault.set(groupSlot,name)}
+export function chooseGroup(name:string){vault.set(groupSlot,name);if(currentGroup()!==name)throw Error('测速组保存失败')}
 export function groupLabel(rows:any[]|null){
   const g=currentGroup()
   return g&&rows?.some(r=>r.name===g)?region(rows,g):'请选组'

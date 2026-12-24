@@ -115,17 +115,18 @@ export function Fresh491(p:any){
   const prefix=p.small||p.compact?'':p.health>=2?'旧 ':p.health===1?'缓存 ':''
   return <HStack spacing={3}>
     {opt.dot?<Image systemName="circle.fill" font={6} foregroundStyle={color}/>:null}
-    {!opt.clock?null:valid&&Relative&&relative491()?<Relative date={new Date(p.stamp)} style="relative" font={9} foregroundStyle={p.health?color:muted} lineLimit={1} minScaleFactor={0.65} frame={{maxWidth:p.small?40:p.compact?44:53}}/>:
+    {!opt.clock?null:valid&&Relative&&relative491()?<Relative date={new Date(p.stamp)} style="relative" font={9} foregroundStyle={p.health?color:muted} lineLimit={1} minScaleFactor={0.65} frame={{width:p.small?42:p.compact?40:53}}/>:
       <Text font={9} monospacedDigit foregroundStyle={p.health?color:muted} lineLimit={1} minScaleFactor={0.7}>{valid?prefix+time:time}</Text>}
   </HStack>
 }
 export function PanelHeader(p:any){
   const mini=p.small,health=p.health||0
-  const narrow=Number((Runtime as any).Widget?.displaySize?.width||340)<365
-  const brand=<HStack spacing={mini||narrow?2:4}>
-    <Image systemName="waveform.path.ecg" font={mini?11:14} foregroundStyle={blue}/>
-    <Text font={mini?10:narrow?11.5:13} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.72}>Loon Radar</Text>
-    {display500().version?<Text font={mini?6.5:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.3'}</Text>:null}
+  const narrow=Number((Runtime as any).Widget?.displaySize?.width||340)<440
+  const version=display500().version
+  const brand=<HStack spacing={mini||narrow?2:4} frame={{width:(mini?73:narrow?61:93)+(version?(mini?30:narrow?34:41):0)}}>
+    {mini||!narrow?<Image systemName="waveform.path.ecg" font={mini?11:14} foregroundStyle={blue}/>:null}
+    <Text font={mini?10:narrow?10.5:13} fontWeight="bold" foregroundStyle={ink} lineLimit={1} frame={{width:mini?59:narrow?61:75}} minScaleFactor={0.76}>Loon Radar</Text>
+    {version?<Text frame={{width:mini?22:narrow?26:27}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.5'}</Text>:null}
   </HStack>
   return <HStack spacing={mini?3:narrow?2:4} padding={{horizontal:mini?0:2}}>
     {brand}
@@ -156,8 +157,8 @@ export function Radar(p:any) {
     const detail=history?'历史':area&&area!=='—'?area:''
     return <HStack spacing={4} padding={{vertical:tall&&height>=590?6:5,horizontal:4}} frame={{...flex,minWidth:0}}
       background={<RoundedRectangle cornerRadius={9} fill={theme500.tile}/>}>
-      <ZStack frame={{width:20,height:20}} clipped><RoundedRectangle cornerRadius={5} fill={{light:'#F2F5FA',dark:'#414755'}} frame={{width:20,height:20}}/><Image filePath={Path.join((Script as any).directoryPath ?? (Script as any).directory,'assets',appID+'.jpg')}
-        resizable frame={{width:iconSize,height:iconSize}} clipShape={{type:'rect',cornerRadius:4}}/></ZStack>
+      {p.light?<Text font={10} fontWeight="bold" frame={{width:18,height:18}} foregroundStyle={i<6?blue:purple}>{name.slice(0,2)}</Text>:<ZStack frame={{width:20,height:20}} clipped><RoundedRectangle cornerRadius={5} fill={{light:'#F2F5FA',dark:'#414755'}} frame={{width:20,height:20}}/><Image filePath={Path.join((Script as any).directoryPath ?? (Script as any).directory,'assets',appID+'.jpg')}
+        resizable frame={{width:iconSize,height:iconSize}} clipShape={{type:'rect',cornerRadius:4}}/></ZStack>}
       <VStack alignment="leading" spacing={2} frame={flex}>
         <Text font={tall&&height>=590?9.5:9} fontWeight="semibold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.75}>{name}</Text>
         <HStack spacing={2}>{detail?<Text font={8} foregroundStyle={muted} lineLimit={1} minScaleFactor={0.7}>{detail}</Text>:null}<Text font={8.5} foregroundStyle={history?muted:success(state)?green:state==='可达'?blue:state==='受限'||state==='不可用'||state==='拒绝'?{light:'#BA2E39',dark:'#FF888F'}:['待测','待更新','待核对','待补测','待复核','未知'].includes(state)?muted:amber} lineLimit={1} minScaleFactor={0.65}>{state}</Text></HStack>
@@ -213,6 +214,13 @@ export function Radar(p:any) {
       </HStack>
       <VStack padding={8} frame={flex} background={panel()}>
         <VStack alignment="leading" spacing={4} frame={diagnostic}>
+        {groupLabel(p.rows)==='请选组'?<Link url={p.setupURL}>
+          <VStack alignment="leading" spacing={5} frame={column}>
+            <Text font={10} foregroundStyle={ink} fontWeight="semibold">测速策略</Text>
+            <Text font={12} foregroundStyle={blue} fontWeight="bold">{p.rows?'选择测速组 ›':'检查连接 ›'}</Text>
+            <Text font={8.5} foregroundStyle={muted}>配置后可测延迟和下载</Text>
+          </VStack>
+        </Link>:<VStack spacing={4} frame={column}>
         {title('point.3.connected.trianglepath.dotted','测速策略',purple,groupLabel(p.rows))}
         <HStack spacing={4}>
           <Button intent={RefreshIntent(undefined)} buttonStyle="plain" frame={column}>
@@ -237,6 +245,7 @@ export function Radar(p:any) {
             </VStack>
           </Button>
         </HStack>
+        </VStack>}
         </VStack>
       </VStack>
     </HStack>
