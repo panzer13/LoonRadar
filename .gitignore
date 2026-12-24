@@ -1,0 +1,11 @@
+.env*
+*.log
+*.scripting
+*.zip
+assets/
+node_modules/
+*.local.*
+*.key
+*.pem
+.vscode/
+.DS_Store
