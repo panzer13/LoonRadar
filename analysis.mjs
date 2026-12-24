@@ -10,7 +10,7 @@ const minute=60000, start=Date.UTC(2026,0,2,10),version=JSON.parse(readFileSync(
 let now=start,read
 class Clock extends Date {static now(){return now}}
 const vault=new Map()
-const api=runInNewContext(code+'\n;({resultTimes,basic,latest502,previousBase,commit,item,retryTarget,tunnelBadge,get,memo,boot481,upgradeRequest,markWidget,startWidget,requestPeers,peerResult,intervalSummary,schedule,balancedJobs,maintenanceOn,nodeBoard,rangeFrom,trafficPercent,boardStamp,savedBoard,platformCoverage,frame,update,override:(f)=>{cachedRoutes=f.routes;report=f.report;backlog=f.backlog;basic=f.basic;autoRefresh=f.auto;context=f.context}})',{
+const api=runInNewContext(code+'\n;({runSites,resultTimes,basic,latest502,previousBase,commit,item,retryTarget,tunnelBadge,get,memo,boot481,upgradeRequest,markWidget,startWidget,requestPeers,peerResult,intervalSummary,schedule,balancedJobs,maintenanceOn,nodeBoard,rangeFrom,trafficPercent,boardStamp,savedBoard,platformCoverage,frame,update,override:(f)=>{cachedRoutes=f.routes;report=f.report;backlog=f.backlog;basic=f.basic;autoRefresh=f.auto;context=f.context}})',{
   success:()=>true,probe:async()=>({state:'可达'}),policies:async()=>[],Date:Clock,read:(...args)=>read(...args),vault,sources:[],targets:Array(12).fill('test'),indices:i=>[i],setTimeout,clearTimeout
 })
 assert.equal(api.maintenanceOn(),false)
@@ -24,13 +24,13 @@ for(const t of [15,20,25,30,45]){
  assert.equal(request,[20,30].includes(t))
  if(request)api.peerResult(run,true)
 }
-assert.equal(api.get('peer529小').returns,2)
+assert.equal(api.get('peer5210小').returns,2)
 now+=minute
 let small=api.startWidget('systemSmall')
 api.markWidget(small,'基础',{basic:now,mcp:'正常'})
 api.markWidget(small,'已提交',{card:'小号',date:now+15*minute})
-assert.equal(api.get('peer529小').attempts,0)
-assert.equal(api.get('peer529小').answers,1)
+assert.equal(api.get('peer5210小').attempts,0)
+assert.equal(api.get('peer5210小').answers,1)
 now+=21*minute
 put('post452大',{...run,at:now,basic:now,card:true})
 assert.ok(api.requestPeers(run))
@@ -173,7 +173,7 @@ for(const t of [0,1,2]){
 }
 assert.equal(basicCalls,2)
 assert.deepEqual(minimum,[true])
-assert.equal(api.get('budget529大').skips,0)
+assert.equal(api.get('budget5210大').skips,0)
 cost=2150
 const slow={...run,begin:now}
 put('diag452大',slow)
@@ -191,7 +191,7 @@ for(const [delta,expected] of [[0,true],[10,true],[59,false],[1,true],[10,false]
  put('post452大',{...run,at:now,basic:now,card:true})
  assert.equal(api.requestPeers(run),expected)
 }
-assert.equal(api.get('peer529竖屏').requests,3)
+assert.equal(api.get('peer5210竖屏').requests,3)
 now+=minute
 for(const family of ['systemExtraLargePortrait','systemExtraLarge']){
  const w=api.startWidget(family)
@@ -277,6 +277,7 @@ for(const mins of [5,10,20,30]){
  put('diag452大',{mcp:'正常',basic:now,retryAt})
  assert.equal(api.schedule(run).date-now,Math.min(15,mins)*minute)
  now=retryAt
+ assert.equal(api.schedule(run).date-now,minute)
 }
 api.commit(c,'site4',{state:'可达'},false)
 assert.equal(api.item(c,'site4').attempts,0)
@@ -308,3 +309,42 @@ if(client525.includes('function chooseGroup(')){
  assert.throws(()=>group.chooseGroup('Pool'),/保存失败/)
  console.log('PASS nested group, empty result, missing group and failed save')
 }
+
+let limit, status5210=200
+const phaseProbe=runInNewContext(probeCode+'\n;probe',{Date:Clock,AbortSignal:{timeout:ms=>{limit=ms;return {aborted:false}}},request:async()=>({status:status5210,text:async()=>{throw Error('timeout')}})})
+assert.match((await phaseProbe(6,true,()=>false,false,now+5600,true)).reason,/读取正文超时 HTTP 200/)
+assert.equal(limit,4600)
+await phaseProbe(7,true,()=>false,false,now+5600)
+assert.equal(limit,3200)
+await phaseProbe(7,true,()=>false,false,now+1200,true)
+assert.equal(limit,1200)
+status5210=429
+assert.equal((await phaseProbe(7,true,()=>false)).state,'限流')
+assert.match((await testProbe(6,true,()=>false,false,now+5000)).reason,/等待响应头超时/)
+vault.clear()
+const from5210={...run,size:'中',at:now,basic:now-4*minute,card:true}
+put('post452中',from5210)
+put('post452大',{...run,at:now-minute,basic:now-minute,version:'5.2.9',card:true})
+assert.equal(api.requestPeers(from5210),true)
+vault.clear()
+api.commit(c,'ip',{ipError:'test',retry:120000},true)
+assert.equal(api.retryTarget(c),now+120000)
+api.commit(c,'site6',{state:'超时'},true)
+put('basic451',{...shared,when:now,started:now-100})
+put('diag452大',{...run,begin:now})
+await api.frame({...run,begin:now,cold:true},true)
+assert.equal(api.get('diag452大').retryAt,now+120000)
+api.commit(c,'ip',{ip:'sample'},false)
+api.latest502(run,{...shared,when:now,started:now-100,report:{entries:[]}})
+assert.equal(api.get('diag452大').retryAt,now+300000)
+const seen5210=[]
+let release5210
+const gate5210=new Promise(resolve=>release5210=resolve)
+const pool5210=api.runSites([6,7,8,9,10,11],now+6000,true,async i=>{seen5210.push(i);if(i!==9)await gate5210})
+assert.deepEqual(seen5210,[6,7,8,9])
+await new Promise(resolve=>setImmediate(resolve))
+assert.deepEqual(seen5210,[6,7,8,9,10])
+release5210()
+await pool5210
+assert.deepEqual(seen5210,[6,7,8,9,10,11])
+console.log('PASS response phases, AI deadline, 429, rolling queue and elapsed retry')

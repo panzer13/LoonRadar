@@ -60,7 +60,7 @@ function title(symbol:string,name:string,color:typeof blue,extra:string) {
     <Text font={11} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.72}>{name}</Text>
     {symbol==='sparkles'||symbol==='play.rectangle.fill'?<Image systemName="arrow.clockwise" font={9} foregroundStyle={color}/>:null}
     <Spacer minLength={0}/>
-    {extra.includes(' · ')||/点此检测|已测|待核|可用|可达|异常/.test(extra)?<HStack spacing={3}>{extra.split(' · ').map((t,i)=><Text key={i} font={8} fontWeight="semibold" foregroundStyle={/异常|受限/.test(t)?red:/待核|部分/.test(t)?amber:t.includes('可用')?green:t.includes('可达')?blue:/已测|点此检测/.test(t)?color:muted} lineLimit={1} minScaleFactor={0.72}>{t}</Text>)}</HStack>:<Text font={9.5} fontWeight="semibold" foregroundStyle={color} lineLimit={1} minScaleFactor={0.65}>{extra}</Text>}
+    {extra.includes(' · ')||/点此检测|已测|待核|可用|可达|异常/.test(extra)?<HStack spacing={3}>{extra.split(' · ').map((t,i)=><Text key={i} font={8} fontWeight="semibold" foregroundStyle={/异常|超时|受限/.test(t)?red:/待核|部分/.test(t)?amber:t.includes('可用')?green:t.includes('可达')?blue:/已测|点此检测/.test(t)?color:muted} lineLimit={1} minScaleFactor={0.72}>{t}</Text>)}</HStack>:<Text font={9.5} fontWeight="semibold" foregroundStyle={color} lineLimit={1} minScaleFactor={0.65}>{extra}</Text>}
   </HStack>
 }
 function metric(icon:string,name:string,color:typeof blue,value:string) {
@@ -123,10 +123,10 @@ export function PanelHeader(p:any){
   const mini=p.small,health=p.health||0
   const narrow=Number((Runtime as any).Widget?.displaySize?.width||340)<440
   const version=display500().version
-  const brand=<HStack spacing={mini||narrow?2:4} frame={{width:(mini?73:narrow?61:93)+(version?(mini?30:narrow?34:41):0)}}>
+  const brand=<HStack spacing={mini||narrow?2:4} frame={{width:(mini?73:narrow?61:93)+(version?(mini?34:narrow?37:46):0)}}>
     {mini||!narrow?<Image systemName="waveform.path.ecg" font={mini?11:14} foregroundStyle={blue}/>:null}
     <Text font={mini?10:narrow?10.5:13} fontWeight="bold" foregroundStyle={ink} lineLimit={1} frame={{width:mini?59:narrow?61:75}} minScaleFactor={0.76}>Loon Radar</Text>
-    {version?<Text frame={{width:mini?22:narrow?26:27}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.9'}</Text>:null}
+    {version?<Text frame={{width:mini?26:narrow?29:32}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.10'}</Text>:null}
   </HStack>
   return <HStack spacing={mini?3:narrow?2:4} padding={{horizontal:mini?0:2}}>
     {brand}
@@ -169,7 +169,10 @@ export function Radar(p:any) {
     const a=checks.map((s,j)=>last?.old?.[j]?'':s)
     const n=a.slice(i,i+6).filter(Boolean).length
     const failed=a.slice(i,i+6).filter((v,j)=>v&&last?.entries?.[i+j]?.ok===false).length
-    if(failed)return '已测 '+n+'/6 · '+failed+'异常'
+    if(failed){
+      const timed=a.slice(i,i+6).filter((v,j)=>v&&last?.entries?.[i+j]?.ok===false&&last.entries[i+j].state==='超时').length
+      return '已测 '+n+'/6 · '+failed+(timed===failed?'超时':'异常')
+    }
     return n===6?serviceCount(a,i):!n?(checks.slice(i,i+6).some(Boolean)?'待更新':last?.why?.slice(i,i+6).every((t:string)=>t==='待核对')?'待核对':'点此检测'):'已测 '+n+'/6'
   }
   const section=(i:number) => <VStack spacing={tileGap} padding={8} frame={flex} background={panel()}>
