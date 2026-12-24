@@ -18,11 +18,11 @@
 
 </details>
 
-## v5.2.25 更新
+## v5.2.26 更新
 
-- 默认统计普通、脚本和 DoH 请求。可在「设置 → 请求统计来源」切回常规。上下行、活跃请求和节点排行使用相同来源。
-- 「诊断 → 核对请求来源」可查看各来源数量、占比、流量、活跃数和最近留存会话编号。[如何核对统计](USAGE.md#请求统计来源)
-- 无需快捷指令即可随系统调度刷新组件。独立定时维护默认关闭，需另配[本机自动化](USAGE.md#可选定时维护)。
+- 无需快捷指令。系统唤醒时，小号和中号可协助补测一个平台、复查 IP 与 DNS。优先处理延后的 AI 项，同时保留流媒体轮次。
+- 近一天使用过竖屏超大号时，其他尺寸可独立更新节点排行。打开「诊断 → 四尺寸协同记录」查看执行情况。
+- [组件协助](USAGE.md#四尺寸协同自维护)默认开启，可能使用蜂窝流量。Cron 默认关闭，不自动下载测速，实际刷新时间由系统决定。
 
 [只有内存有值时如何排查](USAGE.md#只有内存有值)
 
@@ -69,7 +69,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.2.25 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.25) · [导入指定版 v5.2.25](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.25%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.25](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.25/LoonRadar-Share.scripting)
+- [v5.2.26 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.26) · [导入指定版 v5.2.26](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.26%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.26](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.26/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>
@@ -110,7 +110,7 @@
 
 ## 数据说明
 
-代码引用本机 Loon MCP 接口和外部网络服务。静态审查无需输入任何 Key。不要提交真实密钥、配置、请求记录、节点名称或个人截图。自动化维护入口默认关闭。来源说明见 script.json。
+代码引用本机 Loon MCP 接口和外部网络服务。静态审查无需输入任何 Key。不要提交真实密钥、配置、请求记录、节点名称或个人截图。独立定时维护默认关闭，组件协助默认开启。来源说明见 script.json。
 
 ## 审查结果
 

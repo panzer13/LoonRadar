@@ -1,3 +1,4 @@
+import {helpers526,toggleHelpers526,cooperation526} from './checks'
 import {full525,choose525,label525,audit525} from './checks'
 import {period523,choosePeriod523,maintenanceState523,sourceCounts523,maintain518,maintenanceResult} from './checks'
 import * as Runtime520 from 'scripting'
@@ -199,6 +200,7 @@ function Setup() {
   const [tab,go]=useState(0)
   const [opened,open]=useState('')
   const [editing,edit]=useState(false)
+  const [assist,setAssist]=useState(helpers526())
   const [audit,setAudit]=useState('')
   const [choiceNote,setChoiceNote]=useState('')
   async function checkRequests(){
@@ -347,12 +349,13 @@ function Setup() {
       {card('刷新诊断',<VStack alignment="leading" spacing={8}>
         {hint('展开只读取本地记录。收起后再次展开可重读。')}
         {hint(sourceCounts523())}
+        {fold('四尺寸协同记录',()=><Text font={13}>{cooperation526()}</Text>)}
         {fold('平台自动补测',()=><Text font={13}>{autoCoverage()}</Text>,'组件 '+automaticCount())}
         {fold('各尺寸刷新记录',()=><Text font={13}>{diagnostics()}</Text>)}
         {fold('刷新间隔与版本对比',()=><VStack alignment="leading" spacing={9}>
           {action('近三版对比',()=>{setIntervalCopy('');showCadence(compareIntervals())})}
           {action('升级前三版对比',()=>{setIntervalCopy('');showCadence(compareIntervals(true))})}
-          {action('全部版本与启动成功率',()=>{setIntervalCopy('');showCadence(['5.2.25','5.2.24','5.2.23','5.2.22','5.2.21','5.2.20','5.2.19','5.2.18','5.2.17','5.2.16','5.2.15','5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))})}
+          {action('全部版本与启动成功率',()=>{setIntervalCopy('');showCadence(['5.2.26','5.2.25','5.2.24','5.2.23','5.2.22','5.2.21','5.2.20','5.2.19','5.2.18','5.2.17','5.2.16','5.2.15','5.2.14','5.2.13','5.2.12','5.2.11','5.2.10','5.2.9','5.2.8','5.2.7','5.2.6','5.2.5','5.2.4','5.2.3','5.2.2','5.2.1','5.2.0','5.1.9','5.1.8','5.1.7','5.1.6','5.1.5','5.1.4','5.1.3','5.1.2'].map(v=>'v'+v+'\n'+intervalSummary(v)).join('\n\n'))})}
           {hint('近 24 小时，每个尺寸最多 120 个采集时间。可复制下方统计，未完成间隔不计入中位数。间隔以分钟计，桌面重绘由系统调度。')}
           {cadence?action('复制当前间隔统计',()=>copy520(cadence,setIntervalCopy)):null}
           {intervalCopy?hint(intervalCopy):null}
@@ -399,7 +402,7 @@ function Setup() {
     </VStack>
   }
   return <NavigationStack><ScrollView><VStack alignment="leading" spacing={14} padding={16}>
-    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.2.25 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
+    <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>v5.2.26 · 分享版</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
     {ready?<HStack spacing={5}>{['概览','测速','诊断','设置'].map((label,i)=><Button key={label} buttonStyle="plain" action={()=>{if(!busy){go(i);open('');confirm(false);setBGP('');edit(false);change('')}}}>{pill(label,i===tab)}</Button>)}</HStack>:null}
     {busy?hint('处理中，请稍候…'):null}
     {reloadError?hint(reloadError):null}
@@ -434,6 +437,11 @@ function Setup() {
         {(['version','clock','dot'] as const).map((key,i)=><VStack key={key}>{flip(['版本徽标','快照时间','快照图标'][i],ui500[key],()=>{apply500(toggle500(key));requestFrame('标题显示')})}</VStack>)}
         {line('切换快照格式',relative?'已过去时长 ⇄':'采集时刻 ⇄',()=>{showRelative(setRelative491(!relative));requestFrame('时间显示')})}
         {hint('回转时钟对应基础快照，绿色时钟表示隧道运行时长。计时变化不代表数据重新采集。')}
+      </VStack>)}
+      {card('组件自维护',<VStack alignment="leading" spacing={9}>
+        {flip('跨尺寸协助补测与排行',assist,()=>setAssist(toggleHelpers526()))}
+        {hint('默认开启，无需快捷指令。系统唤醒时，小号和中号可补测一个平台并复查 IP、DNS。近一天用过竖屏时，其他尺寸可协助刷新排行。可能使用蜂窝流量，不自动下载测速。')}
+        {hint('关闭后保留原有大号与竖屏检测。实际执行时间由系统决定。')}
       </VStack>)}
       {card('定时维护',<VStack alignment="leading" spacing={9}>
         {flip('允许后台维护',enabled518,()=>{set518(toggleMaintenance());setRunNote('')})}
@@ -498,7 +506,7 @@ async function main() {
     try{if(hasKey()&&await recover518())await Widget.reloadAll()}catch{}
     await Navigation.present({element:<Setup/>,modalPresentationStyle:'fullScreen'})
   } catch {
-    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.25',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
+    await (globalThis as any).Dialog?.alert({title:'Loon Radar Share 5.2.26',message:'设置页面启动失败。请在 Scripting 内运行此脚本，并检查应用版本。'})
   }
   Script.exit()
 }
