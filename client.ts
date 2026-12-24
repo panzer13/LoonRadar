@@ -350,7 +350,7 @@ export async function measureSelected(){
     const after=speedTarget(await policies())
     if(after?.node!==node||after.group!==target?.group)return '策略已变化，结果已丢弃'
     vault.set(lastTest,JSON.stringify({node,group:after.group,when:Date.now(),value:p.latency?p.latency+' ms':p.state==='失败'?'超时':p.state}))
-    return p.state
+    return p.latency?'节点延迟 '+p.latency+' ms':p.state
   })
 }
 

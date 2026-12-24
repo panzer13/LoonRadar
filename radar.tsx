@@ -120,8 +120,8 @@ export function TunnelClock(p:{startedAt?:number,seconds?:number,stamp:number,he
   const bg=tone==='muted'||!live?theme500.line:tone==='new'?{light:'#E3EFFF',dark:'#183753'}:{light:'#E1F5EF',dark:'#183D35'}
   return <HStack spacing={2} padding={{horizontal:p.compact?3:5,vertical:p.compact?1:2}} background={<Capsule fill={bg}/>}>
     <Image systemName={live?"clock.fill":"clock.badge.exclamationmark"} font={p.compact?8:9} foregroundStyle={color}/>
-    {p.caption?<Text font={8} foregroundStyle={color} lineLimit={1}>{live?'运行':'上次'}</Text>:null}
-    {live?<Timer date={new Date(start)} style="timer" font={p.compact?8.5:9.5} fontWeight="semibold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.7} frame={{width:p.compact?39:47}}/>:<Text font={p.compact?8.5:9.5} fontWeight="semibold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.8}>{label}</Text>}
+    {p.caption?<Text frame={{width:19}} font={8} foregroundStyle={color} lineLimit={1}>{live?'运行':'上次'}</Text>:null}
+    {live?<Timer date={new Date(start)} style="timer" font={p.compact?8.5:9.5} fontWeight="semibold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.7} frame={{width:p.compact?43:50}}/>:<Text font={p.compact?8.5:9.5} fontWeight="semibold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.8}>{label}</Text>}
   </HStack>
 }
 export function Fresh491(p:any){
@@ -135,7 +135,7 @@ export function Fresh491(p:any){
   const prefix=p.small||p.compact?'':p.health>=2?'旧 ':p.health===1?'缓存 ':''
   return <HStack spacing={3}>
     {opt.dot?<Image systemName="clock.arrow.circlepath" font={8} foregroundStyle={color}/>:null}
-    {!opt.clock?null:valid&&Relative&&relative491()?<Relative date={new Date(p.stamp)} style="timer" monospacedDigit font={9} foregroundStyle={p.health?color:muted} lineLimit={1} minScaleFactor={0.65} frame={{width:p.small?44:p.compact?46:55}}/>:
+    {!opt.clock?null:valid&&Relative&&relative491()?<Relative date={new Date(p.stamp)} style="timer" monospacedDigit font={9} foregroundStyle={p.health?color:muted} lineLimit={1} minScaleFactor={0.65} frame={{width:p.small?43:p.compact?39:52}}/>:
       <Text font={9} monospacedDigit foregroundStyle={p.health?color:muted} lineLimit={1} minScaleFactor={0.7}>{valid?prefix+time:time}</Text>}
   </HStack>
 }
@@ -146,14 +146,14 @@ export function PanelHeader(p:any){
   const brand=<HStack spacing={mini||narrow?2:4} frame={{width:(mini?73:narrow?61:93)+(version?(mini?34:narrow?37:46):0)}}>
     {mini||!narrow?<Image systemName="waveform.path.ecg" font={mini?11:14} foregroundStyle={blue}/>:null}
     <Text font={mini?10:narrow?10.5:13} fontWeight="bold" foregroundStyle={ink} lineLimit={1} frame={{width:mini?59:narrow?61:75}} minScaleFactor={0.76}>Loon Radar</Text>
-    {version?<Text frame={{width:mini?26:narrow?29:32}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.16'}</Text>:null}
+    {version?<Text frame={{width:mini?26:narrow?29:32}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.18'}</Text>:null}
   </HStack>
   return <HStack spacing={mini?3:narrow?2:4} padding={{horizontal:mini?0:2}}>
     {brand}
     {mini?<Spacer minLength={0}/>:<Fresh491 compact={narrow} health={health} stamp={p.stamp}/>}
     <Button intent={BaseIntent(undefined)} buttonStyle="plain"><Image systemName="arrow.clockwise.circle.fill" font={17} foregroundStyle={blue} frame={{width:21,height:20}}/></Button>
     {!mini?<Spacer minLength={0}/>:null}
-    {!mini?<TunnelClock caption={p.dashboard&&Number((Runtime as any).Widget?.displaySize?.width||340)>=340} startedAt={p.startedAt} compact={narrow} seconds={p.uptime} stamp={p.stamp} health={health}/>:null}
+    {!mini?<TunnelClock caption={p.dashboard&&!narrow} startedAt={p.startedAt} compact={narrow} seconds={p.uptime} stamp={p.stamp} health={health}/>:null}
     {!mini?<Link url={p.setupURL}><Image systemName="gearshape.fill" font={12} foregroundStyle={blue} frame={{width:20,height:20}} background={<Capsule fill={{light:"#E4F1FF",dark:"#203C5B"}}/>}/></Link>:null}
     {!mini?<Link url="loon://"><Text font={10} lineLimit={1} minScaleFactor={0.7} foregroundStyle="#FFFFFF" padding={{horizontal:narrow?4:7,vertical:3}} background={<Capsule fill="#1869C9"/>}>{p.mode}</Text></Link>:null}
   </HStack>
@@ -181,7 +181,7 @@ export function Radar(p:any) {
         resizable frame={{width:iconSize,height:iconSize}} clipShape={{type:'rect',cornerRadius:4}}/></ZStack>}
       <VStack alignment="leading" spacing={2} frame={flex}>
         <Text font={tall&&height>=590?9.5:9} fontWeight="semibold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.75}>{name}</Text>
-        <HStack spacing={2}>{detail?<Text font={8} foregroundStyle={muted} lineLimit={1} minScaleFactor={0.7}>{detail}</Text>:null}<Text font={8.5} foregroundStyle={history?muted:success(state)?green:state==='可达'?blue:state==='受限'||state==='不可用'||state==='拒绝'?{light:'#BA2E39',dark:'#FF888F'}:['待测','待更新','待核对','待补测','已延后','排队中','待重试','待复核','未知'].includes(state)?muted:amber} lineLimit={1} minScaleFactor={0.65}>{state}</Text></HStack>
+        <HStack spacing={2}>{detail?<Text font={8} foregroundStyle={muted} lineLimit={1} minScaleFactor={0.7}>{detail}</Text>:null}<Text font={8.5} foregroundStyle={history?muted:success(state)?green:state==='可达'?blue:state==='受限'||state==='不可用'||state==='拒绝'?{light:'#BA2E39',dark:'#FF888F'}:['待测','待更新','待核对','待补测','限时延后','排队中','待重试','待复核','未知'].includes(state)?muted:amber} lineLimit={1} minScaleFactor={0.65}>{state}</Text></HStack>
       </VStack>
     </HStack>
   }
@@ -206,7 +206,7 @@ export function Radar(p:any) {
     <Button buttonStyle="plain" intent={i?AIIntent(undefined):MediaIntent(undefined)}>
       <VStack spacing={1}>
       {title(i?'sparkles':'play.rectangle.fill',i?'AI 服务':'流媒体',i?purple:blue,coverage(i))}
-      {progress(i)<6?bar(progress(i)/6,i?purple:blue,96):null}
+      {progress(0)<6||progress(6)<6?bar(progress(i)/6,i?purple:blue,96):null}
       </VStack>
     </Button>
     <HStack spacing={tileGap}>{tile(i)}{tile(i+1)}</HStack>

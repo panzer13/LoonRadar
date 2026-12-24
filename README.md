@@ -4,11 +4,18 @@
 
 **[一键导入最新版](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Flatest%2Fdownload%2FLoonRadar-Share.scripting%22%5D)**　·　[直接下载最新版](https://github.com/zinhan666/LoonRadar/releases/latest/download/LoonRadar-Share.scripting)　·　[中文使用说明](USAGE.md)　·　[历史版本](https://github.com/zinhan666/LoonRadar/releases)
 
-在 Safari 打开导入链接。运行 **Loon Radar Share 504**，验证自己的 Loon MCP Key，选择测速组。添加 Scripting 小组件时选同名脚本，参数留空。504 是实例名。手动测速会消耗流量，自动化维护默认关闭。
+在 Safari 打开导入链接。运行 **Loon Radar Share 504**，验证自己的 Loon MCP Key，在「测速」页选择测速组。添加 Scripting 小组件时选同名脚本，参数留空。504 是实例名。手动测速会消耗流量，自动化维护默认关闭。
+
+## v5.2.18 更新
+
+- 设置页分为「概览」「测速」「诊断」「设置」。首次使用先验证 Key，之后直接打开概览。
+- 在概览切换流量范围、刷新排行或展开完整节点名。在测速页可直接查看延迟毫秒数。
+- 旧版组件连续两次未响应后，可在 20 分钟后追加一次恢复请求。六个 AI 平台都可在预算不足后优先补测，实际执行时间由系统调度。
+- [定时维护](USAGE.md#可选定时维护)默认关闭。保留现有远程资源地址和脚本名称。
 
 ## 桌面实拍
 
-小号、中号和大号为 v5.2.5 实拍。竖屏超大号为 v5.2.9 实拍。
+以下为早期版本的实拍，展示四种布局。当前版本的按钮和时间显示略有不同。
 
 | 小号 | 中号 |
 | :---: | :---: |
@@ -33,7 +40,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.2.16 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.16) · [导入指定版 v5.2.16](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.16%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.16](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.16/LoonRadar-Share.scripting)
+- [v5.2.18 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.18) · [导入指定版 v5.2.18](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.18%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.18](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.18/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>
@@ -44,12 +51,6 @@
 3. 将正式版设为 Latest。检查固定地址最终跳转的标签，并对比下载哈希。预发布版不接管此入口。
 
 </details>
-
-## v5.2.16 更新
-
-- 快照年龄默认动态显示，绿色时钟单独显示隧道运行时长。保留双行节点列表与完整原名明细。
-- 先完成的检测可提前复核保存，减少慢请求对其他平台的影响。设置页分开记录组件和维护写入。
-- [可选定时维护](USAGE.md#可选定时维护)默认关闭。开启后需另行配置触发器，按需复查节点流量、IP 和平台。实际唤醒由系统安排。
 
 <details>
 <summary>开发者指南与审查清单</summary>
