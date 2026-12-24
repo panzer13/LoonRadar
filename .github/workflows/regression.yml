@@ -1,0 +1,29 @@
+name: Radar regression
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node analysis.mjs
+      - name: Verify Scripting package
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import json
+          with ZipFile('LoonRadar-Share.scripting') as z:
+              assert z.testzip() is None
+              assert json.loads(z.read('script.json'))['name'] == 'Loon Radar Share 504'
+              for f in [Path('script.json'), *Path('.').glob('*.ts'), *Path('.').glob('*.tsx')]:
+                  assert z.read(f.name) == f.read_bytes(), f.name
+              assert sum(n.startswith('assets/') for n in z.namelist()) >= 13
+          PY
