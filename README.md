@@ -18,11 +18,11 @@
 
 </details>
 
-## v5.2.22 更新
+## v5.2.23 更新
 
-- 手动检查环境后，五种尺寸可读取同一轮有效分项。隧道重启时先显示已确认的新状态，缺失项留空。
-- 修复授权失败后旧统计可能继续显示的问题。超大号等待节点流量返回后再次核对权限和隧道。
-- 快速刷新与常规启动分开保留，避免连续点按挤掉常规记录。Cron 默认关闭。
+- 支持小号、中号、大号和竖屏超大号。旧版恢复和刷新统计只检查这四种尺寸。
+- 在「设置 → 定时维护」可立即执行、复制 Cron 表达式和核对外部触发。默认关闭，定时唤醒需另配[本机自动化](USAGE.md#可选定时维护)。
+- 优先补测因时间不足延后的 AI 平台，改进 IP 复查。诊断页分列组件、维护和手动检测记录。
 
 [只有内存有值时如何排查](USAGE.md#只有内存有值)
 
@@ -69,7 +69,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.2.22 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.22) · [导入指定版 v5.2.22](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.22%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.22](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.22/LoonRadar-Share.scripting)
+- [v5.2.23 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.23) · [导入指定版 v5.2.23](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.23%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.23](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.23/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>
@@ -90,7 +90,7 @@
 | --- | --- |
 | widget.tsx | 各尺寸入口、共享快照读取、提交与重载 |
 | checks.ts | 调度、过期恢复、分区补测、流量归属及分版本统计 |
-| radar.tsx | 大号和超大号布局、平台状态显示 |
+| radar.tsx | 大号和竖屏超大号布局、平台状态显示 |
 | client.ts | 本机 Loon MCP 调用、策略选择与手动测速 |
 | probes.ts、exit.ts | 平台检测证据、出口及 IP 数据来源 |
 | app_intents.tsx、intent.tsx | 交互按钮、可选维护入口 |

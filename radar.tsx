@@ -69,7 +69,7 @@ function bar(ratio:number,tint:any,width:number,height=2){
    {v>0?<Capsule fill={tint} frame={{width:width*v,height}}/>:null}
   </ZStack>
 }
-function metric(icon:string,name:string,color:typeof blue,value:string,ratio?:number,split=false) {
+function metric(icon:string,name:string,color:typeof blue,value:string,ratio?:number) {
   const m=/^([0-9.,]+)\s+([A-Za-z]+)$/.exec(String(value))
   return <VStack alignment="center" spacing={3} frame={column}>
     <HStack spacing={2} frame={{height:13}}>
@@ -81,7 +81,7 @@ function metric(icon:string,name:string,color:typeof blue,value:string,ratio?:nu
        <Text font={11} fontWeight="bold" monospacedDigit foregroundStyle={ink} lineLimit={1} minScaleFactor={0.67}>{m?m[1]:value}</Text>
        {m?<Text font={9} fontWeight="medium" foregroundStyle={muted} lineLimit={1} minScaleFactor={0.7}>{m[2]}</Text>:null}
       </HStack>
-      {ratio!=null?bar(ratio,color,Math.max(28,Math.min(48,(((Number((Runtime as any).Widget?.displaySize?.width)||340)/(split?2:1)-50)/5)*.68)),3):<Spacer minLength={0}/>}
+      {ratio!=null?bar(ratio,color,Math.max(28,Math.min(48,(((Number((Runtime as any).Widget?.displaySize?.width)||340)-50)/5)*.68)),3):<Spacer minLength={0}/>}
     </VStack>
   </VStack>
 }
@@ -145,13 +145,13 @@ export function Fresh491(p:any){
 export function PanelHeader(p:any){
   const mini=p.small,health=p.health||0
   const full=Number((Runtime as any).Widget?.displaySize?.width||340)
-  const span=p.split?full/2:full
+  const span=full
   const narrow=span<440,tight=span<334
   const version=display500().version
   const brand=<HStack spacing={mini||narrow?2:4} frame={{width:(mini?73:narrow?61:93)+(version?(mini?34:narrow?37:46):0)}}>
     {mini||!narrow?<Image systemName="waveform.path.ecg" font={mini?11:14} foregroundStyle={blue}/>:null}
     <Text font={mini?10:narrow?10.5:13} fontWeight="bold" foregroundStyle={ink} lineLimit={1} frame={{width:mini?59:narrow?61:75}} minScaleFactor={0.76}>Loon Radar</Text>
-    {version?<Text frame={{width:mini?26:narrow?29:32}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.22'}</Text>:null}
+    {version?<Text frame={{width:mini?26:narrow?29:32}} minScaleFactor={0.78} font={mini?6.5:narrow?7:8.5} foregroundStyle={purple} fontWeight="bold" lineLimit={1} padding={{horizontal:mini||narrow?3:5,vertical:mini?1:2}} background={<Capsule fill={{light:'#EAE8FC',dark:'#3E395A'}}/>}>{'v5.2.23'}</Text>:null}
   </HStack>
   return <HStack spacing={mini?3:narrow?2:4} padding={{horizontal:mini?0:2}}>
     {brand}
@@ -163,7 +163,7 @@ export function PanelHeader(p:any){
       </HStack>
     </Button>
     {!mini?<Spacer minLength={0}/>:null}
-    {!mini?<TunnelClock caption={p.dashboard&&(!narrow||p.wideClock)} startedAt={p.startedAt} compact={narrow} seconds={p.uptime} stamp={p.stamp} health={health}/>:null}
+    {!mini?<TunnelClock caption={p.dashboard&&!narrow} startedAt={p.startedAt} compact={narrow} seconds={p.uptime} stamp={p.stamp} health={health}/>:null}
     {!mini?<Link url={p.setupURL}><Image systemName="gearshape.fill" font={12} foregroundStyle={blue} frame={{width:20,height:20}} background={<Capsule fill={{light:"#E4F1FF",dark:"#203C5B"}}/>}/></Link>:null}
     {!mini?<Link url="loon://"><Text font={10} lineLimit={1} minScaleFactor={0.7} foregroundStyle="#FFFFFF" padding={{horizontal:narrow?4:7,vertical:3}} background={<Capsule fill="#1869C9"/>}>{p.mode}</Text></Link>:null}
   </HStack>
@@ -222,7 +222,7 @@ export function Radar(p:any) {
   const delayInk=reading.age>=3&&tested?muted:reading.age>=1&&tested?{light:'#54758A',dark:'#A0B7C9'}:ms==null?(/超时|失败/.test(delay)?red:muted):ms<=100?green:ms<=200?blue:ms<=400?amber:red
   const speedInk=speed.old||speed.age>=3?muted:speed.age>=1?{light:'#54758A',dark:'#A0B7C9'}:speed.ok?blue:speed.time?red:blue
   const dashboard=<VStack spacing={rowGap} padding={{horizontal:12,vertical:tall?9:11}} frame={{maxWidth:'infinity',maxHeight:'infinity',alignment:'center'}}>
-    <PanelHeader dashboard wideClock={p.wide&&Number((Runtime as any).Widget?.displaySize?.width||680)>=760} split={p.wide} startedAt={p.startedAt} uptime={p.uptime} mode={p.mode} setupURL={p.setupURL} health={p.health} stamp={p.stamp}/>
+    <PanelHeader dashboard startedAt={p.startedAt} uptime={p.uptime} mode={p.mode} setupURL={p.setupURL} health={p.health} stamp={p.stamp}/>
     <HStack spacing={3} padding={{horizontal:6,vertical:7}} background={panel()}>
       {metric('arrow.down.circle.fill',p.aggregate?'会话流量':'累计下载',green,p.download)}
       {divider(24)}
@@ -232,7 +232,7 @@ export function Radar(p:any) {
       {divider(24)}
       {metric('link','活跃请求',purple,String(p.active ?? '—'))}
       {divider(24)}
-      {metric('memorychip',p.memRatio==null?'内存':'内存 '+pct+'%',pct>=75?red:pct>=60?amber:blue,p.memory,p.memRatio,!!p.wide)}
+      {metric('memorychip',p.memRatio==null?'内存':'内存 '+pct+'%',pct>=75?red:pct>=60?amber:blue,p.memory,p.memRatio)}
     </HStack>
     <HStack spacing={rowGap}>
       <HStack spacing={6} padding={8} frame={flex} background={panel()}>
@@ -307,5 +307,5 @@ export function Radar(p:any) {
       </VStack>
     </HStack>
   </VStack>
-  return p.wide?<HStack spacing={4} frame={flex}>{dashboard}<VStack padding={10} frame={flex}>{p.chart}</VStack></HStack>:dashboard
+  return dashboard
 }

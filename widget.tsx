@@ -69,7 +69,8 @@ function Memory(p: { used?: number; ratio?: number }) {
 const family471=String(Widget.family)
 const portrait=family471==='systemExtraLargePortrait'
 const compact484=String((Widget as any).parameter||'').trim().toLowerCase()==='safe'
-const run=startWidget(compact484?'safe':family471)
+const supported=['systemSmall','systemMedium','systemLarge','systemExtraLargePortrait'].includes(family471)
+const run=supported?startWidget(compact484?'safe':family471):null!
 let coverage:number[]=[]
 let firstDeadline=Infinity
 let latencyAt492=0
@@ -77,7 +78,7 @@ let sync491:{rev:number,reason:string}|undefined
 async function present(view:any,policy:any,card=''){ 
   const earliest=Date.now()+1000
   const date=Math.max(earliest,Math.min(nextRefresh(run),firstDeadline))
-  markWidget(run,'调用界面提交',{calling:Date.now(),fallback:['大','竖屏','超大'].includes(run.size)&&!card})
+  markWidget(run,'调用界面提交',{calling:Date.now(),fallback:['大','竖屏'].includes(run.size)&&!card})
   await Widget.present(view,{...policy,date:new Date(date)})
   if(hasKey()&&card)boot481(run)
   const trigger=date===Math.max(earliest,firstDeadline)?'首屏复查':undefined
@@ -85,7 +86,11 @@ async function present(view:any,policy:any,card=''){
   if(card&&requestPeers(run)){try{await Widget.reloadAll();peerResult(run,true)}catch{peerResult(run,false)}}
 }
 async function main() {
-  const large = portrait||family471==='systemLarge'||family471==='systemExtraLarge'
+  if(!supported){
+    await Widget.present(<Text font={14}>Loon Radar · 请选择小号、中号、大号或竖屏超大号</Text>,{policy:'never'})
+    return
+  }
+  const large = portrait||family471==='systemLarge'
   const small = Widget.family === 'systemSmall'
   const tight=Number((Widget as any).displaySize?.width||155)<155
   const safe=compact484
@@ -104,7 +109,7 @@ async function main() {
     markWidget(run,'精简模式',{note:'仅读取基础信息'})
     await Widget.present(<VStack padding={10} spacing={6}>
       <Text font={small?13:18} fontWeight="bold">Loon Radar</Text>
-      <Text font={11} foregroundStyle="#347BDC">{'v5.2.22 · 精简模式'}</Text>
+      <Text font={11} foregroundStyle="#347BDC">{'v5.2.23 · 精简模式'}</Text>
       <Text font={11}>{'渲染 '+time}</Text>
       {stamp?<Text font={11}>{'快照 '+stamp+' · '+fmtBytes(snap.stats?.downloadBytes)}</Text>:null}
       {stamp&&!small?<Text font={12}>{'请求 '+(snap.stats?.count??'—')+' · 内存 '+fmtBytes(snap.mm?.usedBytes)}</Text>:null}
@@ -114,7 +119,7 @@ async function main() {
     return
   }
   const setupURL = Script.createRunURLScheme((Script as any).name || (Script as any).metadata?.name || 'Loon Radar Share 504')
-  const big=portrait||family471==='systemExtraLarge'
+  const big=portrait
   let uptime:number|undefined,startedAt:number|undefined
   let trafficAt=0
   let trafficJob:ReturnType<typeof nodeBoard>|undefined
@@ -145,9 +150,9 @@ async function main() {
   if(!flow)markWidget(run,'基础异常',{mcp:mode,note:'无可用状态'})
   if (mode === '先运行设置' || mode === '检查授权') {
     await present(<VStack spacing={9} padding={12} widgetURL={setupURL} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-      <Text font={12} fontWeight="bold">Loon Radar v5.2.22</Text>
+      <Text font={12} fontWeight="bold">Loon Radar v5.2.23</Text>
       <Image systemName="key.fill" font={20} foregroundStyle={ORANGE}/>
-      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.22 未配置'}</Text>
+      <Text font={15} fontWeight="semibold" foregroundStyle={T1}>{mode === '检查授权' ? 'Key 授权失败' : 'Loon 5.2.23 未配置'}</Text>
       <Text font={13} fontWeight="semibold" foregroundStyle="#FFFFFF" padding={{horizontal:12,vertical:8}} background={<Capsule fill={BLUE}/>}>设置 MCP Key</Text>
     </VStack>, {policy:'after',date:new Date(Date.now()+900000)})
     return
@@ -199,7 +204,6 @@ async function main() {
   const time = stamp?new Date(stamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }):'—'
   if(large){
     markWidget(run,'渲染 Radar')
-    const wide=family471==='systemExtraLarge'
     if(big&&hasKey()){
       scope=flowScope()
       if(board&&(!stats||board.id!==stats.neId||board.scope!==scope||board.at>stats.at510))board=undefined
@@ -212,9 +216,9 @@ async function main() {
     if(portrait&&fastFirst&&!board)firstDeadline=Math.min(firstDeadline,Date.now()+60000)
     const light=big&&(fastFirst||Date.now()-run.begin>3500)
     if(light)markWidget(run,'轻量渲染',{note:'保留流量及平台数据，简化图标'})
-    const chart=big?<NodePanel totals={scope===0&&down!=null&&up!=null?'↓ '+fmtBytes(down)+'   ↑ '+fmtBytes(up):''} board={board} wide={wide} stamp={stats?.at510||stamp}/>:null
+    const chart=big?<NodePanel totals={scope===0&&down!=null&&up!=null?'↓ '+fmtBytes(down)+'   ↑ '+fmtBytes(up):''} board={board} stamp={stats?.at510||stamp}/>:null
     coverage=resultTimes(report)
-    await present(<Radar {...{light,uptime,startedAt,portrait,wide,chart,mode,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),active,memRatio,report,result,downTest}}
+    await present(<Radar {...{light,uptime,startedAt,portrait,chart,mode,flow,profile,rows,delay,setupURL,time,stamp,health:healthLevel(stamp,old),active,memRatio,report,result,downTest}}
       aggregate={aggregate} connected={connected} download={bytesDown()} upload={bytesUp()} memory={fmtBytes(memUsed)}
       count={pick(stats,'count')??session?.connections}/>, {policy:'after',date:new Date(Date.now()+900000)},cardLabel(result,downTest))
     return
@@ -269,20 +273,21 @@ async function main() {
   await present(view, { policy: 'after', date: new Date(Date.now() + 15 * 60_000) },small?'小号正式布局':'中号正式布局')
 }
 void main().catch(async()=>{
+  if(!supported)return
   markWidget(run,'执行异常',{note:'渲染异常，已尝试简化界面'})
   try{
     const date=Date.now()+300000
-    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.22</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
+    await Widget.present(<VStack padding={12} spacing={6}><Text font={13} fontWeight="bold">Radar v5.2.23</Text><Text font={12} foregroundStyle="#CE5238">界面提交异常 · 简化视图</Text><Text font={10}>请打开 Loon Radar Share 504 查看刷新记录</Text></VStack>,{policy:'after',date:new Date(date)})
     markWidget(run,'已提交',{date,fallback:true})
   }catch{markWidget(run,'简化提交失败',{note:'未确认提交'})}
 }).finally(() => Script.exit())
 
-function NodePanel({board,wide,stamp,totals}:{totals:string,board:any,wide:boolean,stamp:number}){
+function NodePanel({board,stamp,totals}:{totals:string,board:any,stamp:number}){
  const {card,blue,purple,muted,ink}=theme500
- const w=Number((Widget as any).displaySize?.width)||(wide?680:340)
- const panelHeight=Number((Widget as any).displaySize?.height)||(wide?340:540)
- const available=Math.max(166,Math.floor(wide?w/2-55:w-40))
- const room=wide?panelHeight-45:panelHeight-377
+ const w=Number((Widget as any).displaySize?.width)||340
+ const panelHeight=Number((Widget as any).displaySize?.height)||540
+ const available=Math.max(166,Math.floor(w-40))
+ const room=panelHeight-377
  const {shown,scale,pct,compact,distribution,spacious}=flowLayout(board,available,room)
  const gap=compact?2:3,thick=compact?5:6
  const shades=['#145BA1','#2881CC','#59A4DB','#82BFE7','#A5D4EF','#C7E4F7']
