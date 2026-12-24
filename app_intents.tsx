@@ -54,7 +54,7 @@ export const RangeIntent=AppIntentManager.register({
 })
 
 export const BoardIntent=AppIntentManager.register({
- name:'LoonRadar504shareBoard5220',protocol:AppIntentProtocol.AppIntent,
+ name:'LoonRadar504shareBoard5221',protocol:AppIntentProtocol.AppIntent,
  perform:async(_:undefined)=>{
    try{await refreshBoard()}finally{fastNext('节点流量');await Widget.reloadAll()}
  }
