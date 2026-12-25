@@ -4,11 +4,47 @@
 
 **[一键导入最新版](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Flatest%2Fdownload%2FLoonRadar-Share.scripting%22%5D)**　·　[直接下载最新版](https://github.com/zinhan666/LoonRadar/releases/latest/download/LoonRadar-Share.scripting)　·　[中文使用说明](USAGE.md)　·　[历史版本](https://github.com/zinhan666/LoonRadar/releases)
 
-在 Safari 打开导入链接。运行 **Loon Radar Share 504**，验证自己的 Loon MCP Key，选择测速组。添加 Scripting 小组件时选同名脚本，参数留空。504 是实例名。手动测速会消耗流量，自动化维护默认关闭。
+**首次使用**　用 iPhone 或 iPad 的 Safari 打开「一键导入最新版」，在 Scripting 中运行 **Loon Radar Share 504**。
+
+<details>
+<summary>展开首次连接步骤和界面预览</summary>
+
+1. 在 Loon 中开启本机 MCP，复制自己的 Key。在脚本的「连接 Loon」卡片中粘贴，点 **验证并保存 Key**。请勿在截图或反馈中公开 Key。
+2. 验证通过后，打开 **测速 → 读取并选择测速组**，点选组名。这里只指定测速目标，不会切换 Loon 的当前策略。
+3. 回到 **概览 → 刷新基础数据**，核对采集时间。想立即检测平台时，在 Wi-Fi 下点 **完整联网检测**。
+4. 在桌面添加 Scripting 小组件。长按组件，选择「编辑小组件」，脚本选 **Loon Radar Share 504**，参数留空。每种尺寸都要核对绑定。
+
+<img src="./ui-5218-setup.png" alt="首次连接示意，粘贴本机 MCP Key 后点验证并保存 Key" width="345">
+
+</details>
+
+## v5.2.34 更新
+
+- 竖屏超大号默认使用经典原生交互。点顶部刷新更新基础快照，点节点流量右侧刷新更新排行，均可留在桌面操作。
+- 节点流量优先批量读取。统计期间流量变化时，按剩余时间复核分组与总量。原始节点名称保留在明细中。
+- 四尺寸共享快照，诊断单列疑似点击联动。竖屏仍显示旧画面时，可按[竖屏恢复说明](USAGE.md#超大号仍显示旧版本)核对实例。Cron 默认关闭。
+
+[只有内存有值时如何排查](USAGE.md#只有内存有值)
+
+## 脚本页面与常用操作
+
+以下为通用版页面代码配合示例数据生成的布局预览，设置页展示上半部分。实际字体和间距随设备变化。点击图片可查看大图。
+
+| 概览 | 测速 |
+| :---: | :---: |
+| <img src="./ui-5218-overview.png" alt="概览页，刷新基础快照、复查 IP、检测平台和查看节点排行" width="318"> | <img src="./ui-5218-speed.png" alt="测速页，选择测速组、测节点延迟、轻测和深测" width="318"> |
+| 切换流量范围会刷新排行。点 **查看节点明细** 核对完整名称、占比及上下行流量。 | 点 **测节点延迟** 查看毫秒数。下载可选 **轻测 · 4 MiB** 或先选上限再开始深测，都会消耗流量。 |
+
+| 诊断 | 设置 |
+| :---: | :---: |
+| <img src="./ui-5218-diagnosis.png" alt="诊断页，平台自动补测、各尺寸刷新记录和版本对比" width="318"> | <img src="./ui-5218-settings.png" alt="设置页，更换 Key、切换快照格式和允许后台维护" width="318"> |
+| 展开 **平台自动补测** 查看本地记录。要立即检测，请回到概览。 | 点 **本机 MCP Key** 更换授权，点 **切换快照格式** 选择时刻或已过去时长。 |
+
+**桌面仍显示旧版？** 在「概览 → 桌面绑定与刷新」核对脚本名称，点 **请求刷新所有尺寸**，稍后点 **重读提交记录**。绿色时钟显示隧道运行时长，判断数据是否更新请看快照时间。[查看刷新排查步骤](USAGE.md#更新后检查桌面)
 
 ## 桌面实拍
 
-小号、中号和大号为 v5.2.5 实拍。竖屏超大号为 v5.2.9 实拍。
+以下为早期版本的实拍，展示四种布局。当前版本的按钮和时间显示略有不同。
 
 | 小号 | 中号 |
 | :---: | :---: |
@@ -33,7 +69,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v5.2.16 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.16) · [导入指定版 v5.2.16](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.16%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.16](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.16/LoonRadar-Share.scripting)
+- [v5.2.34 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v5.2.34) · [导入指定版 v5.2.34](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.2.34%2FLoonRadar-Share.scripting%22%5D) · [下载 v5.2.34](https://github.com/zinhan666/LoonRadar/releases/download/v5.2.34/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。图标已打包在安装包内。
 
 <details>
@@ -45,12 +81,6 @@
 
 </details>
 
-## v5.2.16 更新
-
-- 快照年龄默认动态显示，绿色时钟单独显示隧道运行时长。保留双行节点列表与完整原名明细。
-- 先完成的检测可提前复核保存，减少慢请求对其他平台的影响。设置页分开记录组件和维护写入。
-- [可选定时维护](USAGE.md#可选定时维护)默认关闭。开启后需另行配置触发器，按需复查节点流量、IP 和平台。实际唤醒由系统安排。
-
 <details>
 <summary>开发者指南与审查清单</summary>
 
@@ -60,7 +90,7 @@
 | --- | --- |
 | widget.tsx | 各尺寸入口、共享快照读取、提交与重载 |
 | checks.ts | 调度、过期恢复、分区补测、流量归属及分版本统计 |
-| radar.tsx | 大号和超大号布局、平台状态显示 |
+| radar.tsx | 大号和竖屏超大号布局、平台状态显示 |
 | client.ts | 本机 Loon MCP 调用、策略选择与手动测速 |
 | probes.ts、exit.ts | 平台检测证据、出口及 IP 数据来源 |
 | app_intents.tsx、intent.tsx | 交互按钮、可选维护入口 |
@@ -80,7 +110,7 @@
 
 ## 数据说明
 
-代码引用本机 Loon MCP 接口和外部网络服务。静态审查无需输入任何 Key。不要提交真实密钥、配置、请求记录、节点名称或个人截图。自动化维护入口默认关闭。来源说明见 script.json。
+代码引用本机 Loon MCP 接口和外部网络服务。静态审查无需输入任何 Key。不要提交真实密钥、配置、请求记录、节点名称或个人截图。独立定时维护默认关闭，组件协助默认开启。来源说明见 script.json。
 
 ## 审查结果
 

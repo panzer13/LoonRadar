@@ -10,7 +10,7 @@ export function saveToken(token: string) {
   vault.set(slot, token)
   if (vault.get(slot) !== token) throw Error('钥匙串不可用')
 }
-type Tool = 'loon_script_run' | 'loon_rule_match_batch' | 'loon_dns_query' | 'loon_status' | 'loon_policy_list' | 'loon_request_stats' | 'loon_memory' | 'loon_benchmark_node'
+type Tool = 'loon_request_top' | 'loon_request_list' | 'loon_request_status' | 'loon_script_run' | 'loon_rule_match_batch' | 'loon_dns_query' | 'loon_status' | 'loon_policy_list' | 'loon_request_stats' | 'loon_memory' | 'loon_benchmark_node'
 let id = 0
 // Serialize Loon rule simulations across both diagnostics and trend sampling.
 let matchTail480:Promise<void>=Promise.resolve()
@@ -34,6 +34,7 @@ async function read480(tool: Tool, args: object = {}, token?: string,end?:number
     body: JSON.stringify({jsonrpc:'2.0', id:requestId, method:'tools/call',
       params:{name:tool, arguments:args}})
   })
+  if(res.status===403&&tool!=='loon_status')throw Error('检查权限')
   if (res.status === 401 || res.status === 403) throw Error('检查授权')
   if (!res.ok) throw Error('检查端口')
   const raw: string = await res.text()
@@ -45,7 +46,15 @@ async function read480(tool: Tool, args: object = {}, token?: string,end?:number
     if (obj.id !== requestId) continue
     if(tool==='loon_benchmark_node'&&/benchmark_busy/i.test(frame))throw Error('测速繁忙')
     const result = obj.result
-    if (!result || result.isError) throw Error('检查权限')
+    if (!result || result.isError) {
+      const code=obj.error?.code
+      if(code===-32601||/unknown tool|tool not found|unsupported tool|no such tool|method not found/i.test(frame))throw Error('接口不支持')
+      if(/retention.{0,24}disabled|retention_disabled/i.test(frame))throw Error('请求留存关闭')
+      if(code===-32602||/invalid params|invalid arguments/i.test(frame))throw Error('参数不兼容')
+      if(/permission|denied|unauthorized|forbidden|not allowed|权限/i.test(frame))throw Error('检查权限')
+      if(/timeout|timed out/i.test(frame))throw Error('读取超时')
+      throw Error('读取异常')
+    }
     return result.structuredContent ?? JSON.parse(result.content[0].text)
   }
   throw Error('无响应')
@@ -254,7 +263,7 @@ export function speedReading(rows:any[]|null){
       const date=new Date(v.when)
       const time=[date.getHours(),date.getMinutes()].map(x=>String(x).padStart(2,'0')).join(':')
       const ok=Number.isFinite(v.mbps)&&v.mbps>0
-      return {value:ok?v.mbps.toFixed(v.mbps>=100?0:1):'未完成',time,age,old:!!v.failedAt||age>=6||date.toDateString()!==new Date().toDateString(),ok,deep:!!v.deep,revision:Number(v.failedAt||v.when),reason:!ok?'测速未完成':v.failedAt?'沿用历史':'已读取'}
+      return {value:ok?v.mbps.toFixed(v.mbps>=100?0:1):'未完成',time:date.toDateString()===new Date().toDateString()?time:'昨天 '+time,age,old:!!v.failedAt||age>=6||date.toDateString()!==new Date().toDateString(),ok,deep:!!v.deep,revision:Number(v.failedAt||v.when),reason:!ok?'测速未完成':v.failedAt?'沿用历史':'已读取'}
     }
   }catch{}
   return empty
@@ -350,7 +359,7 @@ export async function measureSelected(){
     const after=speedTarget(await policies())
     if(after?.node!==node||after.group!==target?.group)return '策略已变化，结果已丢弃'
     vault.set(lastTest,JSON.stringify({node,group:after.group,when:Date.now(),value:p.latency?p.latency+' ms':p.state==='失败'?'超时':p.state}))
-    return p.state
+    return p.latency?'节点延迟 '+p.latency+' ms':p.state
   })
 }
 
