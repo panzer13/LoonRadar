@@ -10,7 +10,7 @@ const minute=60000, start=Date.UTC(2026,0,2,10),version=JSON.parse(readFileSync(
 let now=start,read
 class Clock extends Date {static now(){return now}}
 const vault=new Map()
-const api=runInNewContext(code+'\n;({choose525,full525,audit525,stats525,maintenanceResult,priorityAI524,period523,choosePeriod523,maintenanceState523,sourceCounts523,summary520,maintain518,toggleMaintenance,latencyAuto,boardDetails,flowLayout,residualLabel,refreshBoard,chooseScope,flowScope,tunnelChanged,autoCoverage,compareIntervals,lightCheckAt,runSites,resultTimes,basic,latest502,previousBase,commit,item,retryTarget,tunnelBadge,get,memo,boot481,upgradeRequest,markWidget,startWidget,requestPeers,peerResult,intervalSummary,schedule,balancedJobs,maintenanceOn,nodeBoard,rangeFrom,trafficPercent,boardStamp,savedBoard,platformCoverage,frame,update,override:(f)=>{cachedRoutes=f.routes;report=f.report;backlog=f.backlog;basic=f.basic;autoRefresh=f.auto;context=f.context}})',{
+const api=runInNewContext(code+'\n;({noteTap,queue532,delivery532,receipt532,trace527,confirm528,shown528,summary530,toggle530,code530,distribution529,setDistribution529,dns,choose525,full525,audit525,stats525,maintenanceResult,priorityAI524,period523,choosePeriod523,maintenanceState523,sourceCounts523,summary520,maintain518,toggleMaintenance,latencyAuto,boardDetails,flowLayout,residualLabel,refreshBoard,chooseScope,flowScope,tunnelChanged,autoCoverage,compareIntervals,lightCheckAt,runSites,resultTimes,basic,latest502,previousBase,commit,item,retryTarget,tunnelBadge,get,memo,boot481,upgradeRequest,markWidget,startWidget,requestPeers,peerResult,intervalSummary,schedule,balancedJobs,maintenanceOn,nodeBoard,rangeFrom,trafficPercent,boardStamp,savedBoard,platformCoverage,frame,update,override:(f)=>{cachedRoutes=f.routes;report=f.report;backlog=f.backlog;basic=f.basic;autoRefresh=f.auto;context=f.context}})',{
   success:()=>true,probe:async()=>({state:'可达'}),policies:async()=>[],Date:Clock,read:(...args)=>read(...args),vault,sources:[],targets:Array(12).fill('test'),indices:i=>[i],setTimeout,clearTimeout
 })
 assert.equal(api.maintenanceOn(),false)
@@ -27,13 +27,13 @@ for(const t of [15,20,25,30,45]){
  assert.equal(request,[20,30].includes(t))
  if(request)api.peerResult(run,true)
 }
-assert.equal(api.get('peer5227小').returns,2)
+assert.equal(api.get('peer5234小').returns,2)
 now+=minute
 let small=api.startWidget('systemSmall')
 api.markWidget(small,'基础',{basic:now,mcp:'正常'})
 api.markWidget(small,'已提交',{card:'小号',date:now+15*minute})
-assert.equal(api.get('peer5227小').attempts,0)
-assert.equal(api.get('peer5227小').answers,1)
+assert.equal(api.get('peer5234小').attempts,0)
+assert.equal(api.get('peer5234小').answers,1)
 now+=21*minute
 put('post452大',{...run,at:now,basic:now,card:true})
 assert.ok(api.requestPeers(run))
@@ -87,7 +87,7 @@ console.log('PASS interrupted wake, P95, history isolation, median and deadline'
 vault.clear()
 const base={at510:now,neId:1,count:2,nodes:{A:1,B:1},downloadBytes:90,uploadBytes:10}
 const one={...base,count:1,nodes:{A:1},downloadBytes:60,uploadBytes:5}
-read=async (_,args)=>args.policy==='A'?one:undefined
+read=async (tool,args)=>tool==='loon_request_top'?undefined:args.policy==='A'?one:undefined
 const b=await api.nodeBoard(base,now+2000,0)
 assert.ok(b.partial&&b.miss===1)
 assert.equal(api.trafficPercent(65,100),'65.0%')
@@ -99,7 +99,7 @@ assert.equal(api.savedBoard(1),undefined)
 for(const [down,up] of [[120,10],[90,20],[80,10],[90,10]]){
  vault.clear()
  let calls=0
- read=async (_,args)=>args.policy==='A'?one:args.policy?{...one,nodes:{B:1},downloadBytes:30}:(calls++,{...base,downloadBytes:down,uploadBytes:up})
+ read=async (tool,args)=>tool==='loon_request_top'?undefined:args.policy==='A'?one:args.policy?{...one,nodes:{B:1},downloadBytes:30}:(calls++,{...base,downloadBytes:down,uploadBytes:up})
  const board=await api.nodeBoard(base,now+2000,0)
  assert.equal(board.partial,down!==90||up!==10)
  assert.equal(calls,board.partial?2:1)
@@ -165,7 +165,7 @@ const cap=await api.nodeBoard(many,now+2000,0)
 assert.equal(cap.miss,1)
 assert.equal(cap.retryMissing,0)
 await api.nodeBoard(many,now+2000,0)
-assert.equal(requests,13)
+assert.equal(requests,14)
 vault.clear()
 read=async(_,a)=>a.policy==='A'?one:base
 const mixed=await api.nodeBoard(base,now+2000,0)
@@ -199,7 +199,7 @@ for(const t of [0,1,2]){
 }
 assert.equal(basicCalls,2)
 assert.deepEqual(minimum,[true])
-assert.equal(api.get('budget5227大').skips,0)
+assert.equal(api.get('budget5234大').skips,0)
 cost=2150
 const slow={...run,begin:now}
 put('diag452大',slow)
@@ -217,7 +217,7 @@ for(const [delta,expected] of [[0,true],[10,true],[9,false],[1,true],[14,false],
  put('post452大',{...run,at:now,basic:now,card:true})
  assert.equal(api.requestPeers(run),expected)
 }
-assert.equal(api.get('peer5227竖屏').requests,5)
+assert.equal(api.get('peer5234竖屏').requests,5)
 now+=minute
 for(const family of ['systemExtraLargePortrait']){
  const w=api.startWidget(family)
@@ -502,13 +502,13 @@ assert.deepEqual(seen5210,[6,7,8,9,10,11])
 console.log('PASS response phases, AI deadline, 429, rolling queue and elapsed retry')
 
 vault.clear()
-for(const v of ['5.2.24','5.2.25']){
- const t=v==='5.2.24'?10:5
+for(const v of ['5.2.31','5.2.34']){
+ const t=v==='5.2.31'?10:5
  put('regularLog474.points.'+v+'.大',[now,now-t*minute,now-t*minute,now-30*minute])
 }
-put('wake500大',[0,10,10,40,41].map((t,i)=>({version:'5.2.25',fast:i===4,at:now-t*minute})))
-assert.match(api.compareIntervals(),/v5\.2\.25  启动 10.0 \/ 20.0 \/ 30.0（2段）\n快照 5.0 \/ 15.0 \/ 25.0/)
-assert.match(api.compareIntervals(true),/v5\.2\.24  启动 无记录\n快照 10.0 \/ 15.0 \/ 20.0/)
+put('wake500大',[0,10,10,40,41].map((t,i)=>({version:'5.2.34',fast:i===4,at:now-t*minute})))
+assert.match(api.compareIntervals(),/v5\.2\.34  启动 10.0 \/ 20.0 \/ 30.0（2段）\n快照 5.0 \/ 15.0 \/ 25.0/)
+assert.match(api.compareIntervals(true),/v5\.2\.31  启动 无记录\n快照 10.0 \/ 15.0 \/ 20.0/)
 assert.equal(api.lightCheckAt({ok:true,ip:{},host:'sample',when:now-30*minute}),now)
 api.commit(c,'ip',{ip:'sample'},false)
 now+=61*minute
@@ -518,8 +518,8 @@ put('post452大',{...run,at:now,basic:now,card:true,coverage:[now-5000]})
 put('post452竖屏',{version,at:now-1000,begin:now-2000,basic:now-2000,card:true,coverage:[0]})
 assert.equal(api.requestPeers(run),true)
 api.peerResult(run,false)
-assert.equal(api.get('peer5227竖屏').attempts,0)
-assert.equal(api.get('peer5227竖屏').waiting,false)
+assert.equal(api.get('peer5234竖屏').attempts,0)
+assert.equal(api.get('peer5234竖屏').waiting,false)
 vault.clear()
 for(let i=0;i<12;i++)if(i!==6&&i!==7)api.commit(c,'site'+i,{state:'可达'},false)
 api.commit(c,'dns',{},false)
@@ -534,8 +534,8 @@ console.log('PASS comparison, IP overdue, peer race, rejected reload, AI short w
 assert.match(api.autoCoverage(),/自动写入 2\/12 · 其中有效 2\/12/)
 api.commit(c,'site6',{state:'超时',collector:'手动分区'},true)
 assert.match(api.autoCoverage(),/ChatGPT · 竖屏 .*可达/)
-assert.doesNotMatch(api.compareIntervals(),/v5\.2\.24 /)
-assert.doesNotMatch(api.compareIntervals(true),/v5\.2\.27 /)
+assert.doesNotMatch(api.compareIntervals(),/v5\.2\.31 /)
+assert.doesNotMatch(api.compareIntervals(true),/v5\.2\.34 /)
 api.commit(c,'site1',{state:'限流',wait:3600000},true)
 api.commit(c,'ip',{ip:'sample'},false)
 now+=1000
@@ -572,11 +572,11 @@ for(const size of ['小','中','大','竖屏']){
   put('diag452'+size,{mcp:'正常',basic:now-age*minute})
   assert.equal(api.schedule(w).date-now,Math.max(1,10-age)*minute)
  }
- put('regularLog474.points.5.2.25.'+size,[now-22*minute,now-32*minute,now-32*minute,now-52*minute])
+ put('regularLog474.points.5.2.31.'+size,[now-22*minute,now-32*minute,now-32*minute,now-52*minute])
 }
 assert.equal(api.compareIntervals(true).split('快照 10.0 / 15.0 / 20.0（2段） · 距末次快照 22.0 分').length,5)
-put('autoSites5227.0',{at:now-minute,valid:true,size:'竖屏',state:'可达'})
-put('autoSites5227.1',{at:now-3*minute,valid:true,size:'大',state:'可达'})
+put('autoSites5234.0',{at:now-minute,valid:true,size:'竖屏',state:'可达'})
+put('autoSites5234.1',{at:now-3*minute,valid:true,size:'大',state:'可达'})
 put('basic451',{...shared,when:now,started:now-100,st:{...shared.st,startedAt:now-2*minute}})
 assert.match(api.autoCoverage(),/最近隧道内有效记录 1\/12/)
 console.log('PASS four deadlines, elapsed gap and tunnel split')
@@ -700,13 +700,13 @@ assert.equal(api.upgradeRequest(),false)
 console.log('PASS portrait upgrade retry limits')
 
 const twoLong=['A','B'].map(x=>x+'香港动态家宽'.repeat(9))
-const longList=api.flowLayout({total:100,rows:[{name:twoLong[0],down:48,up:2},{name:twoLong[1],down:24,up:6},...Array.from({length:5},(_,i)=>({name:'N'+i,down:3,up:1}))]},265,215)
+const longList=api.flowLayout({total:100,rows:[{name:twoLong[0],down:48,up:2},{name:twoLong[1],down:24,up:6},...Array.from({length:5},(_,i)=>({name:'N'+i,down:3,up:1}))]},265,215,true)
 assert.deepEqual(Array.from(longList.shown.slice(0,2),x=>x.name),twoLong)
 assert.equal(longList.shown.reduce((n,x)=>n+x.down+x.up,0),100)
 assert.equal(longList.distribution[0],.5)
 assert.equal(longList.scale,50)
-for(const key of ['partial','miss','drift'])assert.equal(api.flowLayout({...sample,[key]:true},320,260).distribution.length,0)
-assert.equal(api.flowLayout(sample,210,110).distribution.length,0)
+for(const key of ['partial','miss','drift'])assert.equal(api.flowLayout({...sample,[key]:true},320,260,true).distribution.length,0)
+assert.equal(api.flowLayout(sample,210,110,true).distribution.length,0)
 assert.equal(api.flowLayout({total:0,rows:[]},320,250).distribution.length,0)
 console.log('PASS long leaders, distribution scale and partial data guard')
 
@@ -880,4 +880,247 @@ console.log('PASS long leaders, distribution scale and partial data guard')
  assert.equal(jobs.length,n+1)
  assert.equal(vm.get('autoLease526'),null)
  console.log('PASS simultaneous checks, expiry and ownership-safe release')
+}
+
+
+vault.clear()
+assert.equal(api.distribution529(),false)
+assert(api.setDistribution529(true)&&api.distribution529())
+assert(api.setDistribution529(false)&&!api.distribution529())
+const board529={total:1000,rows:[{name:'DIRECT',down:332,up:25},{name:'🇭🇰 香港 A-02 HKBN 动态家宽 4 x',down:151,up:8},{name:'🇭🇰 HK-01',down:128,up:5},{name:'V1-美国 VLESS-1倍率',down:111,up:3},...Array.from({length:5},(_,i)=>({name:'原名 '+i,down:45,up:1})),{name:'未归属',kind:'residual',down:4,up:3}]}
+const l529=api.flowLayout(board529,300,193)
+assert.equal(l529.shown.length,6)
+assert.equal(l529.shown[1].name,board529.rows[1].name)
+assert.equal(l529.pct.join('/'),'35.7%/15.9%/13.3%/11.4%/23.0%/0.7%')
+assert.equal(l529.scale,357)
+assert(l529.shown[0].showTotal)
+assert.equal(l529.distribution.length,0)
+assert(api.flowLayout(board529,300,240,true).distribution.length>0)
+assert.equal(api.flowLayout(board529,210,180).shown[0].showTotal,false)
+for(const [ms,expected] of [[0,''],[2400,''],[60000,''],[60001,'独立采样'],[600000,'10 分钟前'],[1200000,'待刷新'],[3600000,'历史']]){
+ assert.equal(api.boardStamp({...board529,at:now-ms},now),expected)
+}
+assert.equal(api.boardStamp({...board529,at:now,partial:true},now),'待复核')
+assert.equal(api.boardStamp({...board529,at:now,drift:true},now),'变化中')
+console.log('PASS ranked totals, exact names, six rows and age thresholds')
+read=async()=>({answers:[]})
+assert((await api.dns('AAAA')).empty)
+read=async()=>{throw Error('读取超时')}
+assert((await api.dns('AAAA')).timeout)
+read=async()=>{throw Error('检查授权')}
+assert(!(await api.dns('AAAA')).timeout)
+console.log('PASS DNS empty, timeout, access failure')
+
+
+vault.clear()
+assert.equal(api.code530(),false)
+assert(api.toggle530(true))
+for(let i=0;i<100;i++){
+ now+=600000
+ api.trace527('默认',now,'开始读取',{source:'常规',code:String(1000+i),basic:now,normal:true,target:now+600000})
+ api.trace527('默认',now,'提交返回')
+}
+assert.equal(api.get('portrait530.log.默认').length,96)
+assert.match(api.summary530(),/中位 10.0 · 最长 10.0/)
+assert.match(api.summary530(),/120 分钟未人工核对/)
+assert.match(api.confirm528('默认',now-600000,'1098'),/提交已变化/)
+assert.match(api.confirm528('默认',now,'1099'),/已记录/)
+assert(api.shown528()[0].confirmed)
+for(const m of [30,60,120,485]){
+ now+=m*60000
+ assert(api.summary530().includes(Math.min(m,120)+' 分钟无新提交'))
+ now-=m*60000
+}
+now+=485*60000
+api.trace527('默认',now,'提交返回',{source:'恢复',normal:false})
+assert.match(api.summary530(),/最长 10.0/)
+now+=600000
+api.trace527('默认',now,'提交返回',{source:'常规',normal:true})
+assert.match(api.summary530(),/最长 495.0/)
+console.log('PASS 530 history, recovery, overnight and confirmation')
+
+vault.clear()
+assert(!api.queue532('bogus','节点流量','x'))
+assert(api.queue532('systemExtraLargePortrait','节点流量','one'))
+now+=45000
+assert(!api.startWidget('systemLarge').tapAt)
+const portrait532=api.startWidget('systemExtraLargePortrait')
+assert.equal(portrait532.id,'one')
+assert(portrait532.tapAt)
+api.boot481(portrait532)
+api.markWidget(portrait532,'待渲染',{basic:now,mcp:'正常'})
+api.markWidget(portrait532,'已提交',{preparedOnly:true,boardAt:now,card:'ok',date:now+600000})
+assert(api.delivery532().includes('已有新采样'))
+assert(api.get('post452竖屏').preparedOnly)
+assert(!api.get('wake500竖屏')[0].returned)
+now+=610000
+assert(api.delivery532().includes('目标已过'))
+const next532=api.startWidget('systemExtraLargePortrait')
+assert(!next532.id&&!next532.interrupted&&!next532.cold)
+assert.equal(next532.targetAt,now-10000)
+api.queue532('systemExtraLargePortrait','基础按钮','two')
+const nextClick=api.startWidget('systemExtraLargePortrait')
+api.queue532('systemExtraLargePortrait','基础按钮','three')
+api.markWidget(nextClick,'已提交',{preparedOnly:true,card:'ok'})
+assert.equal(api.startWidget('systemExtraLargePortrait').id,'three')
+now+=120001
+assert(!api.startWidget('systemExtraLargePortrait').tapAt)
+console.log('PASS 532 targeted action, delayed wake, termination, overlap and expiry')
+vault.clear()
+const calls532=basicCalls
+api.queue532('systemExtraLargePortrait','基础按钮','four')
+put('basic451',{...shared,when:now,started:now,owner:'手动'})
+now+=1000
+for(let i=0;i<2;i++){
+ const x=api.startWidget('systemExtraLargePortrait')
+ assert.equal(x.source,'基础按钮')
+ const view=await api.frame(x,true,()=>assert.fail('base should not request ranking'))
+ assert(view.reused&&view.quick)
+ assert.equal(basicCalls,calls532)
+ api.markWidget(x,'已提交',{preparedOnly:true,card:'Radar',basic:view.when})
+ now+=1000
+}
+now+=15000
+assert.equal(api.startWidget('systemExtraLargePortrait').source,'常规')
+console.log('PASS manual snapshot direct path, no ranking or duplicate sampling on double wake')
+vault.clear()
+now-=20000;api.trace527('p1',now,'发起提交',{basic:now-2000,board:now-4000,boardScope:0});now+=20000
+api.queue532('systemExtraLargePortrait','基础按钮','stale',{slot:'p1',stamp:now-1200000,frame:now-1199999})
+assert(!api.startWidget('systemExtraLargePortrait','p2').tapAt)
+assert(api.startWidget('systemExtraLargePortrait','p1').staleTap)
+assert(api.delivery532().includes('尝试轻量绘制'))
+api.queue532('systemExtraLargePortrait','基础按钮','current',{slot:'p1',stamp:now-22000,frame:now-20000})
+assert(!api.startWidget('systemExtraLargePortrait','p1').staleTap)
+api.queue532('systemExtraLargePortrait','节点流量','sameboard',{slot:'p1',stamp:now-24000,frame:now-1200000})
+assert(!api.startWidget('systemExtraLargePortrait','p1').staleTap)
+console.log('PASS same-slot stale click recovery and same data guard')
+
+
+{vault.clear()
+for(const slot of ['p1','p2','默认'])api.queue532('systemExtraLargePortrait','基础按钮',slot,{slot})
+for(const slot of ['p2','p1','默认'])assert.equal(api.startWidget('systemExtraLargePortrait',slot).id,slot)
+console.log('PASS separate portrait tickets')
+
+vault.clear()
+// Synthetic node fixture for offline regression. No device data required.
+const items=Array.from({length:11},(_,i)=>({key:i<9?'Node '+i:i===9?'REJECT':'REJECT-DROP',count:1,downloadBytes:100+i,uploadBytes:10+i}))
+const live={neId:42,count:12,nodes:Object.fromEntries(items.map(x=>[x.key,x.count])),downloadBytes:1300,uploadBytes:220}
+const top533={...live,groupBy:'node',returnedCount:items.length,items}
+for(const range of [0,1,2]){
+ let count=0
+ read=async(k,arg)=>{
+  assert.equal(arg.until,new Date(now).toISOString())
+  assert.equal(arg.source.join(','),'normal,script,doh')
+  assert(!arg.policy)
+  count++
+  return k==='loon_request_top'?top533:live
+ }
+ const b=await api.nodeBoard({...live,at510:now},now+2100,range)
+ assert.equal(b.miss,0)
+ assert.equal(count,range?3:2)
+ assert(!b.rows.some(r=>r.name.startsWith('REJECT')))
+ assert.equal(b.rows.reduce((a,r)=>a+r.down,0),live.downloadBytes)
+ assert.equal(b.rows.reduce((a,r)=>a+r.up,0),live.uploadBytes)
+}
+console.log('PASS Synthetic aggregate replay x 3, both directions, reject types, call budget')
+for(const invalid of [{...top533,neId:1},{...top533,count:0},{...top533,items:[]},null]){
+ vault.clear()
+ let fallback=0
+ read=async(k,a)=>{
+  if(k==='loon_request_top')return invalid
+  if(!a.policy)return live
+  fallback++
+  const x=top533.items.find(i=>i.key===a.policy)
+  return {...x,neId:live.neId,nodes:{[a.policy]:x.count}}
+ }
+ const b=await api.nodeBoard({...live,at510:now},now+2100,0)
+ assert.equal(b.miss,0)
+ assert.equal(fallback,9)
+}
+console.log('PASS batch rejection and per-node fallback')
+api.override({routes:()=>null,backlog:()=>({pending:0,missing:0})})
+for(const f of ['systemSmall','systemMedium','systemLarge','systemExtraLargePortrait']){
+ vault.clear()
+ api.queue532(f,'基础按钮',f)
+ const x=api.startWidget(f)
+ const first={...shared,started:now,when:now,owner:'手动'}
+ put('basic451',first)
+ const v=await api.frame(x,['systemLarge','systemExtraLargePortrait'].includes(f),()=>assert.fail('ranking'))
+ assert.equal(v.when,now)
+ now+=500
+ put('basic451',{...first,when:now,started:now,owner:'peer'})
+ assert.equal(api.latest502(x,v).when,now)
+}
+console.log('PASS four families read peer write before presentation')
+vault.clear()
+api.queue532('systemExtraLargePortrait','基础按钮','first',{slot:'p1'})
+const p1=api.startWidget('systemExtraLargePortrait','p1')
+api.queue532('systemExtraLargePortrait','节点流量','second',{slot:'p2'})
+const p2=api.startWidget('systemExtraLargePortrait','p2')
+api.markWidget(p1,'已提交',{preparedOnly:true,tapBasic:now,card:'Radar'})
+api.receipt532(p1)
+api.markWidget(p2,'待渲染',{basic:now,mcp:'正常'})
+api.markWidget(p2,'已提交',{preparedOnly:true,boardAt:now,card:'Radar'})
+assert.equal(api.delivery532().split('已有新采样').length,3)
+assert(api.get('wake500竖屏').find(w=>w.tag===p1.tag).returned)
+console.log('PASS opposite slot handoff and receipt')
+
+}
+
+
+{
+vault.clear()
+api.queue532('systemExtraLargePortrait','基础按钮','q',{slot:'p1'})
+api.noteTap('q','基础按钮','请求重载')
+for(const f of ['systemSmall','systemMedium','systemLarge','systemExtraLargePortrait']){
+ const w=api.startWidget(f,'p2')
+ assert.equal(w.source,'疑似点击联动')
+ assert(api.get('wake500'+w.size)[0].fast)
+}
+assert.equal(api.startWidget('systemExtraLargePortrait','p1').source,'基础按钮')
+now+=12001
+assert.equal(api.startWidget('systemSmall').source,'常规')
+console.log('PASS peer reload excluded with timeout and ticket precedence')
+vault.clear()
+const final={...base,at510:now,downloadBytes:714,uploadBytes:190}
+const old={...base,at510:now}
+for(const moving of [true,false]){
+ vault.clear()
+ let reads=0,groups=0
+ read=async k=>{
+  if(k==='loon_request_stats')return ++reads===1||!moving?final:{...final,downloadBytes:724}
+  assert.equal(k,'loon_request_top')
+  const n=groups++
+  return {neId:1,groupBy:'node',count:2,returnedCount:2,items:[{key:'A',count:1,downloadBytes:n?684:60,uploadBytes:n?185:5},{key:'B',count:1,downloadBytes:30,uploadBytes:5}]}
+ }
+ const board=await api.nodeBoard(old,now+2000,0)
+ assert.equal(groups,2)
+ assert.equal(board.partial,moving)
+ if(!moving){assert.equal(board.rows[0].down,684);assert.equal(board.rows.length,2)}
+}
+console.log('PASS stable recheck vs continuing drift')
+}
+{
+vault.clear()
+now-=15000
+api.trace527('p1',now,'发起提交',{basic:now,board:now-2000,boardScope:0})
+now+=15000
+for(const [scope,stale] of [[0,true],[1,false],[2,false],[undefined,false]]){
+ api.queue532('systemExtraLargePortrait','节点流量','b'+scope,{slot:'p1',stamp:now-200000,frame:now-100000,scope})
+ assert.equal(api.startWidget('systemExtraLargePortrait','p1').staleTap,stale)
+}
+console.log('PASS stale ranking limited to same instance and visible scope')
+vault.clear()
+put('portrait530.log.p1',[0,10,70,100].map((m,i)=>({version:i<2?version:'5.2.33',normal:true,begin:now-m*minute,end:now-m*minute})))
+assert(api.summary530().includes('最长 10.0'))
+console.log('PASS portrait summary isolates releases')
+vault.clear()
+const ticket=api.startWidget('systemExtraLargePortrait','p1')
+put('basic451',{...shared,started:now,when:now})
+api.queue532('systemExtraLargePortrait','节点流量','bb',{slot:'p1',scope:0})
+const bb=api.startWidget('systemExtraLargePortrait','p1')
+api.markWidget(bb,'基础读取',{basic:now,mcp:'正常'})
+api.markWidget(bb,'已提交',{card:'ok',boardAt:now,boardPending:true})
+assert(api.delivery532().includes('排行待复核'))
+console.log('PASS partial board cannot claim confirmed')
 }
