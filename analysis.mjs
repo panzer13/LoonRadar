@@ -525,13 +525,13 @@ assert.deepEqual(seen5210,[6,7,8,9,10,11])
 console.log('PASS response phases, AI deadline, 429, rolling queue and elapsed retry')
 
 vault.clear()
-for(const v of ['5.3.4','5.4.1']){
- const t=v==='5.3.4'?10:5
+for(const v of ['7.3.0','7.6.0']){
+ const t=v==='7.3.0'?10:5
  put('regularLog474.points.'+v+'.大',[now,now-t*minute,now-t*minute,now-30*minute])
 }
-put('wake500大',[0,10,10,40,41].map((t,i)=>({version:'5.4.1',fast:i===4,at:now-t*minute})))
-assert.match(api.compareIntervals(),/v5\.4\.1  启动 10.0 \/ 20.0 \/ 30.0（2段）\n快照 5.0 \/ 15.0 \/ 25.0/)
-assert.match(api.compareIntervals(true),/v5\.3\.4  启动 无记录\n快照 10.0 \/ 15.0 \/ 20.0/)
+put('wake500大',[0,10,10,40,41].map((t,i)=>({version:'7.6.0',fast:i===4,at:now-t*minute})))
+assert.match(api.compareIntervals(),/v7\.6\.0  启动 10.0 \/ 20.0 \/ 30.0（2段）\n快照 5.0 \/ 15.0 \/ 25.0/)
+assert.match(api.compareIntervals(true),/v7\.3\.0  启动 无记录\n快照 10.0 \/ 15.0 \/ 20.0/)
 assert.equal(api.lightCheckAt({ok:true,ip:{},host:'sample',when:now-30*minute}),now)
 api.commit(c,'ip',{ip:'sample'},false)
 now+=61*minute
@@ -557,8 +557,8 @@ console.log('PASS comparison, IP overdue, peer race, rejected reload, AI short w
 assert.match(api.autoCoverage(),/自动写入 2\/12 · 其中有效 2\/12/)
 api.commit(c,'site6',{state:'超时',collector:'手动分区'},true)
 assert.match(api.autoCoverage(),/ChatGPT · 竖屏 .*可达/)
-assert.doesNotMatch(api.compareIntervals(),/v5\.3\.4 /)
-assert.doesNotMatch(api.compareIntervals(true),/v5\.4\.1 /)
+assert.doesNotMatch(api.compareIntervals(),/v7\.3\.0 /)
+assert.doesNotMatch(api.compareIntervals(true),/v7\.6\.0 /)
 api.commit(c,'site1',{state:'限流',wait:3600000},true)
 api.commit(c,'ip',{ip:'sample'},false)
 now+=1000
@@ -595,7 +595,7 @@ for(const size of ['小','中','大','竖屏']){
   put('diag452'+size,{mcp:'正常',basic:now-age*minute})
   assert.equal(api.schedule(w).date-now,Math.max(10,15-age)*minute)
  }
- put('regularLog474.points.5.3.4.'+size,[now-22*minute,now-32*minute,now-32*minute,now-52*minute])
+ put('regularLog474.points.7.3.0.'+size,[now-22*minute,now-32*minute,now-32*minute,now-52*minute])
 }
 assert.equal(api.compareIntervals(true).split('快照 10.0 / 15.0 / 20.0（2段） · 距末次快照 22.0 分').length,5)
 put('autoSites5300.0',{at:now-minute,valid:true,size:'竖屏',state:'可达'})
@@ -952,7 +952,7 @@ function portraitPost(slot,basic,boardAt,displayCode='1200',returned=false){
  const r=api.startWidget('systemExtraLargePortrait',slot)
  api.markWidget(r,'读取',{basic,mcp:'正常'})
  api.markWidget(r,'已提交',{preparedOnly:true,card:'Radar',tapBasic:basic,date:now+600000,boardAt,displayCode,chart:{scope:0,rows:7,segments:7,ms:1}})
- if(returned)api.receipt532(r)
+ if(returned){api.markWidget(r,'桥接调用',{at:now});api.receipt532(r)}
  return r
 }
 {
@@ -991,6 +991,7 @@ assert(portrait532.tapAt)
 api.boot481(portrait532)
 api.markWidget(portrait532,'待渲染',{basic:now,mcp:'正常'})
 api.markWidget(portrait532,'已提交',{preparedOnly:true,boardAt:now,card:'ok',date:now+600000})
+api.markWidget(portrait532,'桥接调用',{at:now})
 assert(api.delivery532().includes('已有新采样'))
 assert(api.get('post452竖屏').preparedOnly)
 assert(!api.get('wake500竖屏')[0].returned)
@@ -1019,17 +1020,18 @@ for(let i=0;i<2;i++){
  assert(view.reused&&view.quick)
  assert.equal(basicCalls,calls532)
  api.markWidget(x,'已提交',{preparedOnly:true,card:'Radar',basic:view.when})
+ api.markWidget(x,'桥接调用',{at:now})
  now+=1000
 }
 now+=15000
 assert.equal(api.startWidget('systemExtraLargePortrait').source,'常规')
 console.log('PASS manual snapshot direct path, no ranking or duplicate sampling on double wake')
 vault.clear()
-now-=20000;portraitPost('p1',now-2000,now-4000);now+=20000
+now-=20000;portraitPost('p1',now-2000,now-4000,'1200',true);now+=20000
 api.queue532('systemExtraLargePortrait','基础按钮','stale',{slot:'p1',stamp:now-1200000,frame:now-1199999})
 assert(!api.startWidget('systemExtraLargePortrait','p2').tapAt)
 assert(api.startWidget('systemExtraLargePortrait','p1').staleTap)
-assert(api.delivery532().includes('尝试轻量绘制'))
+assert(api.delivery532().includes('已有更新提交登记') && api.delivery532().includes('请核对重提画面码'))
 api.queue532('systemExtraLargePortrait','基础按钮','current',{slot:'p1',stamp:now-22000,frame:now-20000})
 assert(!api.startWidget('systemExtraLargePortrait','p1').staleTap)
 api.queue532('systemExtraLargePortrait','节点流量','sameboard',{slot:'p1',stamp:now-24000,frame:now-1200000})
@@ -1143,7 +1145,7 @@ console.log('PASS stable recheck vs continuing drift')
 {
 vault.clear()
 now-=15000
-portraitPost('p1',now,now-2000)
+portraitPost('p1',now,now-2000,'1200',true)
 now+=15000
 for(const [scope,stale] of [[0,true],[1,false],[2,false],[undefined,false]]){
  api.queue532('systemExtraLargePortrait','节点流量','b'+scope,{slot:'p1',stamp:now-200000,frame:now-100000,scope})
@@ -1151,7 +1153,7 @@ for(const [scope,stale] of [[0,true],[1,false],[2,false],[undefined,false]]){
 }
 console.log('PASS stale ranking limited to same instance and visible scope')
 vault.clear()
-put('portrait530.log.p1',[0,10,70,100].map((m,i)=>({version:i<2?version:'5.3.4',normal:true,begin:now-m*minute,end:now-m*minute})))
+put('portrait530.log.p1',[0,10,70,100].map((m,i)=>({version:i<2?version:'5.4.1',normal:true,begin:now-m*minute,end:now-m*minute})))
 assert.equal(api.journalV53('竖屏.p1').length,0)
 console.log('PASS portrait summary isolates releases')
 vault.clear()
@@ -1286,7 +1288,7 @@ console.log('PASS partial board cannot claim confirmed')
    put('post452'+size,{version,at:now,begin:now,card:true,basic})
    put('next454'+size,{version,at:now,date:T(21,45)})
  }
- assert.deepEqual(goals,[26.25,22.5,30.8,30])
+ assert.deepEqual(goals,[26.25,22.5,26.05,27+41/60])
  now=T(50,42)
  assert.match(api.health538(),/四尺寸均逾期/)
  const rr={size:'竖屏',version,begin:T(50,40),tag:'fromPortrait',id:'recovery',source:'快照逾期'}
@@ -1398,6 +1400,9 @@ console.log('PASS partial board cannot claim confirmed')
  const second=api.startWidget('systemLarge','p2')
  for(const r of [second,first]){
    api.markWidget(r,'已提交',{preparedOnly:true,card:'Radar',tapBasic:now,displayCode:'1234'})
+   assert(api.instanceReportV53('大.'+r.slot).includes('仅登记，未见调用前记录'))
+   assert.equal(api.seenOptionsV53('大.'+r.slot).length,0)
+   api.markWidget(r,'桥接调用',{at:now})
    assert(api.instanceReportV53('大.'+r.slot).includes('未确认返回'))
    api.receipt532(r)
  }
