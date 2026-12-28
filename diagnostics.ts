@@ -4,7 +4,7 @@ import { reusable531, tapKey533 } from './delivery'
 import { deliveryKey546, journalV53, logPrefixV53, points514, regularHistory, rowV53, shortV53, slotsV53, timeV53, validKeyV53 } from './journal'
 import { clockOrder730, confirmStandard630, dataMode620, dataReceipt620, rescueState610, queued532 } from './lifecycle'
 import { backlog, cachedRoutes, item, ipPause580, lightCheckAt, primaryReady, report, sites } from './platforms'
-import { hold536, inactive528, overdue535, peerWait536 } from './schedule'
+import { hold536, inactive528, overdue535, peerWait536, upgradeKey792, quietUpgrade792, canRequestUpgrade792 } from './schedule'
 import { basic, fastNext, peer521 } from './snapshots'
 import { all525 } from './statistics'
 import { radarVersion, beforeReset, counter520, epoch525, fault520, get, hidden521, hour, maintenanceOn, memo, period523, recent, sizes501, stamp451, versioned, watched527 } from './storage'
@@ -408,13 +408,23 @@ function saveBefore535(){
 }
 export function beforeOpen546(){try{saveBefore535()}catch{}}
 
+// Called only on a returned foreground reload, including an existing maintenance
+// request. No ack on a rejected request and no assumption of a Home Screen change.
+export function noteUpgrade792(){
+  for(const k of ['小','中']){
+    const p=get('post452'+k)
+    if(p?.version&&p.version!==radarVersion&&watched527(k)&&quietUpgrade792(k,p,get('diag452'+k)))
+      memo(upgradeKey792(k),{version:radarVersion,at:Date.now(),from:p.version})
+  }
+}
+
 export async function recover518(maintained=false,saved=false){
   if(!saved)beforeOpen546()
   if(maintained)return false
   if(maintenanceOn()&&recent(get('tick518')?.at,300000)){
     // Never race an active maintenance run. Fresh data can still repair a stale binding.
     if(!recent(previousBase()?.when,300000)||recent(get('tick518')?.at,15000))return false
-    if(!sizes501.some(k=>{const p=get('post452'+k);return watched527(k)&&!inactive528(k,p)&&p?.version&&p.version!==radarVersion&&recent(p.at,86400000)}))return false
+    if(!sizes501.some(k=>{const p=get('post452'+k);return watched527(k)&&p?.version&&p.version!==radarVersion&&recent(p.at,86400000)&&(!inactive528(k,p)||quietUpgrade792(k,p,get('diag452'+k)))}))return false
     return upgradeRequest()
   }
   if(!upgradeRequest())return false
@@ -432,7 +442,8 @@ export function upgradeRequest(){
   const seen=sizes501.filter(watched527).filter(k=>recent(get('post452'+k)?.at,86400000)||recent(get('diag452'+k)?.begin,86400000))
   const due=seen.filter(k=>{
     const d=get('diag452'+k),p=get('post452'+k),plan=versioned('next454'+k)
-    if(inactive528(k,p,d)||hold536(k,p,now,plan)||d?.version===radarVersion&&d.stage!=='已提交'&&recent(d.begin,15000))return false
+    if(hold536(k,p,now,plan)||d?.version===radarVersion&&d.stage!=='已提交'&&recent(d.begin,15000))return false
+    if(inactive528(k,p,d))return canRequestUpgrade792(k,p,d)
     return (d?.stage!=='已提交'&&d?.begin>=Number(p?.begin||0))||p?.version!==radarVersion||!p.card||overdue535(k,p,now,plan)||!recent(p.basic,1200000)||!recent(p.at,1200000)
   })
   if(!due.length&&(seen.length||!sizes501.some(watched527)||sizes501.some(k=>!watched527(k)&&recent(get('post452'+k)?.at,86400000))))return false
@@ -448,7 +459,10 @@ export function binding470(){
     if(!watched527(k))return k+' · 已忽略自动恢复'
     if(!d&&!p)return k+' · 无记录'
     if(!recent(Math.max(d?.begin||0,p?.at||0),86400000))return k+' · 长期未活动 · '+stamp451(p?.at||d?.begin)
-    if((k==='小'||k==='中')&&p?.version&&p.version!==radarVersion&&!recent(Math.max(d?.begin||0,p.at||0),3600000))return k+' · 一小时内未活动 · '+p.version+' · '+hm(p.at)
+    if(inactive528(k,p,d)){
+      const attempt=versioned(upgradeKey792(k))
+      return k+' · 旧版 '+p.version+' · '+hm(p.at)+(attempt?.at>=p.at?' · 已申请升级 '+hm(attempt.at)+'，未见本版提交，请核对绑定':' · 一小时内未活动，请核对绑定')
+    }
     const state=d?.begin>=Number(p?.begin||0)&&d?.stage!=='已提交'?(recent(d.begin,15000)?'执行中':'未确认提交'):!p?.card?'无正式卡片':p.version!==radarVersion?'旧版提交':(!recent(p.basic,1200000)||!recent(p.at,1200000))?'快照逾期':p?.preparedOnly?'已发起提交':'提交返回'
     const pending=d?.tag&&p?.tag&&d.tag!==p.tag&&d.begin>=p.begin&&d.stage!=='已提交'
     return k+' · '+(pending?'本轮 '+state+'（'+d.stage+'）':'上次记录 '+state)+' · 启动 '+(d?.version||'—')+' '+hm(d?.begin)+(pending?' · 上轮提交 ':' · 提交 ')+(p?.version||'—')+' '+hm(p?.at)+' · 快照 '+hm(p?.basic)
@@ -510,7 +524,7 @@ export function cooperation526(){
 }
 
 export function compareIntervals(previous=false){
- const prior=['7.9.0','7.8.0','7.7.0']
+ const prior=['7.9.2','7.9.1','7.9.0']
  const versions=previous?prior:[radarVersion,...prior.slice(0,2)]
  const fmt=(ms:number)=>(ms/60000).toFixed(1)
  const describe=(ts:number[])=>{
@@ -559,8 +573,13 @@ export function intervalSummary(){
 function health538(){
  const now=Date.now(),late:string[]=[],old:string[]=[],rows:string[]=[]
  for(const k of sizes501){
-  if(!watched527(k)||inactive528(k))continue
-  const p=versioned('post452'+k),d=versioned('diag452'+k),t=versioned('next454'+k)
+  if(!watched527(k))continue
+  const last=get('post452'+k),start=get('diag452'+k)
+  if(inactive528(k,last,start)){
+    if(recent(last?.at,24*hour))rows.push(k+' 旧版 '+last.version+'，请核对绑定')
+    continue
+  }
+  const p=last?.version===radarVersion?last:null,d=start?.version===radarVersion?start:null,t=versioned('next454'+k)
   if(p&&recent(p.at,86400000)&&t?.at>=p.begin&&t.date<=now&&!(d?.begin>=t.date))late.push(k)
   if(p?.basic&&recent(p.at,86400000)&&now-p.basic>=1200000)old.push(k)
   const wakes=get('wake500'+k)
@@ -745,9 +764,11 @@ export function health551(){
    const line=recoveryLine610(slot);if(line)lines.push(line)
  }
  for(const k of sizes501){
-   const v=versioned('post452'+k),d=versioned('diag452'+k)
+   const last=get('post452'+k),v=last?.version===radarVersion?last:null,d=versioned('diag452'+k)
+   if(!v&&last?.version&&recent(last.at,24*hour))
+     lines.push(k+' · 上次提交 v'+last.version+' '+show(last.at)+' · 未见本版提交'+(watched527(k)?'，请核对绑定':'，已暂停自动恢复'))
    if(!v&&!d)continue
-   const key=k+'.'+(v?.slot||'默认'),x=k==='大'||k==='竖屏'?rowV53(key):null
+   const key=k+'.'+(v?.slot||d?.slot||'默认'),x=rowV53(key)
    const exact=x?.key===key&&x.id===v?.tag&&x.card&&!x.failed&&!x.fallback
    const prepared=exact&&x.prepared&&!x.bridge&&!v.returnedAt
    lines.push(k+' · '+(d?.begin>(v?.begin||0)?'已启动，暂无本轮提交':!v?.card?'未提交完整界面':v.returnedAt?'接口返回 '+show(v.returnedAt):prepared?'仅登记，未见调用前记录':'未取得返回')+
@@ -767,8 +788,8 @@ export function health551(){
        (overdue>=60000?' · 已过 '+Math.floor(overdue/60000)+' 分钟未见后续启动':'')+
        (pending?' · 新统计待提交 '+timeV53(full.stats?.at510):''))
    }
-   if(k==='大'||k==='竖屏'){
-     const seen=x&&confirmationsV53(key).some(q=>q.id===x.id)
+   if(x){
+     const seen=x?.code&&confirmationsV53(key).some(q=>q.id===x.id)
      const tap=versioned('manual451.visible600.'+key)
      if(x?.card&&x.bridge&&!x.failed&&!x.fallback)lines.push(key+(x.chart?.route630?' · 标准页 · '+x.chart.route630:'')+(x.code?' · 画面码 '+x.code:'')+
        (seen?' · 人工确认':tap?.matched===x.id?' · 点击画面已匹配':' · 桌面未核实')+

@@ -121,7 +121,7 @@ export function stepV53(run:Run,stage:string,i:any={}){
     x.speedFailed710=['测速未完成','沿用历史'].includes(i.speed?.reason)||undefined
     x.post=now;x.next=i.date||0;x.fallback=!!i.fallback
     // Another slot may replace the size-wide plan before this one wakes.
-    if(i.plan&&(run.size==='大'||run.size==='竖屏')){
+    if(i.plan){
       x.why=i.plan.why;x.rounds=i.plan.rounds||undefined
       x.delays=i.plan.delays||undefined;x.failures=i.plan.failures||undefined
     }

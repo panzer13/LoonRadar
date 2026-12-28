@@ -44,13 +44,15 @@ export function queue532(family:string,source:string,tag:string,display?:{slot?:
  const board=source==='节点流量'
  const cutoff=received-3000
  const instance=size+'.'+slot
- const history=size==='大'||size==='竖屏'?journalV53(instance).filter(x=>x.key===instance):[]
  const stamp=Number(display?.stamp)||0,frame=Number(display?.frame)||0
  const latency=source==='节点延迟'
- const screen=(size==='大'||size==='竖屏')&&(latency||['基础按钮','下载轻测','IP 检测'].includes(source))
+ // All four native headers carry the original sample and launch time.
+ // Compact latency buttons have no frame identity and cannot prove adoption.
+ const screen=source==='基础按钮'||(size==='大'||size==='竖屏')&&(latency||['下载轻测','IP 检测'].includes(source))
  const valid=(screen||board)&&(!requested||requested===slot)&&Number.isSafeInteger(frame)&&frame>0&&frame<=received&&
    Number.isSafeInteger(stamp)&&stamp>=0&&stamp<=received&&stamp<=frame+15000&&recent(frame,172800000)&&!beforeReset(frame)
  const clock=(x:any)=>board?x.board:x.basic||x.part||0
+ const history=valid?journalV53(instance).filter(x=>x.key===instance):[]
  const cards=valid?history.filter(x=>x.card&&!x.failed&&!x.fallback&&!x.chart?.error&&
    Number.isSafeInteger(x.at)&&Number.isSafeInteger(x.post)&&x.post>=x.at&&Number.isSafeInteger(x.bridge)&&
    x.bridge>=x.post&&x.bridge<=received&&(!board||x.board&&x.chart?.scope===display?.scope)):[]
@@ -210,7 +212,7 @@ export function receipt532(run:Run,base?:any){
      // The older launch writes its receipt to a rotated row. If a newer
      // launch already returned for this slot, the next wake sees only that
      // head. Bind one local replay to its ID without rewriting a live row.
-     if((run.size==='大'||run.size==='竖屏')&&!run.trial&&!x.chart?.error){
+     if(sizes501.includes(run.size)&&!run.trial&&!x.chart?.error){
        let head=rowV53(x.key)
        // A wake can end before creating a submission. Only cross contiguous
        // empty starts. Never skip a posted, failed or pending bridge call.
@@ -283,7 +285,7 @@ export function startWidget(family='systemLarge',slot='默认'){
   const foreign=size==='竖屏'?ticket?.slot!==slot:size==='大'&&(ticket?.slot??'默认')!==slot
   const key531=size+'.'+slot,heavy531=size==='大'||size==='竖屏'
   // Read before the new start rotates the journal. Never borrow a different slot's receipt.
-  const prior531=heavy531?rowV53(key531):null
+  const prior531=sizes501.includes(size)?rowV53(key531):null
   // A host can stop JS inside present(). Carry the work deferred by the
   // latest bridged card independently of its return and of desktop adoption.
   // A preparation cancelled before the bridge cannot consume that turn.
@@ -355,7 +357,7 @@ export function startWidget(family='systemLarge',slot='默认'){
   const prev=local?null:get('diag452'+size)
   const cold=!versioned('boot500'+size)
   const pending=local?(!local.post||unbridged||local.doubleFail?local.at:0):
-    prev?.version===radarVersion&&(!heavy531||(prev.slot||'默认')===slot)&&prev.stage!=='已提交'&&prev.stage!=='启动卡'?prev.begin:0
+    prev?.version===radarVersion&&(prev.slot||'默认')===slot&&prev.stage!=='已提交'&&prev.stage!=='启动卡'?prev.begin:0
   const interrupted=pending>0&&pending<=begin-15000&&pending>=begin-86400000
   const targetAt=fast?0:expected
   const lightTicket=click?.source==='下载轻测'?versioned('manual451.light549.'+tapKey):null
@@ -366,15 +368,15 @@ export function startWidget(family='systemLarge',slot='默认'){
   if(heavy531&&!priorCard?.trial&&priorCard?.key===key531)Object.defineProperty(run,'priorView760',{value:{
     at:priorCard.at,stat:priorCard.stat,basic:priorCard.basic,render:priorCard.render760,bridge:priorCard.bridge,end:priorCard.end}})
   if(explicit531?.key===key531)(run as any).reshow531=true
-  if(heavy531||explicit531)priorRuns531.set(run,{
+  if(sizes501.includes(size)||explicit531)priorRuns531.set(run,{
     retry750:retry750||undefined,
     plan:lastPlan?{at:lastPlan.post,date:lastPlan.next,why:lastPlan.why,
       rounds:lastPlan.rounds,delays:lastPlan.delays,failures:lastPlan.failures}:null,
     previous:priorCard?{id:priorCard.id,at:priorCard.post,basic:priorCard.basic,stat:priorCard.stat,state620:priorCard.state620,card:true,direct540:priorCard.direct540,
-      bridgeAt:bridged(priorCard)?priorCard.bridge:undefined,returnedAt:priorCard.end}:matching531&&!unbridged?last:null,
+      bridgeAt:bridged(priorCard)?priorCard.bridge:undefined,returnedAt:priorCard.end}:matching531&&!unbridged&&last.version===radarVersion?last:null,
     sibling:!matching531&&last?.version===radarVersion&&last.slot&&slot527(last.slot)===last.slot&&last.slot!==slot&&last.peerValid&&!last.fallback&&
       last.card&&last.returnedAt>=last.at&&last.returnedAt<=begin&&last.at>=last.basic?last.basic:0,
-    anchor:duplicate531?.protected531,repeat:idle531&&!explicit531&&priorCard?.end&&recent(priorCard.newer535,300000)?priorCard.newer535:duplicate531?.basic,replay:explicit531,stale:latencyFrame||click?.priorFrame||(click?.stale?{from:click.stamp,to:click.latest,board:click.source==='节点流量'}:null)})
+    anchor:duplicate531?.protected531,repeat:heavy531&&idle531&&!explicit531&&priorCard?.end&&recent(priorCard.newer535,300000)?priorCard.newer535:duplicate531?.basic,replay:explicit531,stale:latencyFrame||click?.priorFrame||(click?.stale?{from:click.stamp,to:click.latest,board:click.source==='节点流量'}:null)})
   const first={...run,stage:'已启动'}
   memo('diag452'+size,first)
   ownDiagV53.set(run,first)
@@ -512,7 +514,7 @@ export function rescueState610(slot:string,activeOnly=false){
  if(activeOnly&&(!x.first||x.failed||x.confirmed||!recent(Math.max(x.first,x.seen||0,x.retry||0,x.reissued||0),1200000)))return null
  if(x.version===radarVersion)return x
  // Only import a previously rendered, well-formed older card for this slot.
- if(!['6.1.0','6.2.0','6.3.0','6.4.0','6.5.0','6.6.0','6.7.0','6.8.0','6.9.0','7.0.0','7.1.0','7.2.0','7.3.0','7.4.0','7.5.0','7.6.0','7.7.0','7.8.0','7.9.0'].includes(x.version)||x.failed||!Number.isSafeInteger(x.at)||typeof x.id!=='string'||
+ if(!['6.1.0','6.2.0','6.3.0','6.4.0','6.5.0','6.6.0','6.7.0','6.8.0','6.9.0','7.0.0','7.1.0','7.2.0','7.3.0','7.4.0','7.5.0','7.6.0','7.7.0','7.8.0','7.9.0','7.9.1','7.9.2'].includes(x.version)||x.failed||!Number.isSafeInteger(x.at)||typeof x.id!=='string'||
     !x.id.startsWith(x.at+'-')||!/^\d{4}$/.test(x.code)||!(x.first>=x.at&&x.posted>=x.first)||
     !recent(x.posted,172800000))return null
  if(x.seen!=null&&!(x.seen>=x.first&&recent(x.seen,172800000)))return null

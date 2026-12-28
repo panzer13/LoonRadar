@@ -64,32 +64,33 @@ function bar(ratio:number,tint:any,width:number,height=2){
    {v>0?<Capsule fill={tint} frame={{width:width*v,height}}/>:null}
   </ZStack>
 }
-function metric(name:string,value:string,ratio?:number,color=blue) {
+function metric(gap:number,name:string,value:string,ratio?:number,color=blue) {
   const m=/^([0-9.,]+)\s+([A-Za-z]+)$/.exec(String(value))
-  return <VStack alignment="center" spacing={3} frame={column}>
+  return <VStack alignment="center" spacing={gap} frame={column}>
     <Text font={ui542.label} fontWeight="medium" foregroundStyle={muted} frame={{height:13}} lineLimit={1} minScaleFactor={0.75}>{name}</Text>
     <VStack spacing={1} frame={{height:17}}>
       <HStack spacing={2} frame={{height:13}}>
        <Text font={ui542.value} fontWeight="bold" monospacedDigit foregroundStyle={ink} lineLimit={1} minScaleFactor={0.67}>{m?m[1]:value}</Text>
-       {m?<Text font={9} fontWeight="medium" foregroundStyle={muted} lineLimit={1} minScaleFactor={0.7}>{m[2]}</Text>:null}
+       {m?<Text font={8.5} fontWeight="medium" foregroundStyle={muted} lineLimit={1} minScaleFactor={0.7}>{m[2]}</Text>:null}
       </HStack>
-      {ratio!=null?bar(ratio,color,Math.max(28,Math.min(48,(((Number((Runtime as any).Widget?.displaySize?.width)||340)-50)/5)*.68)),3):<Capsule fill="clear" frame={{width:4,height:3}}/>}
+      {ratio!=null?bar(ratio,color,Math.max(28,Math.min(48,(((Number((Runtime as any).Widget?.displaySize?.width)||340)-50)/5)*.68)),2):<Capsule fill="clear" frame={{width:4,height:2}}/>}
     </VStack>
   </VStack>
 }
-// Identical columns for medium and both dashboards. Only the vertical inset varies.
+// Keep the same five column widths across sizes.
 export function statistics558(p:{aggregate:boolean,connected:boolean,download:string,upload:string,count?:number,active?:number,memory:string,memRatio?:number},vertical=7){
+  const gap=vertical>=8?5:3
   const pct = Math.round(Math.min(1,Math.max(0,p.memRatio ?? 0))*100)
   return <HStack spacing={3} padding={{horizontal:6,vertical}} background={panel()}>
-      {metric(p.aggregate?'会话流量':'累计下载',p.download)}
+      {metric(gap,p.aggregate?'会话流量':'累计下载',p.download)}
       {divider(24)}
-      {metric('累计上传',p.upload)}
+      {metric(gap,'累计上传',p.upload)}
       {divider(24)}
-      {metric(p.connected?'连接总数':'请求总数',p.count==null?'—':Number(p.count).toLocaleString('en-US'))}
+      {metric(gap,p.connected?'连接总数':'请求总数',p.count==null?'—':Number(p.count).toLocaleString('en-US'))}
       {divider(24)}
-      {metric('活跃请求',p.active==null?'—':Number(p.active).toLocaleString('en-US'))}
+      {metric(gap,'活跃请求',p.active==null?'—':Number(p.active).toLocaleString('en-US'))}
       {divider(24)}
-      {metric(p.memRatio==null?'内存':'内存 '+pct+'%',p.memory,p.memRatio,pct>=75?red:pct>=60?amber:blue)}
+      {metric(gap,p.memRatio==null?'内存':'内存 '+pct+'%',p.memory,p.memRatio,pct>=75?red:pct>=60?amber:blue)}
     </HStack>
 }
 export function purityTint558(score:number|null|undefined,old:boolean){
@@ -407,7 +408,7 @@ export function PanelHeader(p:any){
   const counters=!mini&&p.counterAt680!=null
   const shown=counters&&p.counterAt680||p.stamp
   const s=headerLayout556(mini),options=display500(),state=snapshotStyle556(shown,health)
-  const version=options.version?<Text font={s.tiny?6.5:s.wide?9:7.5} fontWeight="medium" lineLimit={1} minScaleFactor={0.76} frame={{width:s.version}} foregroundStyle={muted}>{radarLabel}</Text>:null
+  const version=options.version?<Text font={s.tiny?6.5:s.wide?9:7.5} fontWeight="medium" lineLimit={1} minScaleFactor={0.76} frame={{width:s.version}} foregroundStyle={{light:'#657589',dark:'#93A5BC'}}>{radarLabel}</Text>:null
   const nameFont=s.tiny?9.5:s.wide?13:s.title===60?10.5:ui542.brand
   const markSize=s.tiny?10:s.narrow?11:s.wide?15:13
   const brand=<HStack spacing={s.narrow?2:3}>
@@ -450,8 +451,8 @@ export function Radar(p:any) {
   const height=p.height528||Number((Runtime as any).Widget?.displaySize?.height)||550
   const short=height<(tall?555:363)
   const rowGap=short?4:height>=(tall?590:371)?7:ui542.gap
-  const tileGap=short?4:5,inset=short?6:8
-  const tileY=short?3:tall&&height>=590?6:4
+  const tileGap=short||tall?4:5,inset=short?6:8
+  const tileY=short||tall?3:3.5
   const edge=short?4:tall?height>=590?9:6:height>=371?7:5
   const halfMap=p.display550?.style==='map'&&!p.mini550
   const rawIP=last?.ip
@@ -836,14 +837,11 @@ export function Radar(p:any) {
     {speedRow()}
    </VStack>
   }
-  // Only summarize visible groups. Both large headers reserve the same progress row.
+  // Both service headers keep the same height even when a group completes.
   const first=sectionStatus(checks,last?.old,tall&&!p.mediaPanel?6:0)
   const second=tall?null:sectionStatus(checks,last?.old,6)
-  const showProgress=first.missing>0||!!second?.missing
   const wide=tall&&width>=320
   const roomy=width>=340
-  // A completed group reserves the same title height without showing a second progress bar.
-  const track=Math.floor((tall?width-24:(width-24-rowGap)/2)-2*inset)
   const secondary={light:muted.light,dark:'#B3C3D8'}
   const iconDir=(Script as any).directoryPath ?? (Script as any).directory
   const iconSize=wide?20:ui542.icon
@@ -874,19 +872,20 @@ export function Radar(p:any) {
   }
   const header=({start,done,failed,missing,review}:typeof first)=>{
     const color=start?purple:blue
-    const label=()=> <VStack spacing={3} frame={showProgress?{height:20,alignment:'top'}:undefined}>
-      <HStack spacing={wide?5:roomy?3:2} frame={{height:15}}>
-        <Image systemName={start?'sparkles':'play.rectangle.fill'} foregroundStyle={color} font={10}/>
-        <Text font={ui542.title} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.78}>{start?'AI 服务':'流媒体'}</Text>
-        <Text font={ui542.caption} monospacedDigit foregroundStyle={secondary} lineLimit={1} minScaleFactor={0.72}>{(wide?'已测 ':'')+done+'/6'}</Text>
-        <Spacer minLength={0}/>
-        {failed?<Text font={ui542.caption} fontWeight="semibold" foregroundStyle={red} lineLimit={1} minScaleFactor={0.72}>{'异常 '+failed}</Text>:null}
-        {missing&&(wide||!failed)?<Text font={ui542.caption} fontWeight="semibold" foregroundStyle={amber} lineLimit={1} minScaleFactor={0.72}>{'待补 '+missing}</Text>:null}
-        {review&&(wide||!failed&&!missing)?<Text font={ui542.caption} fontWeight="semibold" foregroundStyle={amber} lineLimit={1} minScaleFactor={0.72}>{'待核 '+review}</Text>:null}
-        {controlMode()!==3?<Text font={ui542.caption} fontWeight="semibold" foregroundStyle={color} lineLimit={1} minScaleFactor={0.78} padding={{horizontal:4,vertical:2}} background={<Capsule fill={start?theme500.lavender:theme500.soft}/>}>↻ 检测</Text>:null}
-      </HStack>
-      {missing&&track>0?bar(done/6,color,track):null}
-    </VStack>
+    const count=<Text font={ui542.caption} monospacedDigit foregroundStyle={secondary} lineLimit={1} minScaleFactor={0.72}>{(wide?'已测 ':'')+done+'/6'}</Text>
+    // Reviews and failures are part of the tested count. Pending samples are separate.
+    const label=()=> <HStack spacing={wide?5:roomy?3:2} frame={{height:short?15:18}}>
+      <Image systemName={start?'sparkles':'play.rectangle.fill'} foregroundStyle={color} font={10}/>
+      <Text font={ui542.title} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.78}>{start?'AI 服务':'流媒体'}</Text>
+      {missing&&!tall?<VStack spacing={1}>{count}{bar(done/6,color,16,1.5)}</VStack>:count}
+      {missing&&tall?bar(done/6,color,wide?(width>=360?44:30):20):null}
+      {review&&wide?<Text font={ui542.caption} foregroundStyle={secondary} lineLimit={1} minScaleFactor={0.72}>{'含 '+review+' 项待核'}</Text>:null}
+      <Spacer minLength={0}/>
+      {failed?<Text font={ui542.caption} fontWeight="semibold" foregroundStyle={red} lineLimit={1} minScaleFactor={0.72}>{'异常 '+failed}</Text>:null}
+      {missing&&(wide||!failed)?<Text font={ui542.caption} fontWeight="medium" foregroundStyle={secondary} lineLimit={1} minScaleFactor={0.72}>{'待补 '+missing}</Text>:null}
+      {review&&!wide&&!failed&&!missing?<Text font={ui542.caption} fontWeight="medium" foregroundStyle={amber} lineLimit={1} minScaleFactor={0.72}>{'待核 '+review}</Text>:null}
+      {controlMode()!==3?<Text font={ui542.caption} fontWeight="semibold" foregroundStyle={color} lineLimit={1} minScaleFactor={0.78} padding={{horizontal:4,vertical:2}} background={<Capsule fill={start?theme500.lavender:theme500.soft}/>}>↻ 检测</Text>:null}
+    </HStack>
     return tapControl(start?'ai':'media',()=><Button buttonStyle="plain" intent={start?AIIntent(undefined):MediaIntent(undefined)}>{label()}</Button>,label)
   }
   const serviceRow=(i:number)=><HStack spacing={wide?7:roomy?5:3}>
@@ -900,7 +899,7 @@ export function Radar(p:any) {
   const tiles=tall?block(first.start?'AI':'流媒体',width-24-2*inset,<VStack spacing={tileGap}>
     {serviceRow(first.start)}{serviceRow(first.start+3)}
   </VStack>):null
-  const totals=block('统计',width-24,statistics558(p,short?4:6))
+  const totals=block('统计',width-24,statistics558(p,short?4:tall&&height>=590?8:7))
   const network=profile.style==='map'?networkCard():overview
   const assemble=()=> <VStack spacing={rowGap} padding={{horizontal:12,vertical:edge}} background={p.canvas640} frame={{maxWidth:'infinity',maxHeight:'infinity',alignment:'center'}}>
     {top}

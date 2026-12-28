@@ -54,9 +54,9 @@ const partsV53=rawV53.split(/[\s,，+]+/)
 function layout550(parts:string[]){
  const one=(r:RegExp)=>parts.filter(x=>r.test(x))
  const id=one(/^p[1-4]$/),flow=one(/^(summary|classic)$/),mode=one(/^(map|info|ip)$/)
- const media=portrait&&parts.includes('media')
- if(parts.length!==id.length+flow.length+mode.length+Number(media)||Math.max(id.length,flow.length,mode.length)>1)return
- return {id:id[0],flow:flow[0],mode:mode[0],media}
+ const media=portrait&&parts.includes('media'),tint=portrait&&parts.includes('tint')
+ if(parts.length!==id.length+flow.length+mode.length+Number(media)+Number(tint)||Math.max(id.length,flow.length,mode.length)>1)return
+ return {id:id[0],flow:flow[0],mode:mode[0],media,tint}
 }
 const param550=layout550(partsV53)
 const slot=param550?.id?slot527(param550.id):'默认'
@@ -221,7 +221,7 @@ async function present(view:any,card=false,base?:any,current?:()=>boolean,native
   const timing555=assembly528?{prepare:Math.max(0,assembly528-run.begin),build:Math.max(0,ready555-assembly528),mode:mode555}:undefined
   // Normal scheduling is slot-aware. Also cover an overriding first-paint
   // deadline or a deadline expiring while the view was being constructed.
-  const earliest=ready555+(card&&heavy&&!run.tapAt?60000:1000)
+  const earliest=ready555+(card&&!run.tapAt?60000:1000)
   markWidget(run,'调用界面提交',{fallback:['大','竖屏'].includes(run.size)&&!card})
   const date=Math.max(earliest,Math.min(nextRefresh(run),firstDeadline))
   const trigger=date===Math.max(earliest,firstDeadline)?(lightRetry551?'轻测缓存复查':'首屏复查'):undefined
@@ -868,7 +868,11 @@ async function standardView620(props:any,board:any,stamp:number,single:boolean,p
          else if(!(measured>=10&&measured<=h528*.6)||fixed&&Math.abs(measured-fixed)>1)reason='高度受限'
          // A rejected image was still allocated. Charge its reported size
          // before building the Image or considering another draw.
-         const pixels=reason?iw*ih:Math.max(4*width*height,iw*ih)
+         // Some hosts report point dimensions even at scale 2. Count the
+         // actual reported height on rejection, not an expected crop.
+         const points=Math.abs(width-iw)<=1
+         const allocated=iw*ih*(points?4:1)
+         const pixels=reason?allocated:Math.max(4*width*height,allocated)
          if(pixels>remaining660&&!reason)reason='像素不足'
          // A malformed result taking most of the remaining allowance is
          // enough to stop. A second unbounded probe could exceed the budget.
@@ -958,7 +962,7 @@ function NodePanel({board,stamp,stable,available,layout,block}:{block?:Block620,
       <Text font={8} lineLimit={1} minScaleFactor={0.65} monospacedDigit foregroundStyle={muted}>{board?time+((compact||tagged||!!run.tapAt)&&state?'':' · '+flowBytes(board.total)):'暂无'}</Text>}
    {controlMode()===3?null:tapControl('board',()=><Button buttonStyle="plain" intent={Board532Intent({family:family471,slot,scope:board?.scope??flowScope(),stamp:board?.at||0,frame:run.begin})}><Text font={ui542.caption} fontWeight="semibold" foregroundStyle={blue} lineLimit={1} frame={pill} padding={{horizontal:6}} background={<Capsule fill={theme500.soft}/>}>↻ 刷新</Text></Button>,()=><Text font={9} foregroundStyle={blue}>↗ 刷新</Text>)}
   </HStack>
- if(simple)return summaryPanel(layout,available,board,header,state,time,!stable&&trial!=='C',block)
+ if(simple)return summaryPanel(layout,available,board,header,state,time,!!param550?.tint&&!stable&&trial!=='C',block)
  const shades=['#145BA1','#2881CC','#59A4DB','#82BFE7','#A5D4EF','#C7E4F7']
  const darkShades=['#A2D9FF','#6AB6F0','#458CCB','#346C9F','#305680','#263F62']
  const sw=available
@@ -1027,7 +1031,11 @@ function nodePalette(rows:ReturnType<typeof flowLayout>['shown']){
 function summaryPanel(layout:ReturnType<typeof flowLayout>,available:number,board:any,header:any,state:string,time:string,tintRows:boolean,block?:Block620){
  const {down,up,muted,ink,card,line,amber}=theme500
  const {shown,pct,distribution,compact,columns}=layout
- const {amount,share,gutter,dot,leading,space,barHeight}=columns
+ const {amount,share,gutter,dot,space}=columns
+ // Keep the existing selection and wrap budget. Only redistribute space in the rendered rows.
+ const leading=columns.leading+(!compact&&h528>=590?Math.min(1.5,10/Math.max(1,shown.length)):0)
+ const barHeight=compact?5:6.5
+ const received={light:'#395D83',dark:'#ADCAE9'},sent={light:'#625684',dark:'#CAC0E6'}
  const colors=nodePalette(shown)
  const parts=distribution.map((v,i)=>({i,v})).filter(x=>x.v>0)
  const gap=0.8
@@ -1065,8 +1073,8 @@ function summaryPanel(layout:ReturnType<typeof flowLayout>,available:number,boar
       <Capsule frame={{width:dot,height:dot}} fill={colors[i]}/>
       <Text font={x.font} fontWeight={x.kind?'medium':'semibold'} foregroundStyle={warn?amber:x.kind?muted:ink} frame={{minWidth:0,maxWidth:'infinity',alignment:'leading'}}>{x.name}</Text>
       <Text font={fs} monospacedDigit lineLimit={1} minScaleFactor={0.7} fontWeight="medium" foregroundStyle={x.kind?muted:ink} frame={{width:share,alignment:'trailing'}}>{pct[i]}</Text>
-      <Text font={fs} fontWeight="medium" monospacedDigit lineLimit={1} minScaleFactor={0.7} foregroundStyle={x.kind?muted:down} frame={{width:amount,alignment:'trailing'}}>{flowBytes(x.down)}</Text>
-      <Text font={fs} fontWeight="medium" monospacedDigit lineLimit={1} minScaleFactor={0.7} foregroundStyle={x.kind?muted:up} frame={{width:amount,alignment:'trailing'}}>{flowBytes(x.up)}</Text>
+      <Text font={fs} fontWeight="medium" monospacedDigit lineLimit={1} minScaleFactor={0.7} foregroundStyle={x.kind?muted:received} frame={{width:amount,alignment:'trailing'}}>{flowBytes(x.down)}</Text>
+      <Text font={fs} fontWeight="medium" monospacedDigit lineLimit={1} minScaleFactor={0.7} foregroundStyle={x.kind?muted:sent} frame={{width:amount,alignment:'trailing'}}>{flowBytes(x.up)}</Text>
     </HStack>
   }).flatMap((row,i)=>i===first&&i>0?[<Capsule key="subtotal" fill={line} frame={{height:0.5}}/>,row]:[row])}
   </VStack>)
