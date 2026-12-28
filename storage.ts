@@ -1,7 +1,7 @@
 // 设置、按请求口径隔离的缓存与启动记录编解码
 import { vault } from './client'
 
-export const radarVersion='8.0.0'
+export const radarVersion='8.0.7'
 export const radarLabel='v'+radarVersion.replace(/\.0$/,'')
 export const hour=3600000, prefix='loon.radar.share.470.'
 const storage504=(key:string)=>prefix+(/^(?:access521|part520|env520|partial520|quick451|post452|diag452|next454|regularLog474|regular474|manual451|wake500|boot500|lastIssue451|nodeBoard510|upgrade5300|sync5300|peer5300|budget5300|basic451|reset523)/.test(key)?'instance504.':'')+key
@@ -66,7 +66,7 @@ export const epoch525=()=>choice525()?.epoch||'initial'
 // can still read their own object history. Never compact unknown rows.
 export const wakeKey=(key:string,legacy=false)=>(legacy?'manual451.wake533.':'manual451.wake534.')+key.slice(7)
 
-const wakeVersions=new Set([radarVersion,'7.9.2','7.9.1','7.9.0','7.8.0','7.7.0','7.6.0','7.5.0','7.4.0','7.3.0','7.2.0','7.1.0','7.0.0','6.9.0','6.8.0','6.7.0','6.6.0','6.5.0','6.4.0','6.3.0','6.2.0','6.1.0','6.0.0','5.9.0','5.8.0','5.7.0','5.6.0','5.5.1','5.5.0','5.4.2','5.4.1','5.4.0','5.3.5','5.3.4'])
+const wakeVersions=new Set([radarVersion,'8.0.6','8.0.5','8.0.4','8.0.3','8.0.2','8.0.1','8.0.0','7.9.2','7.9.1','7.9.0','7.8.0','7.7.0','7.6.0','7.5.0','7.4.0','7.3.0','7.2.0','7.1.0','7.0.0','6.9.0','6.8.0','6.7.0','6.6.0','6.5.0','6.4.0','6.3.0','6.2.0','6.1.0','6.0.0','5.9.0','5.8.0','5.7.0','5.6.0','5.5.1','5.5.0','5.4.2','5.4.1','5.4.0','5.3.5','5.3.4'])
 export function packWake(w:any,anchor:number){
  if(!wakeVersions.has(w?.version)||!Number.isSafeInteger(w.at)||typeof w.tag!=='string'||!w.tag.startsWith(w.at+'-'))return w
  const flags=(w.fast?1:0)|(w.peer?2:0)|(w.auto535?4:0)|(w.returned?8:0)|

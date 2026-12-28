@@ -2,7 +2,7 @@
 
 **[一键导入最新版](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Flatest%2Fdownload%2FLoonRadar-Share.scripting%22%5D)**　·　[下载最新版 .scripting](https://github.com/zinhan666/LoonRadar/releases/latest/download/LoonRadar-Share.scripting)　·　[历史版本](https://github.com/zinhan666/LoonRadar/releases)
 
-**v8.0.0 通用分享版**　脚本名沿用 **Loon Radar Share 504**。首次使用请先[安装并连接 Loon](#1安装)。已有小组件可直接[核对升级结果](#更新后检查桌面)。
+**v8.0.7 通用分享版**　脚本名沿用 **Loon Radar Share 504**。首次使用请先[安装并连接 Loon](#1安装)。已有小组件可直接[核对升级结果](#更新后检查桌面)。
 
 [出口 IP 与地图](#出口-ip-与地图)　·　[顶部时间](#如何看顶部的两个时间)　·　[定时维护](#可选定时维护)　·　[提交后桌面仍旧](#提交返回后桌面仍旧)　·　[版本校验](#6版本与校验)
 
@@ -18,13 +18,13 @@
 
 需要指定版本时，请按标签选择安装包。各版附件同名，请根据发布页和 SHA-256 辨别。回退前请备份当前脚本，旧版可能无法读取新版缓存和新选项。
 
-[v8.0.0 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v8.0.0)　·　[仅导入 v8.0.0](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.0.0%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v8.0.0](https://github.com/zinhan666/LoonRadar/releases/download/v8.0.0/LoonRadar-Share.scripting)
+[v8.0.7 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v8.0.7)　·　[仅导入 v8.0.7](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.0.7%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v8.0.7](https://github.com/zinhan666/LoonRadar/releases/download/v8.0.7/LoonRadar-Share.scripting)
 
 [v5.4.1 R2 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v5.4.1)　·　[仅导入 v5.4.1](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.4.1%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v5.4.1](https://github.com/zinhan666/LoonRadar/releases/download/v5.4.1/LoonRadar-Share.scripting)
 
 ## 更新后检查桌面
 
-1. 在 Scripting 中打开 **Loon Radar Share 504**，在「诊断 → Loon 环境检查」核对版本 **8.0.0**。确认「概览 → 基础快照」有近期数据。
+1. 在 Scripting 中打开 **Loon Radar Share 504**，在「诊断 → Loon 环境检查」核对版本 **8.0.7**。确认「概览 → 基础快照」有近期数据。
 2. 长按每块组件，选「编辑小组件」，核对脚本名。参数留空即可跟随全局设置。要单独指定地图或排行布局，请看[参数示例](#出口-ip-与地图)。
 3. 在「概览 → 桌面绑定与刷新」点「重读提交记录」。逐个尺寸对照启动版本、提交版本和桌面时间。大号与竖屏超大号各有自己的记录。
 4. 某个尺寸还没有新版启动时，可点一次「请求刷新所有尺寸」。已有新版提交但仍显示旧数据时，请先[核对实例和画面码](#提交返回后桌面仍旧)，避免连续重载干扰下一轮判断。
@@ -227,6 +227,8 @@ C 至 F 的界面对照仅作用于大号和竖屏。E 和 F 不自行采集，�
 
 ### 按实例追踪刷新
 
+大号记录会标明原生、地图合成或退避回退等提交路径。若同一实例在 10 秒内多次返回同一份统计，报告会汇总保留记录中的次数。出现异步拒绝时，先核对图层名称及退避截止时间。保留原卡，等下一轮自然刷新后比较桌面版本和统计时间。接口返回只说明脚本完成了提交，无法证实桌面已经换图。
+
 1. 长按桌面组件，选「编辑小组件」。同尺寸多个组件可分别填 `p1`、`p2`、`p3`、`p4`。例如大号填 `p1`，竖屏填 `p2 summary` 或 `p2 classic`。同尺寸同标记共用记录，留空仍用默认记录。
 2. 保持原尺寸，先记下桌面画面码和快照时间，再打开「诊断 → 刷新诊断 → 按实例追踪刷新」。选择实例和维护批次，对照采样、共享复读、登记、重载申请、组件启动、读取、组装和提交返回。若某轮没有匹配启动，也要检查日志保留范围。
 3. 使用编号后，小、中、大号在标题位置显示标记和画面码，竖屏通常在节点栏显示，独立地图看顶栏。使用默认实例时，可在「诊断 → 竖屏恢复」开启「大号与竖屏显示核对码」。记录中的四位码与同一实例桌面画面相符时再确认。
@@ -245,9 +247,9 @@ C 至 F 的界面对照仅作用于大号和竖屏。E 和 F 不自行采集，�
 
 ## 6　版本与校验
 
-- 通用分享版 **v8.0.0**，脚本名 **Loon Radar Share 504**。
-- 安装包 [LoonRadar-Share.scripting](https://github.com/zinhan666/LoonRadar/releases/download/v8.0.0/LoonRadar-Share.scripting)，共 683,739 字节。
-- SHA-256 为 `9254cf894cbf8ee2c8beca09e56b3b4f95c8c78c9ebdd00b9202a7b218c27940`。
+- 通用分享版 **v8.0.7**，脚本名 **Loon Radar Share 504**。
+- 安装包 [LoonRadar-Share.scripting](https://github.com/zinhan666/LoonRadar/releases/download/v8.0.7/LoonRadar-Share.scripting)，共 688,795 字节。
+- SHA-256 为 `175094280fa6eb6a741d3cb5d0d5b5b647aeb70f4d1c9e4aebaf777b21df5cda`。
 - [查看本版说明与验证范围](REVIEW.md)　·　[返回仓库首页](README.md)　·　[回退到 v5.1.9](https://github.com/zinhan666/LoonRadar/releases/tag/v5.1.9)
 
 ## 超大号仍显示旧版本
@@ -272,6 +274,9 @@ C 至 F 的界面对照仅作用于大号和竖屏。E 和 F 不自行采集，�
 - **其他时间**　内存、节点排行、IP、延迟与下载分别采样。「节点流量」旁的刷新按钮按当前范围重算，双箭头切换范围。
 
 ## 平台复查与隧道重启
+
+- 自动补测会在时间足够、出口无需优先补采时，给此前因时间不足延后的 ChatGPT 或 Claude 留出一次机会。遇到限流或窗口过短仍会推迟。
+- 出口自动补采会优先尝试线路允许且未在冷却的来源。如果已有可用地址、本轮剩余时间很短，评分等信息可留待后续补齐。
 
 - 分区显示 6/6 表示六项均有记录。部分可用、待登录和需要验证会计入「待核」。超时和连接失败计入异常。「待补」表示暂缺有效结果，已测数量包含待核项。标题旁的短进度条反映本区记录数量，达到 6/6 后收起。若显示「稍后补测」，说明本轮时间不足，后续获准运行时再按预算检测。需要复查时点该分区的「检测」。
 - 组件待补超过 8 项时一轮最多检测 4 项，否则最多 3 项。独立维护每轮最多 4 项。执行窗口过短时可延后，持续没有进展时会拉长间隔。检测会访问外部服务，并受限流与线路复核影响。

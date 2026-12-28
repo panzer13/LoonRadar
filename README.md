@@ -13,11 +13,11 @@
 
 [快速开始](#快速开始)　·　[小号与中号](#小号与中号)　·　[应用内界面](#应用内界面)　·　[定时维护](#设置定时维护)　·　[桌面仍显示旧数据](USAGE.md#提交返回后桌面仍旧)
 
-## v8.0.0 更新
+## v8.0.7 更新
 
-- **竖屏超大号**　五项统计留出更多间距，节点排行保留彩点和分色总条，默认收起行底色。想恢复占比底色，可在标准单行排行的组件参数中加 `tint`，例如 `p1 map summary tint`。
-- **AI 服务和流媒体**　检测进度移到标题里的计数旁。竖屏宽度足够时会标明「含 1 项待核」等提示，待核项已计入已测数量。点击标题或「检测」可重测本区。
-- **升级与刷新**　改进跨版本组件启动、旧画面追踪与提交记录处理。保留半幅地图、原生交互和原脚本名 `Loon Radar Share 504`。
+- **大号与竖屏刷新**　短时间重复收到同一份统计时，减少重复图层合成。合成失败后保留原生布局和交互，退避期间不反复尝试。大号地图简化接近直线的曲线，保留原有地图和标注。
+- **刷新诊断**　「按实例追踪刷新」新增大号提交路径和短时间重复返回次数。遇到旧画面时，可结合版本、统计时间和画面码核对。
+- **AI 与出口 IP**　优先安排此前因时间不足而推迟的 AI 检测。首选 IP 来源处于冷却期或线路不可用时，尽早尝试可用来源。保留原有批次上限和刷新频率。
 
 **核对刷新**　标题栏的「统计」时间对应请求统计采样。绿色时钟显示隧道运行时长。接口返回后，iOS 仍需调度桌面重绘。若桌面长时间未变，可在「诊断 → 按实例追踪刷新」核对同一实例的画面码。[查看排查步骤](USAGE.md#按实例追踪刷新)
 
@@ -88,7 +88,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v8.0.0 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.0.0) · [导入指定版 v8.0.0](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.0.0%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.0.0](https://github.com/zinhan666/LoonRadar/releases/download/v8.0.0/LoonRadar-Share.scripting)
+- [v8.0.7 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.0.7) · [导入指定版 v8.0.7](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.0.7%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.0.7](https://github.com/zinhan666/LoonRadar/releases/download/v8.0.7/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。平台图标与离线地图均随安装包提供。
 
 <details>

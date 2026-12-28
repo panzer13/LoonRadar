@@ -9,7 +9,9 @@ import { previousBase, savedBoard } from './traffic'
 export function schedule(run:Run){
   const d=ownDiagV53.get(run)||get('diag452'+run.size),priorTarget=versioned('next454'+run.size)
   const context=priorRuns531.get(run)
-  const last=priorTarget?.version===run.version&&(!priorTarget.slot||priorTarget.slot===run.slot)?
+  const discarded=context?.discarded801
+  const last=priorTarget?.version===run.version&&(!discarded||priorTarget.at!==discarded)&&
+    (priorTarget.slot||'默认')===(run.slot||'默认')?
     priorTarget:context?.plan||null
   const now=Date.now()
   const auth=/授权|配置|先运行设置/.test(d?.mcp||'')
@@ -126,15 +128,21 @@ export function nextRefresh(run:Run){
 }
 
 // A foreground recovery can replace the very record the user came to inspect.
+// The size-wide plan and receipt are separate writes. An interrupted write
+// can leave a different slot's plan even when the last receipt is missing.
+export function samePlan803(plan:any,slot?:string){
+ return !!plan&&(plan.slot||'默认')===(slot||'默认')
+}
+
 export function overdue535(size:string,p:any,now=Date.now(),plan?:any){
  if(!p?.card||p.version!==radarVersion||!p.basic||p.basic>now-300000)return false
  if(plan===undefined)plan=versioned('next454'+size)
- if(!Number.isFinite(plan?.at)||!Number.isFinite(plan?.date)||plan.date<=0||plan.date<p.basic||plan.at<p.begin)return false
+ if(!samePlan803(plan,p.slot)||!Number.isFinite(plan?.at)||!Number.isFinite(plan?.date)||plan.date<=0||plan.date<p.basic||plan.at<p.begin)return false
  return plan.date<=now
 }
 
 export function hold536(size:string,p:any,now:number,n=versioned('next454'+size)){
- return p?.version===radarVersion&&n?.at>=p.begin&&n.date>now&&n.date<=now+1800000&&
+ return p?.version===radarVersion&&samePlan803(n,p.slot)&&n?.at>=p.begin&&n.date>now&&n.date<=now+1800000&&
    (n.why==='等待授权'||n.why==='基础异常退避'||n.failures>0)
 }
 
@@ -152,6 +160,13 @@ export function quietUpgrade792(k:string,p:any,d:any){
      versioned(upgradeKey792(k)))return false
   const order=(v:string)=>v.split('.').reduce((n,s)=>n*1000+Number(s),0)
   return order(p.version)<order(radarVersion)
+}
+
+// Old installs stored only a timestamp. Keep a short overlap guard for
+// those writes and rejected reloads, not an entire five-minute cooldown.
+export function upgradeHeld801(){
+  const p=get('upgrade5300')
+  return recent(p?.when,p?.version===radarVersion&&!p.rejected?300000:15000)
 }
 
 export function canRequestUpgrade792(k:string,p:any,d:any){

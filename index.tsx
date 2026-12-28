@@ -1,4 +1,4 @@
-import {radarLabel,view550,saveView550} from './storage'
+import {radarLabel,view550,saveView550,versioned,memo} from './storage'
 import { prepareDelivery546 } from './delivery'
 import { health551, noteUpgrade792, audit525, autoCoverage, automaticCount, batchesV53, beforeOpen546, binding470, compareIntervals, confirmV53, cooperation526, delivery532, deliveryStatus546, diagnostics, instanceReportV53, intervalSummary, maintenanceState523, optionsV53, recover518, reshow531, seenOptionsV53, sourceCounts523, tapInfo } from './diagnostics'
 import { deep, diagnose, environment520, sampleDetails, serviceDetails, speedIP, summary520, type DeepMode } from './inspection'
@@ -748,6 +748,7 @@ async function main() {
         beforeOpen546()
         let recovered=false,maintained=false
         try{maintained=await maintain518(false,true)}catch{}
+        const checkingSince=Date.now()
         try{recovered=await recover518(maintained,true)}catch{}
         // Count an upgrade reload as the foreground opening too. Otherwise
         // immediately reopening Settings would request every timeline again.
@@ -755,11 +756,16 @@ async function main() {
         if(recovered||maintained||opening){
           const id=maintained?prepareDelivery546('前台维护'):''
           if(id)try{reloadV53(id)}catch{}
+          const recovery=recovered?versioned('upgrade5300'):null
           if(!maintained||id)try{
             await Widget.reloadAll()
             if(maintained)maintenanceResult(true,'前台维护',id)
             try{noteUpgrade792()}catch{}
-          }catch{if(maintained)maintenanceResult(false,'前台维护',id)}
+          }catch{
+            if(maintained)maintenanceResult(false,'前台维护',id)
+            else if(recovery?.when>=checkingSince&&versioned('upgrade5300')?.when===recovery.when)
+              memo('upgrade5300',{...recovery,rejected:true})
+          }
         }
       }
     }catch{}

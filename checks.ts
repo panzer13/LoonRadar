@@ -441,7 +441,13 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
     prior600.card&&!prior600.fallback&&(!prior600.slot||prior600.slot===run.slot)&&
     prior600.basic===old?.when&&run.source==='常规'&&routine539(run)&&!run.handoff546&&
     (!run.targetAt||run.targetAt>run.begin))
-  const repeat600=!!(samePrior&&recent(old?.started,90000)&&reusable531(old)&&
+  // Two near-identical host callbacks can be followed by another early wake
+  // minutes later. Keep the absolute deadline. No reuse in the final minute,
+  // after a partial update, or past reusable531's five-minute sample limit.
+  const early802=!!(samePrior&&!run.trial&&prior600.burst802&&prior600.returnedAt&&
+    run.targetAt>Date.now()+60000&&run.targetAt<=old.started+360000&&
+    !prior600.direct540&&!expired541(old))
+  const repeat600=!!(samePrior&&(recent(old?.started,90000)||early802)&&reusable531(old)&&
     (old.st.flowMode!=='rule'||!!(matchedRoutes=cachedRoutes(old))?.paths?.slice(0,targets.length).some(Boolean)))
   // An old native callback can finish last. Only the immediate successor
   // of the returned, newer frame may replay its still-current generation.
@@ -491,7 +497,7 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
     if(upgrade792||overlap760||direct540||protected531||catchup555||sync558||afterPart559)retryAt=Math.min(retryAt||Infinity,Date.now()+300000)
     // After a timeout the first useful card has priority. On a *later* routine
     // portrait wake repair a missing ranking once, never on a tap or handoff.
-    if(repeat600&&!protected531&&!afterPart559&&onStats&&!priority527()&&flowScope()===0&&
+    if(repeat600&&!early802&&!protected531&&!afterPart559&&onStats&&!priority527()&&flowScope()===0&&
        run.size==='竖屏'&&watched527('竖屏')&&!recent(savedBoard(0,true)?.at,600000)&&
        old.stats.nodes&&Number.isSafeInteger(old.stats.neId)&&!old.stats.undated525&&
        Date.now()-run.begin<1300){
@@ -503,7 +509,7 @@ export async function frame(run:Run,large:boolean,onStats?:(s:any,reserve:boolea
     }
     if(repeat600)retryAt=Math.min(run.targetAt||old.started+300000,retryAt||Infinity)
     const kind=upgrade792?'升级快照直读':overlap760?'旧帧较晚返回后直读':repeat600?'同一快照直读':direct540?'新代次直读':protected531?'重复启动直读':afterPart559?'分项后直读':sync558?'协同快照直读':catchup555?'落后尺寸直读':'维护快照直读'
-    const note=afterPart559?'统计已恢复，读取完整新快照':catchup555?'先提交共享快照，排行和平台另行复查':'复用共享快照，分项按期复查'
+    const note=early802&&repeat600?'连续启动后复用，按原目标复查':afterPart559?'统计已恢复，读取完整新快照':catchup555?'先提交共享快照，排行和平台另行复查':'复用共享快照，分项按期复查'
     markWidget(run,kind,{repeat600,afterPart559,sync558,catchup555,basic:old.when,mcp:'正常',cache:'优先渲染',
       skipFill:true,untested:pending,unresolved:missing>0,pending:pending+missing,retryAt,note})
     log526(run,kind+' · '+note)

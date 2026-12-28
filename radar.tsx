@@ -64,31 +64,33 @@ function bar(ratio:number,tint:any,width:number,height=2){
    {v>0?<Capsule fill={tint} frame={{width:width*v,height}}/>:null}
   </ZStack>
 }
-function metric(gap:number,name:string,value:string,ratio?:number,color=blue) {
+function metric(gap:number,name:string,value:string,ratio?:number,color=blue,flat=false) {
   const m=/^([0-9.,]+)\s+([A-Za-z]+)$/.exec(String(value))
-  return <VStack alignment="center" spacing={gap} frame={column}>
-    <Text font={ui542.label} fontWeight="medium" foregroundStyle={muted} frame={{height:13}} lineLimit={1} minScaleFactor={0.75}>{name}</Text>
-    <VStack spacing={1} frame={{height:17}}>
-      <HStack spacing={2} frame={{height:13}}>
+  const number=<HStack spacing={2} frame={{height:13}} {...(flat&&ratio==null?{padding:{top:0.5,bottom:3.5}}:{})}>
        <Text font={ui542.value} fontWeight="bold" monospacedDigit foregroundStyle={ink} lineLimit={1} minScaleFactor={0.67}>{m?m[1]:value}</Text>
        {m?<Text font={8.5} fontWeight="medium" foregroundStyle={muted} lineLimit={1} minScaleFactor={0.7}>{m[2]}</Text>:null}
       </HStack>
+  return <VStack alignment="center" spacing={gap} frame={column}>
+    <Text font={ui542.label} fontWeight="medium" foregroundStyle={muted} frame={{height:13}} lineLimit={1} minScaleFactor={0.75}>{name}</Text>
+    {flat&&ratio==null?number:<VStack spacing={1} frame={{height:17}}>
+      {number}
       {ratio!=null?bar(ratio,color,Math.max(28,Math.min(48,(((Number((Runtime as any).Widget?.displaySize?.width)||340)-50)/5)*.68)),2):<Capsule fill="clear" frame={{width:4,height:2}}/>}
-    </VStack>
+    </VStack>}
   </VStack>
 }
 // Keep the same five column widths across sizes.
-export function statistics558(p:{aggregate:boolean,connected:boolean,download:string,upload:string,count?:number,active?:number,memory:string,memRatio?:number},vertical=7){
+export function statistics558(p:{aggregate:boolean,connected:boolean,download:string,upload:string,count?:number,active?:number,memory:string,memRatio?:number,portrait?:boolean},vertical=7){
   const gap=vertical>=8?5:3
+  const cell=(label:string,value:string)=>metric(gap,label,value,undefined,blue,p.portrait===true)
   const pct = Math.round(Math.min(1,Math.max(0,p.memRatio ?? 0))*100)
   return <HStack spacing={3} padding={{horizontal:6,vertical}} background={panel()}>
-      {metric(gap,p.aggregate?'会话流量':'累计下载',p.download)}
+      {cell(p.aggregate?'会话流量':'累计下载',p.download)}
       {divider(24)}
-      {metric(gap,'累计上传',p.upload)}
+      {cell('累计上传',p.upload)}
       {divider(24)}
-      {metric(gap,p.connected?'连接总数':'请求总数',p.count==null?'—':Number(p.count).toLocaleString('en-US'))}
+      {cell(p.connected?'连接总数':'请求总数',p.count==null?'—':Number(p.count).toLocaleString('en-US'))}
       {divider(24)}
-      {metric(gap,'活跃请求',p.active==null?'—':Number(p.active).toLocaleString('en-US'))}
+      {cell('活跃请求',p.active==null?'—':Number(p.active).toLocaleString('en-US'))}
       {divider(24)}
       {metric(gap,p.memRatio==null?'内存':'内存 '+pct+'%',p.memory,p.memRatio,pct>=75?red:pct>=60?amber:blue)}
     </HStack>
@@ -155,7 +157,7 @@ function atlasEntry550(ip:any,region:boolean){
 // Offline world overview. No exit marker, city labels or atlas file when the region is unknown.
 const world780={key:'@world',land:">,`@#XB;SC\\*D4!F<$FCUE+UD[JG+EFK3E[<EC3DCVB[8CSJC;QB+<?CTB*SC\"^E\"JCRHCZ7C*VAJNC:*F:1E*2F\"=FJ.IZ/J!`JB5JI`KR)K9^N1POIVNI`XJ-Y2AW:IWC'VJQW:BTJLT\"ZU+#U#ZS3GT<-T$BRDHS5'RM0QU!RMGOT?N%2L\\DH\\*JTDH5#F,+H-'IM*FNZD'=BE>AE6?E>>,`{6X:5.H3%_3M22U2/LP.L$.\\B.<2.2K+ZL,BE*JW)ZZ+2L*:7,:%2B52Z-4*44B#5236*,3RM53'6:A8Z_8S%73)5[87;,7[95#N3T:3D*1\\+0TC1,Q2DF2]/4U#4U/5%$6=)8->7]Q:]]6X:{V/5S'=SFUW60X6EY&.YV^W7KV/5{;YA:Y??9D>1G>\"'=\"(>\"):RJ:*$7AO;YA{5J#7Z'7ZD6::72/5J#{9)A69U59T7)F5)D9)A{Z6.WEYW5NYEXZ6.{U5;U5IT=YSEFU5;{3J*1Z.12$3!_3J*{H6_H>@I63H6_{H[UHK4H+5H[U{Q-:S%UR]_Q-:{@*NA+&@#*@*N{U;^V3SV3FVSZU;^{)*-*26)B<(R9)*-{=R5?\":=R==R5{1Y^0R&0:#0Q[1Y^{5)O5!D6!K5)O",
  urban:'',lakes:'',water:'',roads:'',rail:'',divisions:'',relief:'',depth:'',names:'',level:'全球示意'}
-function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h:number,skin:string,focus=false,caption='',history=0,textEnd=0,half=false){
+function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h:number,skin:string,focus=false,caption='',history=0,textEnd=0,half=false,simplifyNative807=false){
  const ink=(light:string,dark:string):any=>skin==='light'?light:skin==='dark'?dark:{light,dark}
  const land=ink('#D4E9D4','#224140'),town=ink('#F4F1E9','#33475B'),sea=ink('#ABD8F4','#0D263D')
  const coast=ink('#78B4D1','#4A8297'),road=ink('#FFFFFF','#91AFC4'),casing=ink('#BC945A','#172E41')
@@ -201,6 +203,11 @@ function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h
   const draw=(p:any)=>{
    const step=3,band=path===data.depth||path===data.relief
    const curves=typeof p.addQuadCurve==='function'
+   // Replace only near-straight quadratic arcs in both native half-maps.
+   // Keep endpoints and drawing order, including closed contours. A control
+   // within 0.64 pt of the chord bounds the arc deviation to 0.32 pt.
+   const slim=simplifyNative807&&half&&!neutral&&curves&&typeof NativePath==='function'&&p instanceof NativePath
+   let start:any
    for(const raw of path.split('{')){
     const run=neutral?raw:trim(raw)
     let prev:any=null
@@ -208,15 +215,25 @@ function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h
     const a=run.charCodeAt(j)-33,b=run.charCodeAt(j+1)-33
     const x=((a<<3)|(b>>3))/511,y=(((b&7)<<6)|(run.charCodeAt(j+2)-33))/511
     const v={x:x*dw,y:y*dh}
-    if(!prev)p.move(v)
+    if(!prev){p.move(v);start=v}
     else if(!curves)p.addLine(v)
     else {
       // One quadratic per vertex. Leave the clipped edges and long segments straight.
       const close=band||Math.abs(prev.x-v.x)+Math.abs(prev.y-v.y)<dw*.088
       const edge=prev.x===0||prev.x===dw||prev.y===0||prev.y===dh
       const t=j===step||edge||!close?0:band?.5:.44
-      if(t)p.addQuadCurve({x:prev.x+(v.x-prev.x)*t,y:prev.y+(v.y-prev.y)*t},prev)
-      else if(j>step)p.addLine(prev)
+      if(t){
+        const end={x:prev.x+(v.x-prev.x)*t,y:prev.y+(v.y-prev.y)*t}
+        let line=false
+        if(slim){
+          const dx=end.x-start.x,dy=end.y-start.y,vx=prev.x-start.x,vy=prev.y-start.y
+          const len=dx*dx+dy*dy,cross=vx*dy-vy*dx,dot=vx*dx+vy*dy
+          line=len>0&&dot>=0&&dot<=len&&cross*cross<=.4096*len
+        }
+        if(line)p.addLine(end)
+        else p.addQuadCurve(end,prev)
+        start=end
+      }else if(j>step){p.addLine(prev);start=prev}
       if(j+step===run.length)p.addLine(v)
     }
     prev=v
@@ -524,7 +541,7 @@ export function Radar(p:any) {
     const memo=p.mapFrame700
     const key=JSON.stringify([entry.key,w,h,skin,focus,caption,state,end,half])
     if(memo?.key===key)return memo.view
-    const view=region550(entry,w,h,skin,focus,caption,state,end,half)
+    const view=region550(entry,w,h,skin,focus,caption,state,end,half,half)
     if(memo){memo.key=key;memo.view=view;memo.bitmap=undefined}
     return view
   }
@@ -863,6 +880,7 @@ export function Radar(p:any) {
       <VStack alignment="leading" spacing={2} frame={flex}>
         <Text font={wide?10:ui542.label} frame={{height:12}} fontWeight="semibold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.75}>{name}</Text>
         {p.compactRetry?<Text font={ui542.caption} lineLimit={1} minScaleFactor={.65} frame={{height:10}} foregroundStyle={tint}>{detail?detail+' · '+state:state}</Text>:
+        !detail?<Text font={ui542.caption} fontWeight="medium" foregroundStyle={tint} frame={{height:10}} lineLimit={1} minScaleFactor={0.65}>{state}</Text>:
         <HStack spacing={2} frame={{height:10}}>
           {detail?<Text font={ui542.caption} foregroundStyle={secondary} lineLimit={1} minScaleFactor={0.7}>{detail}</Text>:null}
           <Text font={ui542.caption} fontWeight="medium" foregroundStyle={tint} lineLimit={1} minScaleFactor={0.65}>{detail?'· '+state:state}</Text>
