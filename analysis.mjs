@@ -258,11 +258,13 @@ for(const family of ['systemExtraLargePortrait']){
  const follow=api.startWidget(family)
  assert.ok(!follow.cold)
  cost=20
- // A valid six-minute-old board stays on the regular full collection path.
+ // A valid six-minute-old board now uses the cancellable full pass.
+ // It must register its cutoff and never launch the old unbounded callback.
  followStats={...base,kind525:'all',epoch525:api.epoch525(),at510:now}
  put('nodeBoard510v5.0',{scope:0,id:base.neId,at:now-6*minute,from:0,kind525:'all',epoch525:api.epoch525(),rows:[],partial:false})
  await api.frame(follow,true,()=>starts++)
- assert.equal(starts,1)
+ assert.equal(starts,0)
+ assert.equal(api.get('manual451.board814.0')?.target,followStats.at510)
  followStats=undefined
 }
 vault.clear()
@@ -529,13 +531,13 @@ assert.deepEqual(seen5210,[6,7,8,9,10,11])
 console.log('PASS response phases, AI deadline, 429, rolling queue and elapsed retry')
 
 vault.clear()
-for(const v of ['8.0.14',version]){
- const t=v==='8.0.14'?10:5
+for(const v of ['8.1.1',version]){
+ const t=v==='8.1.1'?10:5
  put('regularLog474.points.'+v+'.大',[now,now-t*minute,now-t*minute,now-30*minute])
 }
 put('wake500大',[0,10,10,40,41].map((t,i)=>({version,fast:i===4,at:now-t*minute})))
-assert.match(api.compareIntervals(),/v8\.0\.15  启动 10.0 \/ 20.0 \/ 30.0（2段）\n快照 5.0 \/ 15.0 \/ 25.0/)
-assert.match(api.compareIntervals(true),/v8\.0\.14  启动 无记录\n快照 10.0 \/ 15.0 \/ 20.0/)
+assert.match(api.compareIntervals(),/v8\.1\.2  启动 10.0 \/ 20.0 \/ 30.0（2段）\n快照 5.0 \/ 15.0 \/ 25.0/)
+assert.match(api.compareIntervals(true),/v8\.1\.1  启动 无记录\n快照 10.0 \/ 15.0 \/ 20.0/)
 assert.equal(api.lightCheckAt({ok:true,ip:{},host:'sample',when:now-30*minute}),now)
 api.commit(c,'ip',{ip:'sample'},false)
 now+=61*minute
@@ -568,7 +570,7 @@ assert.match(api.autoCoverage(),/自动写入 2\/12 · 其中有效 2\/12/)
 api.commit(c,'site6',{state:'超时',collector:'手动分区'},true)
 assert.match(api.autoCoverage(),/ChatGPT · 竖屏 .*可达/)
 assert.doesNotMatch(api.compareIntervals(),/v7\.9\.0 /)
-assert.doesNotMatch(api.compareIntervals(true),/v8\.0\.15 /)
+assert.doesNotMatch(api.compareIntervals(true),/v8\.1\.2 /)
 api.commit(c,'site1',{state:'限流',wait:3600000},true)
 api.commit(c,'ip',{ip:'sample'},false)
 now+=1000
@@ -605,7 +607,7 @@ for(const size of ['小','中','大','竖屏']){
   put('diag452'+size,{mcp:'正常',basic:now-age*minute})
   assert.equal(api.schedule(w).date-now,Math.max(10,15-age)*minute)
  }
- put('regularLog474.points.8.0.14.'+size,[now-22*minute,now-32*minute,now-32*minute,now-52*minute])
+ put('regularLog474.points.8.1.1.'+size,[now-22*minute,now-32*minute,now-32*minute,now-52*minute])
 }
 assert.equal(api.compareIntervals(true).split('快照 10.0 / 15.0 / 20.0（2段） · 距末次快照 22.0 分').length,5)
 put('autoSites5300.2',{version:'8.0.14',at:now-minute,valid:true,size:'大',state:'可达'})
