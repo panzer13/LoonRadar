@@ -174,7 +174,9 @@ function auxiliaryTiming8310(v?:AuxWindow8310){
  if(!v||!Number.isFinite(v.available))return ''
  const ms=(n?:number)=>n==null?'—':n+' ms'
  return '辅助窗口 '+ms(v.available)+' · 线路核对 '+ms(v.routeMs)+' · 复核预留 '+ms(v.reserve)+
-   '\n可用 '+ms(v.room)+' · 名额 '+(v.slots??'—')+' · 派发 '+(v.sent??0)+(v.short?' · 短窗单项':'')
+   '\n可用 '+ms(v.room)+' · 名额 '+(v.slots??'—')+' · 派发 '+(v.sent??0)+(v.short?' · 短窗单项':'')+
+   (v.written==null?'':' · 写入 '+v.written)+
+   (v.reason?'\n'+[v.decision==null?'':'决策时 '+ms(v.decision),v.reason,v.ipDue?'IP 全查到期':'',v.exit?'出口 '+v.exit:''].filter(Boolean).join(' · '):'')
 }
 
 export function maintenanceState523(){

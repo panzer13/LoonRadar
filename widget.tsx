@@ -10,14 +10,14 @@ import { boot481, healthLevel} from './snapshots'
 import { sites } from './platforms'
 import { beginFrame740, radarLabel, view550, get, hidden521, slot527, within } from './storage'
 import { fits546, pendingDelivery562, recordDelivery546} from './delivery'
-import { planBoard812, boardStamp, flowBytes, flowLayout, flowScope, includeDirectV53, ranges, selectBoard816, savedBoard, widgetBoard526 } from './traffic'
+import { planBoard812, boardStamp, flowBytes, flowLayout, flowScope, includeDirectV53, ranges, historicalBoard8311, selectBoard816, savedBoard, widgetBoard526 } from './traffic'
 import {Base532Intent,Range532Intent,DownloadIntent,IPRefreshIntent,RefreshIntent} from './app_intents'
 import { read, regionCode, groupLabel, measurement, speedReading, hasKey } from './client'
 import { plate814, pill814, portraitColumn814, cityLabel, resetControls531,controlMode,tapControl, theme500, ui542, PanelHeader, statistics558, failedService830, pendingService830, sectionStatus, purityTint558 } from './radar'
 import { simulated } from './exit'
 import { targets } from './probes'
 import * as Runtime620 from 'scripting'
-import { Link, VStack, HStack, ZStack, Text, Label, Image, Spacer, Capsule, RoundedRectangle, Button, Path, Script, Widget } from 'scripting'
+import { Link, VStack, HStack, ZStack, Text, Label, Image, LazyVGrid, Capsule, RoundedRectangle, Button, Path, Script, Widget } from 'scripting'
 const {green:GREEN,amber:ORANGE,blue:BLUE,ink:T1,muted:T2}=theme500
 const RED:typeof BLUE={light:'#B42A3D',dark:'#FF898E'}
 function fmtBytes(n?: number): string {
@@ -325,7 +325,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const mapWidth=Math.min(mapLimit,Math.round((w528-24)*(portrait ? .47 : .48)))
  const image=map&&ip&&(!old||sameExit)?map823(ip,p.display550,false,mapWidth,!!old):null
  const clock=(v:number)=>v>0?new Date(v).toTimeString().slice(0,5):'—'
- const stat=b?.stats?.at510||b?.times?.stats||saved812?.at510
+ const stat=saved812?.at510||b?.stats?.at510||b?.times?.stats
  const stale=!b?.complete||!stat||t-stat>=900000
  const narrow=w528<355, tight=!portrait&&h528<340
  // Large has no flexible ranking section. Its service grid takes the remaining height.
@@ -351,7 +351,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const speed=p.downTest?.ok?p.downTest.value+' Mbps':p.downTest?.reason||'待测速'
  const base=()=><HStack spacing={narrow?2:3} font={narrow?8.5:10} foregroundStyle={colorsByAge}
    padding={{horizontal:narrow?4:6,vertical:narrow?3:4}} background={pill814(theme500.soft)}>
-   <Text>{!stat?'待更新':stale?'缓存':'统计'}</Text><Image systemName="arrow.clockwise" font={narrow?9:11}/>
+   <Text>{!stat?'待更新':saved812?'历史':stale?'缓存':'统计'}</Text><Image systemName="arrow.clockwise" font={narrow?9:11}/>
    {stat?<Text fontWeight="semibold">{clock(stat)}</Text>:null}
  </HStack>
  const range=()=><Text font={9} foregroundStyle={BLUE} padding={{horizontal:6,vertical:3}}
@@ -359,20 +359,21 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const serviceSize=narrow?9.5:(portrait||roomy)?10.5:10
  const brand=['#DC303F','#3278C9','#139C57','#159DA7','#DD3542','#2385C5','#119473','#C8754E','#4788DA','#3366DE','#858595','#179A9C']
  const panelInset=portrait?(short||narrow?5:7):inset
- const serviceFrame={width:Math.floor(((w528-24-gap)/2-2*panelInset-3)/2),alignment:'center' as const}
+ const serviceWidth=Math.floor(((w528-24-gap)/2-2*panelInset-3)/2)
+ const rowGap=portrait?(short?2:3):tight?3:h528>=380?5:4
  const site=(i:number)=>{
    const state=!info||info.routeUnverified?'待核对':info.results?.[i]||info.why?.[i]||'待测'
    const area=info?.old?.[i]?'历史':info?.regions?.[i]
    const waiting=pendingService830(state)
    const prefix=area&&area!=='—'&&!info.routeUnverified&&!waiting?area+' · ':''
-   // Center the entire first line (dot + name) and the status on the same axis.
+   // Reserve the dot's advance only on the second paragraph, not a separate view.
    const detail=prefix+(state==='限时延后'?'延后检测':state)
    const tint=area==='历史'||waiting?undefined:
      failedService830(state)?RED:/可达|解锁/.test(state)?GREEN:ORANGE
-   return <Text key={'s'+i} frame={serviceFrame} foregroundStyle={tint} styledText={{content:[
+   return <Text key={'s'+i} foregroundStyle={tint} styledText={{content:[
      {content:'● ',font:8,foregroundColor:brand[i] as any},
      {content:sites[i][0]+'\n',font:serviceSize,fontWeight:'semibold',foregroundColor:'label'},
-     {content:detail,font:narrow?8.5:9}]}}/>
+     {content:detail,font:narrow?8.5:9,paragraphStyle:{firstLineHeadIndent:8}}]}}/>
  }
  const risk=ip?.risk&&ip.risk!=='未知'?ip.risk:'风险待核'
  const up=Number.isFinite(p.uptime)&&p.uptime>=0?Math.floor(p.uptime):null
@@ -389,17 +390,17 @@ function lightView823(p:any,board:any,b:any,map:boolean){
    const {done:count,failed:issues}=sectionStatus(results,info?.old,first)
    const summary=(!narrow&&!issues?'已测 ':'')+count+'/6'+(count<6?'  待补 '+(6-count):'')+(issues?'  异常 '+issues:'')
    const title=first?'AI 服务':'流媒体'
-   return <VStack frame={servicePanel} alignment="center" foregroundStyle={T2} lineSpacing={short||tight?1:2} spacing={portrait?(short?2:3):tight?3:h528>=380?5:4}
+   return <VStack frame={servicePanel} alignment="leading" foregroundStyle={T2} lineSpacing={short||tight?1:2} spacing={rowGap}
      padding={panelInset} background={card}>
      <HStack spacing={3}>
-     {symbol(first?'sparkles':'play.rectangle.fill',portrait||roomy?11:10,first?theme500.purple:BLUE)}
-     <Text foregroundStyle={issues?RED:undefined} styledText={{content:[
-       {content:title+'  ',font:narrow?10:ui542.title,fontWeight:'bold',foregroundColor:'label'},
-       {content:summary,font:narrow?8:9}]}}/>
+       {symbol(first?'sparkles':'play.rectangle.fill',portrait||roomy?11:10,first?theme500.purple:BLUE)}
+       <Text font={narrow?10:ui542.title} fontWeight="bold" foregroundStyle="label">{title}</Text>
+       <Text font={narrow?8:9} frame={{maxWidth:"infinity",alignment:"trailing"}} foregroundStyle={issues?RED:undefined}>{summary}</Text>
      </HStack>
-     {[first,first+2,first+4].map(i=><HStack key={String(i)} frame={lineFrame} spacing={3} lineLimit={2}>
-       {site(i)}{site(i+1)}
-     </HStack>)}
+     <LazyVGrid columns={[{size:serviceWidth,spacing:3,alignment:"leading"},{size:serviceWidth,alignment:"leading"}]}
+       spacing={rowGap} lineLimit={2} frame={lineFrame}>
+       {[0,1,2,3,4,5].map(j=>site(first+j))}
+     </LazyVGrid>
    </VStack>
  }
  const tap={family:family471,slot,stamp:p.stamp,frame:run.begin}
@@ -424,6 +425,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  </HStack>
  const meta=ip?[...locality,ip.asn,route].filter(Boolean).join(' · '):route&&route!=='—'?'测速组 · '+route:''
  const tint=!ip||old?T2:ip.risk==='低风险'?GREEN:ip.risk==='高风险'?RED:ip.risk==='中风险'?ORANGE:T2
+ const hasRows=shown.length>0
  const stampBoard=board?boardStamp(board,stat,true):''
  const subtotal=stampBoard.endsWith('小计·总量待核')
  const note=stampBoard.replace(/·?小计·总量待核$/,'').replace(/^部分$/,'部分流量未归属').replace(/\s*·\s*/g,' · ')
@@ -450,9 +452,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
     {symbol('waveform.path.ecg',narrow?11:13,BLUE)}
     <Text foregroundStyle={T1} styledText={{content:[{content:'Loon Radar ',font:brandSize,fontWeight:'bold'},{content:radarLabel,font:narrow?7.5:8.5,foregroundColor:'secondaryLabel'}]}}/>
     {tapControl('base',()=><Button buttonStyle="plain" intent={Base532Intent({family:family471,slot,stamp:p.stamp,frame:run.begin})}>{base()}</Button>,base)}
-    <Spacer minLength={0}/>
-    {symbol('clock',narrow?9:10,GREEN)}
-    <Text font={caption} fontWeight="semibold" monospacedDigit foregroundStyle={GREEN}>{duration}</Text>
+    <Label systemImage="clock" title={duration} labelStyle="titleAndIcon" monospacedDigit frame={{maxWidth:"infinity",alignment:"trailing"}} font={caption} fontWeight="semibold" foregroundStyle={GREEN}/>
     {rule(12)}
     <Text font={caption} fontWeight="medium" foregroundStyle={BLUE}>{p.mode||'—'}</Text>
     {controlMode()!==3?<Link url={Script.createRunURLScheme((Script as any).name||(Script as any).metadata?.name||'Loon Radar Share 504',{view:'tap',task:'b1'})}>{symbol('gearshape',narrow?12:14,T2)}</Link>:null}
@@ -476,27 +476,28 @@ function lightView823(p:any,board:any,b:any,map:boolean){
    </HStack>
    {statistics558(p,w528,tight?4:short?6:roomy?8:small?7:10,compact||short?3:5)}
    {portrait?<VStack font={sz} foregroundStyle={T1} frame={{...stretch,maxHeight:'infinity'}} spacing={dense?1:h528<540?2:h528<580?3:4} padding={inset} background={card}>
-    <HStack spacing={5}>
+    <HStack frame={hasRows?undefined:leftFrame} spacing={5}>
       {symbol('chart.bar.fill',11,BLUE)}<Text font={12} fontWeight="bold" foregroundStyle={T1}>节点流量</Text>
       {tapControl('range',()=><Button buttonStyle="plain" intent={Range532Intent({family:family471,slot})}>{range()}</Button>,range)}
-      <Text frame={{...stretch,alignment:'trailing'}} styledText={{content:[
-        {content:subtotal?'小计  ':'',font:9,foregroundColor:'secondaryLabel'},{content:total,font:14.5,fontWeight:'bold'}]}}/>
+      {hasRows?<Text frame={{...stretch,alignment:'trailing'}} styledText={{content:[
+        {content:subtotal?'小计  ':'',font:9,foregroundColor:'secondaryLabel'},{content:total,font:14.5,fontWeight:'bold'}]}}/>:null}
     </HStack>
-    <Text frame={leftFrame} font={9} foregroundStyle={subtotal||/待刷新|历史|待核|复核|变化中/.test(note)?ORANGE:T2}>{[clock(board?.at),note,subtotal?'总量待核':''].filter(Boolean).join('  ·  ')}</Text>
-    {bands.length?<RoundedRectangle cornerRadius={3} frame={{height:5}} fill={bar}/>:null}
-    <HStack spacing={0} font={9} foregroundStyle={T2} fontWeight="semibold">
+    {hasRows?<Text frame={leftFrame} font={9} foregroundStyle={subtotal||p.oldBoard||/待刷新|历史|待核|复核|变化中/.test(note)?ORANGE:T2}>{[clock(board?.at),p.oldBoard&&!note.includes('历史')?'历史':'',note,subtotal?'总量待核':''].filter(Boolean).join('  ·  ')}</Text>:
+      <Text frame={{...center,...grow}} font={11} foregroundStyle={T2}>{ranges[flowScope()]+'暂无可用排行'}</Text>}
+    {hasRows&&bands.length?<RoundedRectangle cornerRadius={3} frame={{height:5}} fill={bar}/>:null}
+    {hasRows?<HStack spacing={0} font={9} foregroundStyle={T2} fontWeight="semibold">
      <Text frame={leftFrame}>节点</Text>
      <Text frame={{width:col*6,alignment:'trailing'}}>占比</Text>
      <Text frame={{width:col*9,alignment:'trailing'}} foregroundStyle={BLUE}>↓ 下载</Text>
      <Text frame={{width:col*9,alignment:'trailing'}} foregroundStyle={theme500.purple}>↑ 上传</Text>
-    </HStack>
+    </HStack>:null}
     {shown.flatMap((r,i)=>[r.kind&&i>0&&!shown[i-1].kind?<Capsule key={'rule'+i} frame={{height:.5}} fill={theme500.line}/>:null,<HStack key={String(i)} spacing={2} frame={{maxHeight:h528<540?18:h528<580?20:h528<640?23:27}}>
       <Text frame={leftFrame} styledText={{content:[
         {content:'● ',font:8,foregroundColor:colors[i].light as any},{content:r.name.replace(/[\r\n]/g,' '),font:sz+.5,fontWeight:r.kind?'medium':'semibold',foregroundColor:r.kind?'secondaryLabel':undefined}]}}/>
       {num(pct[i],flowBytes(r.down),flowBytes(r.up))}
     </HStack>])}
    </VStack>:null}
-   <HStack frame={portrait?stretch:grow} spacing={gap} multilineTextAlignment="center">{panel(0)}{panel(6)}</HStack>
+   <HStack frame={portrait?stretch:grow} spacing={gap} multilineTextAlignment="leading">{panel(0)}{panel(6)}</HStack>
  </VStack>
  chartInfo={b1823:map?2:1,map815:image?(old?'历史区域PNG':'区域PNG'):'无',icons815:'文字',tile813:!!image,warm813:!!image,
     route630:'原生',render814:2,sections814:portrait?5:4,rows:shown.length,segments:bands.length/2,ms:Date.now()-t,scope:board?.scope}
@@ -664,7 +665,9 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
       assemblingV53(mode555)
       boardAt=board?.at||0
       pending534=!!(board?.partial||board?.retryMissing)
-      const props={...headerState,display550:view550(),uptime,rows,delay,stamp,report,result,downTest,...totals()}
+      // Keep the historical fallback out of boardAt, deadlines and maintenance receipts.
+      const oldBoard=portrait&&chart550&&!board&&saved812?.reference?historicalBoard8311(scope,original,saved812.reference):undefined
+      const props={...headerState,oldBoard:!!oldBoard,display550:view550(),uptime,rows,delay,stamp,report,result,downTest,...totals()}
       const sample=stats?.at510||stamp
 
       const prior=(run as any).priorView760
@@ -681,9 +684,9 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
         original?.complete&&original.reused&&prior.basic===original.when&&
         prior.stat===sample&&prior.bridge>=prior.at&&priorEnd813>=prior.bridge&&
         priorEnd813<=run.begin&&run.begin-priorEnd813<=2000
-      const fallback=()=>lightView823(props,board,original,false)
+      const fallback=()=>lightView823(props,board||oldBoard,original,false)
       let view:any
-      try{view=lightView823(props,board,original,b1823===2)}catch{view=fallback()}
+      try{view=lightView823(props,board||oldBoard,original,b1823===2)}catch{view=fallback()}
       if(chartInfo){
         const p=original?.sample816
         const sample816=p&&{at:p.at,chain:p.chain,outcome:p.outcome,ms:p.ms,budget:p.budget,streak:p.streak,recover:p.recover,busy818:p.busy818}
@@ -698,7 +701,8 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
             if(pass===nativePass660)throw Error('数据范围已变化')
             board=undefined;return false
           }
-          if(!pass||board?.independent570){
+          if(oldBoard&&historicalBoard8311(scope,original,saved812?.reference)?.at!==oldBoard.at)return false
+          if(!pass||board?.independent570||oldBoard){
             const next=selectBoard816(scope,original,board,savedBoard).board
             if(next?.at!==board?.at||next?.independent570!==board?.independent570||
                next?.partial!==board?.partial||next?.retryMissing!==board?.retryMissing||next?.drift!==board?.drift){

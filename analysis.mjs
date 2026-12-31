@@ -12,7 +12,7 @@ const minute=60000, start=Date.UTC(2026,0,2,10),version=JSON.parse(readFileSync(
 let now=start,read
 class Clock extends Date {static now(){return now}}
 const vault=new Map()
-const api=runInNewContext(code+'\n;({epoch525,boardNeed814,repairBoard814,trial540,lightStandard823,setLightStandard823,reserveExit835,ownDiagV53,nextRefresh,includeDirectV53,setDirectV53,event538,peerPaused,recover518,overdue535,noteTap,queue532,receipt532,journalV53,distribution529,setDistribution529,dns,choose525,full525,audit525,stats525,maintenanceResult,priorityAI524,period523,choosePeriod523,maintenanceState523,summary520,maintain518,toggleMaintenance,latencyAuto,flowLayout,residualLabel,refreshBoard,chooseScope,flowScope,tunnelChanged,lightCheckAt,runSites,resultTimes,basic,latest502,previousBase,commit,item,retryTarget,tunnelBadge,get,memo,boot481,upgradeRequest,markWidget,startWidget,requestPeers,peerResult,schedule,balancedJobs,maintenanceOn,nodeBoard,rangeFrom,trafficPercent,boardStamp,savedBoard,frame,update,override:(f)=>{cachedRoutes=f.routes;report=f.report;backlog=f.backlog;basic=f.basic;autoRefresh=f.auto;context=f.context}})',{
+const api=runInNewContext(code+'\n;({history812,historicalBoard8311,scopeKey,selectBoard816,epoch525,boardNeed814,repairBoard814,trial540,lightStandard823,setLightStandard823,reserveExit835,ownDiagV53,nextRefresh,includeDirectV53,setDirectV53,event538,peerPaused,recover518,overdue535,noteTap,queue532,receipt532,journalV53,distribution529,setDistribution529,dns,choose525,full525,audit525,stats525,maintenanceResult,priorityAI524,period523,choosePeriod523,maintenanceState523,summary520,maintain518,toggleMaintenance,latencyAuto,flowLayout,residualLabel,refreshBoard,chooseScope,flowScope,tunnelChanged,lightCheckAt,runSites,resultTimes,basic,latest502,previousBase,commit,item,retryTarget,tunnelBadge,get,memo,boot481,upgradeRequest,markWidget,startWidget,requestPeers,peerResult,schedule,balancedJobs,maintenanceOn,nodeBoard,rangeFrom,trafficPercent,boardStamp,savedBoard,frame,update,override:(f)=>{cachedRoutes=f.routes;report=f.report;backlog=f.backlog;basic=f.basic;autoRefresh=f.auto;context=f.context}})',{
   success:()=>true,probe:async()=>({state:'可达'}),policies:async()=>[],Date:Clock,read:(...args)=>read(...args),vault,sources:[],targets:Array(12).fill('test'),indices:i=>[i],setTimeout,clearTimeout
 })
 {
@@ -1344,16 +1344,20 @@ console.log('PASS portrait summary isolates releases')
 // A short maintenance window gets a single eligible service, never a
 // widget-side retry. Both the initial and final route have to match.
 {
- const run=async(room,{owner=true,changed=false,ip=true,dns=true,slow=false,turn='media',state='可达'}={})=>{
+ const run=async(room,{owner=true,changed=false,ip=true,dns=true,slow=false,turn='media',state='可达',age=0,repeat=false}={})=>{
   const vault=new Map(),jobs=[],probes=[]
+  let exits=0
+  const tunnel=now-180*minute
   const env=runInNewContext(code+'\n;({toggleMaintenance,commit,update,get,memo,maintenanceState523})',{
    Date:Clock,vault,targets:Array(13).fill('test'),sources:[['test','sample.test','/']],indices:i=>i===0?[0,12]:[i],
-   setTimeout,clearTimeout,policies:async()=>[],read:async()=>({activeProfile:'test',flowMode:'rule',startedAt:now-60*minute}),
+   setTimeout,clearTimeout,policies:async()=>[],read:async()=>({activeProfile:'test',flowMode:'rule',startedAt:tunnel}),
+   ipSample:async()=>{exits++;return {tag:'same',ip:{code:'XX'},host:'sample.test'}},
    success:()=>true,probe:async i=>{probes.push(i);return {state,retry:state==='限流'?3600000:0}}
   })
   env.toggleMaintenance()
-  const ctx={...c,tunnel:now-60*minute,paths:Array(14).fill('DIRECT'),match:async links=>links.map(()=>changed?'Other':'DIRECT')}
+  const ctx={...c,tunnel,paths:Array(15).fill('DIRECT'),match:async links=>links.map(()=>changed?'Other':'DIRECT')}
   if(ip)env.commit(ctx,'ip',{ip:{code:'XX'},host:'sample.test',tag:'same'},false)
+  if(ip&&age)env.memo('ip',{...env.get('ip'),when:now-age,next:now-age+60*minute})
   if(dns)env.commit(ctx,'dns',{},false)
   env.memo('turn520',turn)
   for(let i=1;i<12;i++)if(![1,6,7,8].includes(i)||slow&&(i===1||i===8))env.commit(ctx,'site'+i,{state:'可达'},false)
@@ -1361,7 +1365,13 @@ console.log('PASS portrait summary isolates releases')
   await env.update(ctx,'auto',true,()=>{},now+room+800,ids=>jobs.push(...ids),false,owner?'维护':'竖屏',undefined,()=>true,owner?aux:undefined)
   assert.deepEqual(jobs,probes)
   env.memo('external527',{at:now,source:'外部维护',note:'测试',aux8310:aux})
-  return {jobs,sample:env.get('site'+jobs[0]),note:env.maintenanceState523(),aux}
+  const next={available:room+800}
+  if(repeat){
+    assert.equal(exits,0)
+    assert.equal(env.get('ip').when,now-age)
+    await env.update(ctx,'auto',true,()=>{},now+room+800,ids=>jobs.push(...ids),true,'维护',undefined,()=>true,next)
+  }
+  return {jobs,sample:env.get('site'+jobs[0]),note:env.maintenanceState523(),aux,next,exits}
  }
  for(const room of [800,900,999]){
   const a=await run(room),b=await run(room,{turn:'ai'})
@@ -1376,4 +1386,75 @@ console.log('PASS portrait summary isolates releases')
  assert.equal((await run(900,{state:'超时'})).sample,null)
  assert.equal((await run(900,{state:'限流'})).sample.state,'限流')
  console.log('PASS short external service window, two lanes, route verification, cooldown and widget isolation')
+ for(const room of [800,999,1000,1200,1325,1549]){
+  const {jobs,aux,sample,exits,note,next}=await run(room,{age:62*minute,repeat:true})
+  assert.deepEqual(jobs,[1])
+  assert.equal(aux.decision,room)
+  assert.equal(aux.reserve,800)
+  assert.equal(aux.sent,1)
+  assert.equal(aux.written,1)
+  assert(sample.ok&&aux.ipDue)
+  assert.match(note,/平台单项轮转/)
+  assert.equal(next.sent,0)
+  assert.equal(exits,Number(room>=1200))
+ }
+ for(const opt of [{age:91*minute},{age:62*minute,owner:false},{age:62*minute,slow:true}]){
+  assert.deepEqual((await run(1325,opt)).jobs,[])
+ }
+ assert.equal((await run(1325,{age:62*minute,changed:true})).sample,null)
+ assert.equal((await run(1325,{age:62*minute,state:'超时'})).sample,null)
+ assert.equal((await run(1325,{age:62*minute,turn:'ai'})).jobs[0],8)
+ assert.equal((await run(1550,{age:62*minute})).exits,1)
+ console.log('PASS a single external turn per eligible exit, renewal priority, actual slots and writes')
+}
+
+
+// A live tunnel may outlast its last complete statistics. Historical values
+// cannot satisfy current work or move an accepted ranking backwards.
+{
+ const {memo,get,history812,historicalBoard8311:historyBoard}=api
+ const stamp=now-35*minute,tunnel=now-180*minute
+ const st={startedAt:tunnel,flowMode:'rule',activeProfile:'example'},scope=api.scopeKey(st)
+ const rows=[{name:'group',selected:'A'}],mm={usedBytes:1}
+ const stats={at510:stamp,neId:3,kind525:'all',epoch525:'initial',count:500,downloadBytes:200,uploadBytes:50}
+ const normal={at:stamp,from:0,id:3,kind525:'all',epoch525:'initial',scope:0,down:20,up:10,total:30,rows:[{name:'A',down:20,up:10}]}
+ const state=(mode='timeout')=>{
+   vault.clear()
+   const t=now,times={st:t,rows:t,...(mode==='no-memory'?{}:{mm:t})}
+   memo('basic451',{st,rows,mm,stats,when:stamp+5,started:stamp})
+   for(const [k,value] of Object.entries({st,rows,stats}))memo('part520.'+k,{at:k==='stats'?stamp:t,tunnel,scope,value})
+   const sample816={at:t,epoch:'initial',tunnel,scope,chain:'单查',outcome:'读取超时'}
+   if(mode==='busy')Object.assign(sample816,{busy818:'统计占用',chain:'',outcome:'统计查询占用'})
+   if(mode==='schema')sample816.outcome='字段缺失'
+   memo('partial520',{version,at:t,times,sample816,statsOnly:mode==='timeout'})
+   memo('nodeBoard510v5.0',normal)
+   return {started:t,st,rows,times,mm:times.mm?mm:null,complete:false,when:0}
+ }
+ for(const mode of ['timeout','busy','no-memory']){
+   const b=state(mode),old=history812(b)
+   assert.equal(old.count,500)
+   assert.equal(api.selectBoard816(0,b).board,undefined)
+   assert.equal(historyBoard(0,b,old.reference).at,stamp)
+   assert.equal(historyBoard(1,b,old.reference),undefined)
+   assert.equal(get('nodeBoard510v818.0.0'),null)
+   assert.equal(get('basic451').started,stamp)
+   assert.equal(b.stats,undefined)
+ }
+ assert.equal(history812(state('schema')),undefined)
+ const b=state(),reference=history812(b).reference
+ for(const bad of [{id:7},{from:1},{epoch525:'changed'},{at:stamp+1},{kind525:'regular'},{rawDown:300},{total:123}]){
+   memo('nodeBoard510v5.0',{...normal,...bad})
+   assert.equal(historyBoard(0,b,reference),undefined)
+ }
+ memo('nodeBoard510v5.0',{...normal,at:stamp+5})
+ api.selectBoard816(0,{st,stats:{...stats,at510:stamp+5}})
+ memo('nodeBoard510v5.0',normal)
+ assert.equal(historyBoard(0,b,reference),undefined)
+ assert.equal(history812({...b,rows:[{name:'group',selected:'B'}]}),undefined)
+ assert.equal(history812({...b,st:{...st,startedAt:tunnel+1}}),undefined)
+ memo('access521',{at:now,disabled:true})
+ assert.equal(history812(b),undefined)
+ assert.equal(historyBoard(0,b,reference),undefined)
+ vault.clear()
+ console.log('PASS display-only history, identity, revocation, fresh parts and ranking floor')
 }

@@ -2,7 +2,7 @@
 
 **[一键导入最新版](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Flatest%2Fdownload%2FLoonRadar-Share.scripting%22%5D)**　·　[下载最新版 .scripting](https://github.com/zinhan666/LoonRadar/releases/latest/download/LoonRadar-Share.scripting)　·　[历史版本](https://github.com/zinhan666/LoonRadar/releases)
 
-**v8.3.10 通用分享版 · Build 033**　脚本名沿用 **Loon Radar Share 504**。首次使用请先[安装并连接 Loon](#1安装)。已有小组件可直接[核对升级结果](#更新后检查桌面)。
+**v8.3.11 通用分享版 · Build 034**　脚本名沿用 **Loon Radar Share 504**。首次使用请先[安装并连接 Loon](#1安装)。已有小组件可直接[核对升级结果](#更新后检查桌面)。
 
 [出口 IP 与地图](#出口-ip-与地图)　·　[顶部时间](#如何看顶部的两个时间)　·　[定时维护](#可选定时维护)　·　[提交后桌面仍旧](#提交返回后桌面仍旧)　·　[版本校验](#6版本与校验)
 
@@ -18,13 +18,13 @@
 
 需要指定版本时，请按标签选择安装包。各版附件同名，请根据发布页和 SHA-256 辨别。回退前请备份当前脚本，旧版可能无法读取新版缓存和新选项。
 
-[v8.3.10 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.10)　·　[仅导入 v8.3.10](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.10%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v8.3.10](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.10/LoonRadar-Share.scripting)
+[v8.3.11 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.11)　·　[仅导入 v8.3.11](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.11%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v8.3.11](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.11/LoonRadar-Share.scripting)
 
 [v5.4.1 R2 发布页](https://github.com/zinhan666/LoonRadar/releases/tag/v5.4.1)　·　[仅导入 v5.4.1](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv5.4.1%2FLoonRadar-Share.scripting%22%5D)　·　[下载 v5.4.1](https://github.com/zinhan666/LoonRadar/releases/download/v5.4.1/LoonRadar-Share.scripting)
 
 ## 更新后检查桌面
 
-1. 在 Scripting 中核对脚本名 **Loon Radar Share 504** 与版本 **8.3.10**。确认旧组件和已有自动化仍指向同一份脚本。
+1. 在 Scripting 中核对脚本名 **Loon Radar Share 504** 与版本 **8.3.11**。确认旧组件和已有自动化仍指向同一份脚本。
 2. 打开「概览」核对基础快照，进入「诊断 → 小组件布局」选择精细地图或双栏信息。现有实例编号可以保留。
 3. 比较桌面的统计时间与请求数。若仍显示旧数据，请看[刷新与排查](#提交返回后桌面仍旧)。
 
@@ -54,7 +54,7 @@
 
 **统计口径**　正常时前四项来自请求统计。若无法读取，组件按会话接口可用字段显示「会话流量」（上下行合计）及「连接总数」。缺失的上传、活跃请求仍显示横线，不会用连接数推算请求数。节点排行仍依赖请求记录。识别到留存或诊断访问关闭时不沿用旧请求数。
 
-**时间与缓存**　「部分数据」表示本轮有分项未完成。请求统计超时、状态和策略及内存均已采齐时，可在核对隧道、权限、统计范围和计数后，显示 30 分钟至不足两小时的完整历史统计。标签保留原采样时间，内存沿用本轮读数。历史值仅供展示，不写回完整快照，也不用于重算排行。隧道重启后重新采集。
+**时间与缓存**　「部分数据」表示本轮有分项未完成。请求统计超时或被另一轮采集占用时，组件会核对当前隧道、策略组选择、权限、统计口径和最近的完整记录。核对通过后，可展示 30 分钟至不足两小时的历史请求统计，标明「历史」和原采样时间。缺少本轮内存读数时仍可核对其他字段。不会把旧值写回主统计、更新采样时间或记作维护成功。
 
 **权限变化与跨尺寸更新**　确认请求留存或诊断访问关闭后，暂停展示过期请求数与节点排行。权限恢复后点「诊断 → Loon 环境检查 → 重新检查环境」。未确认权限或尚未读到新统计时，可能继续显示部分数据。若旧版 Loon 不支持状态查询，会根据实际统计响应判断。脚本不会修改 Loon 权限。
 
@@ -103,7 +103,7 @@
 
 顶部请求总数与节点排行分别采样。点统计范围可切换当前隧道、今日、近 24 小时。分色条与各行圆点对应，下载和上传分列，汇总行前留一条细线。「其余」汇总未逐项列出的节点。「未归属」表示还有无法分配到节点的流量。
 
-主统计优先。若排行落后，后续可用窗口会尝试补采。独立采样的小计尚未核对总量时保留提示。切换范围或重启隧道后，采样时间和数值可能变化。可在「概览 → 节点流量」查看明细或手动刷新。
+主统计优先。若排行落后，后续可用窗口会尝试补采。竖屏在主统计暂不可用时可继续显示已核实的独立小计。若没有其他可用排行，组件会尝试匹配当前隧道的历史常规榜。只有在采样范围、计数标识、时间先后和字节数均能核对时才显示，并保留「历史」、原时间与待核提示。已确认更新的榜单不会被更早的历史榜替换。无法匹配时只保留标题、范围开关和居中提示。可在「概览 → 节点流量」查看明细。
 
 ## 4　刷新与排查
 
@@ -145,15 +145,15 @@
 
 「缓存」保留原统计时间。服务卡的已测数只统计当前有效结果。「历史」表示旧结果，「延后检测」表示本轮时间不足，「≈」表示推断地区。
 
-「最近采集」中，出口时间来自与组件相同的本地线路核对。线路不匹配或记录过期时显示「暂无」。外部维护的辅助窗口会列出线路核对耗时、复核预留、可用时间、名额与实际派发数。横线表示未进入该阶段或没有对应记录。
+「最近采集」中的出口时间与组件使用同一线路样本。外部维护会记录辅助窗口、线路核对耗时、复核预留、初始可用时间和分配时剩余时间。派发表示任务已分配，写入表示检测结果通过复核并保存。即使结果已写入，服务也可能需要登录或验证。横线表示未进入该阶段或没有对应记录。
 
-显示「短窗单项」时，外部维护在主统计和排行之后尝试从 800 至 999 毫秒的剩余时间中安排一个单样本项目。IP 或 DNS 有待办、平台限流或时间不足时不会强行派发。派发数只表示任务已分配，成功写入还需通过线路复核。
+「短窗单项」只用于外部维护。主统计和排行处理后，若剩余 800 至 999 毫秒且 IP 与 DNS 均无待办，可补测一项。若 IP 全查到期，剩余 800 至 1,549 毫秒，且同隧道出口仍匹配、上次采样成功并且未满 90 分钟，可先补测一项，显示「平台单项轮转」。这一轮不并发复查 IP 或 DNS，同一出口样本最多让出一次。无可用出口、出口已失效或进入专门的续查窗口时不会让出。平台限流、双样本、近期超时、线路变化和复核超时仍受保护。
 
 ## 6　版本与校验
 
-发布包名称为 `LoonRadar-Share.scripting`。版本 **8.3.10 Build 033** 的 SHA-256 为
+发布包名称为 `LoonRadar-Share.scripting`。版本 **8.3.11 Build 034** 的 SHA-256 为
 
-`f600349cc84f9fcc3025b6b3d8a0b1b9e1abf9d80c63bd2a642904ffbc4a62eb`
+`9e420c96144766d46657066e73902d9190a6a3ec93564465d045924063bd2282`
 
 在 Windows 可执行 `Get-FileHash .\LoonRadar-Share.scripting -Algorithm SHA256`。哈希不匹配时请重新从指定版本的发布页下载。
 

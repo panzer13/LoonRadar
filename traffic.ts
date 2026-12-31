@@ -415,6 +415,22 @@ export function selectBoard816(scope:number,base:any,live?:Board,lookup=savedBoa
    reason:!board?'无适用榜':board.independent570?'独立小计':board===normal?'常规缓存':'本轮排行'}
 }
 
+// Strictly presentation-only. No writes to the floor, board store, repair
+// queue or receipts. Never infer an identity from an outage or a range total.
+export function historicalBoard8311(scope:number,base:any,ref?:{at:number,ne:number,kind:string,epoch:string,tunnel:number,scope:string,down:number,up:number}){
+ if(scope!==0||!ref||base?.complete||base?.stats||base?.outage812||ref.tunnel!==base?.st?.startedAt||
+    scopeKey(base.st)!==ref.scope||ref.epoch!==epoch525()||!recent(ref.at,2*hour)||hidden521(ref.at)||beforeReset(ref.at))return
+ const b=savedBoard(scope)
+ if(!b||b.independent570||b.from!==0||b.epoch525!==ref.epoch||b.id!==ref.ne||b.kind525!==ref.kind||
+    b.at<ref.tunnel||b.at>ref.at||!b.rows.length||!validSubtotal818(b)||!Number.isSafeInteger(b.total)||
+    b.total!==b.down+b.up||![b.rawDown??b.down,b.rawUp??b.up].every(Number.isSafeInteger)||
+    (b.rawDown??b.down)<b.down||(b.rawDown??b.down)>ref.down||(b.rawUp??b.up)<b.up||(b.rawUp??b.up)>ref.up||
+    b.rows.reduce((n,r)=>n+r.down,0)>b.down||b.rows.reduce((n,r)=>n+r.up,0)>b.up)return
+ const gate=floor818(scope,base)
+ if(!gate||gate.floor>b.at)return
+ return b
+}
+
 // After a full scan timed out, allow one current-cutoff group read. The
 // previous counter supplies identity only. Never add its bytes to these rows.
 export async function subtotal570(at:number,end:number,owns:()=>boolean,external=false){
