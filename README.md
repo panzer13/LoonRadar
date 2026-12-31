@@ -10,12 +10,11 @@
 
 [快速开始](#快速开始)　·　[小号与中号](#小号与中号)　·　[外观设置](#外观设置)　·　[定时维护](#设置定时维护)　·　[桌面仍显示旧数据](USAGE.md#提交返回后桌面仍旧)
 
-## v8.3.17 更新 · Build 040
+## v8.3.18 更新 · Build 041
 
-- **复查出口 IP**　允许交互时，点大号或竖屏的地图、IP 时间或历史时间，在打开的页面确认「复查 IP」。顶栏刷新用于基础数据。
-- **恢复统计**　同一隧道和统计范围内，主统计连续单查超时且缓存已旧时，符合条件的外部维护可以提前按来源串行查询。分组校验未通过时保留原缓存。
-- **补测与诊断**　外部维护仅有一个名额时兼顾流媒体与 AI。已到期的出口全查因时间不足未能启动时，后续维护可优先复查。诊断页增加单项探测、复核和写入状态。
-- **冰川主题**　浅色和深色分别调整了信息区、统计栏、排行和服务状态的对比度。大号及竖屏以约四成宽度显示出口信息，其余留给地图。保留离线世界地图、十二项服务和竖屏七行排行。
+- **流媒体与 AI 补测**　外部维护提前复查出口时，可在同一批线路核对中带上一个候选服务。净剩 800 至 1,199 毫秒、不够启动 IP 全查时，最多补测一项，优先轮换到另一类服务。
+- **出口 IP 复查**　限制同一条时间不足记录重复占用维护窗口。接近全查门槛时，保留一次仅核对 IP 来源的机会。地图和 IP 时间仍可点按进入复查确认页。
+- **缓存保护**　补测完成后重新核对线路。超时、切换隧道或已有更新结果时保留原有有效数据。脚本名、布局和刷新间隔不变。[查看离线测试与已知限制](REVIEW.md)
 
 标题栏的统计时间、IP 时间、测速时间和排行时间各自独立。iOS 决定实际重绘时机。[查看排查步骤](USAGE.md#提交返回后桌面仍旧)
 
@@ -82,7 +81,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v8.3.17 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.17) · [导入指定版 v8.3.17](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.17%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.3.17](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.17/LoonRadar-Share.scripting)
+- [v8.3.18 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.18) · [导入指定版 v8.3.18](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.18%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.3.18](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.18/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。平台图标与离线地图均随安装包提供。
 
 <details>
