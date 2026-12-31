@@ -305,6 +305,31 @@ assert.equal(api.tunnelBadge(3600,now,1).tone,'muted')
 assert.equal(api.tunnelBadge(2,now,0).label,'2s')
 console.log('PASS tunnel clock boundaries, stale, incomplete and restart')
 
+// The large and portrait header must anchor the native timer to the tunnel,
+// even when an older request counter is merged into the displayed snapshot.
+{
+ const widget=readFileSync(new URL('./widget.tsx',import.meta.url),'utf8')
+ const radar=readFileSync(new URL('./radar.tsx',import.meta.url),'utf8')
+ assert.match(widget,/<TunnelClock\b[^>]*startedAt=\{p\.startedAt\}[^>]*stamp=\{p\.tunnelStamp\}/)
+ assert.match(radar,/<Timer date=\{new Date\(start\)\} style="timer"/)
+ const header=widget.match(/const modeName=[^\n]+\nfunction header551[\s\S]*?\n\}/)
+ assert.ok(header)
+ const getHeader=runInNewContext(stripTypeScriptTypes(header[0])+'\nheader551',{Date:Clock})
+ const stamp=now-14*minute, startedAt=stamp-(68*3600+11*60+36)*1000
+ const base={started:stamp,complete:true,st:{startedAt,flowMode:'rule'},stats:{at510:stamp}}
+ const cached=getHeader(base,stamp,'缓存')
+ assert.equal(cached.tunnelHealth,0)
+ assert.equal(cached.tunnelStamp,stamp)
+ assert.equal(getHeader({...base,started:now-15*minute},stamp,'缓存').tunnelHealth,2)
+ const partial={...base,started:now,complete:false,times:{st:now}}
+ const current=getHeader(partial,stamp,'缓存')
+ assert.equal(current.tunnelHealth,0)
+ assert.equal(current.tunnelStamp,now)
+ assert.equal(current.counterAt680,stamp)
+ assert.equal(getHeader({...partial,st:null},stamp,'缓存').tunnelHealth,2)
+ console.log('PASS native tunnel clock wiring and independent status timestamps')
+}
+
 vault.clear()
 const live={flowMode:'rule',activeProfile:'test',startedAt:now-3600000,uptimeSeconds:3600}
 let status=live,stats={...base,neId:77}
