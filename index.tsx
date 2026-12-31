@@ -1,3 +1,5 @@
+import {readTheme35,saveTheme35,canvas35,picked35,default35,swatches35,scheme35,type Theme35} from './appearance'
+import {ColorPicker,Toggle,type Color} from 'scripting'
 import {map823} from './radar'
 import {lightStandard823,setLightStandard823,readFrame780} from './storage'
 function prepare823(){
@@ -200,10 +202,13 @@ function Setup() {
     finally{pending=false;tick(-1);activeSpeed=false;setBusy(false)}
   }
   const wide={maxWidth:'infinity' as const,alignment:'center' as const}
-  const tint={light:'#1664C0',dark:'#77BCFF'} as const
+  const [savedTheme,showTheme]=useState(readTheme35)
+  const [draft,setDraft]=useState<Theme35|null>(null)
+  const [colorError,explainColor]=useState('')
+  const tint={light:'#6036C3',dark:'#C9ABFF'} as const
   const [reloadMsg,notice]=useState('')
-  const pill=(label:string,selected=false)=><Text font={14} fontWeight="semibold" lineLimit={1} minScaleFactor={0.72} frame={wide} foregroundStyle={selected?'#FFFFFF':tint} padding={{vertical:13}} background={<RoundedRectangle cornerRadius={11} fill={selected?'#1664C0':{light:'#E2EEFF',dark:'#263B59'}}/>}>{label}</Text>
-  const surface={light:'#EFF5FE',dark:'#232E41'} as const
+  const pill=(label:string,selected=false)=><Text font={14} fontWeight="semibold" lineLimit={1} minScaleFactor={0.72} frame={wide} foregroundStyle={selected?'#FFFFFF':tint} padding={{vertical:13}} background={<RoundedRectangle cornerRadius={11} fill={selected?'#6338C5':{light:'#F1EEFB',dark:'#353047'}}/>}>{label}</Text>
+  const surface={light:'#FEFDFF',dark:'#221F30'} as const
   function table(r:SpeedReport,first:number){
     return <HStack spacing={4}>{r.samples.slice(first,first+5).map((v,i)=>
       <VStack key={String(first+i)} spacing={2} frame={wide}>
@@ -292,7 +297,7 @@ function Setup() {
   const [checkNote,checkFeedback]=useState('')
   const [task,start]=useState('')
   const ready=hasKey()
-  const muted={light:'#52657D',dark:'#B1C3DA'} as const
+  const muted={light:'#565871',dark:'#BBB8D2'} as const
   const base=previousBase()
   const age=base?Math.floor((Date.now()-base.when)/60000):-1
   const time=(at:number)=>new Date(at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})
@@ -303,7 +308,7 @@ function Setup() {
     {body}
   </VStack>
   const line=(name:string,value:string,fn:()=>any)=><Button buttonStyle="plain" action={()=>{if(!busy)return fn()}}>
-    <HStack spacing={8} padding={10} frame={{maxWidth:'infinity'}} background={<RoundedRectangle cornerRadius={11} fill={{light:'#FFFFFF',dark:'#162132'}}/>}>
+    <HStack spacing={8} padding={10} frame={{maxWidth:'infinity'}} background={<RoundedRectangle cornerRadius={11} fill={{light:'#F4F2FC',dark:'#302B42'}}/>}>
       <Text font={15} fontWeight="semibold" foregroundStyle={tint}>{name}</Text><Spacer/><Text font={13} foregroundStyle={muted}>{value}</Text>
     </HStack></Button>
   const fold=(label:string,body:()=>any,summary='')=><VStack alignment="leading" spacing={8}>
@@ -497,7 +502,91 @@ function Setup() {
       </VStack>)}
     </VStack>
   }
-  return <NavigationStack><ScrollView><VStack alignment="leading" spacing={14} padding={16}>
+  function openColors(){
+    explainColor('')
+    setDraft({...savedTheme})
+  }
+  if(draft){
+    const theme=draft
+    const update=(change:Partial<Theme35>)=>{
+      explainColor('')
+      setDraft(prev=>prev?{...prev,...change}:prev)
+    }
+    const done=async()=>{
+      if(JSON.stringify(savedTheme)===JSON.stringify(theme)){setDraft(null);return}
+      if(!saveTheme35(theme)){explainColor('外观未能保存，请重试。');return}
+      showTheme(theme)
+      setDraft(null)
+      const widgetKeys=['scheme','widget','widgetEnd','direct','rule','proxy'] as const
+      if(!widgetKeys.some(k=>savedTheme[k]!==theme[k]))return
+      try{await Widget.reloadAll()}catch{setReloadError('外观已保存，桌面会在下次刷新时使用。')}
+    }
+    const picker=(title:string,key:'widget'|'page'|'widgetEnd'|'pageEnd'|'direct'|'rule'|'proxy')=>{
+      const value=theme[key]??'#EF569C'
+      const mode=key==='direct'||key==='rule'||key==='proxy'
+      return <HStack spacing={10} padding={{vertical:3}}>
+        {mode?<RoundedRectangle cornerRadius={11} frame={{width:22,height:22}} fill={value}/>:null}
+        <ColorPicker title={title} value={value} supportsOpacity={false} onChanged={(color:Color)=>{
+          const hex=picked35(color)
+          if(hex)update({[key]:hex})
+          else explainColor('暂不支持这个颜色，请使用 RGB 颜色。')
+        }}/>
+      </HStack>
+    }
+    const palette=(key:'widget'|'page')=>{
+      const end=key==='widget'?'widgetEnd':'pageEnd'
+      return <VStack spacing={12} alignment="leading">
+        <HStack spacing={4}>
+          {swatches35.map(([label,color])=>{
+            const selected=theme[key]===color&&!theme[end]
+            return <Button key={label} buttonStyle="plain" action={()=>update({[key]:color,[end]:null})}>
+              <VStack spacing={6} frame={wide}>
+                <Text frame={{width:29,height:29,alignment:'center'}} font={15} fontWeight="bold" foregroundStyle="white"
+                  background={{style:color,shape:'circle'}}>{selected?'✓':' '}</Text>
+                <Text font={11} foregroundStyle={selected?tint:muted} lineLimit={1} minScaleFactor={.74}>{label}</Text>
+              </VStack>
+            </Button>
+          })}
+        </HStack>
+        {picker('自定义底色',key)}
+        <Toggle title="渐变第二色" value={!!theme[end]} onChanged={on=>update({[end]:on?'#EF569C':null})}/>
+        {theme[end]?picker('渐变颜色',end):null}
+      </VStack>
+    }
+    return <NavigationStack preferredColorScheme={scheme35(theme)}>
+      <ScrollView background={canvas35(theme,true)}>
+        <VStack spacing={14} padding={16} alignment="leading">
+          <HStack>
+            <Button buttonStyle="plain" action={()=>setDraft(null)}><Text font={16} foregroundStyle={tint}>‹ 返回</Text></Button>
+            <Text font={19} fontWeight="bold" frame={wide}>外观设置</Text>
+            <Button buttonStyle="plain" action={done}><Text font={16} fontWeight="semibold" foregroundStyle={tint}>完成</Text></Button>
+          </HStack>
+          {colorError?hint(colorError):null}
+          {card('主题',<HStack spacing={5}>
+            {(['auto','light','dark'] as const).map((s,i)=>
+              <Button key={s} buttonStyle="plain" action={()=>update({scheme:s})}>
+                {pill((s===theme.scheme?'✓ ':'')+['跟随系统','浅色','深色'][i],s===theme.scheme)}
+              </Button>)}
+          </HStack>)}
+          {card('小组件背景',palette('widget'))}
+          {card('设置页背景',<VStack alignment="leading" spacing={10}>
+            <Toggle title="跟随小组件" value={theme.linked} onChanged={linked=>update({linked})}/>
+            {!theme.linked?palette('page'):null}
+          </VStack>)}
+          {card('模式颜色',<VStack alignment="leading" spacing={11}>
+            {picker('全局直连','direct')}
+            {picker('自动分流','rule')}
+            {picker('全局代理','proxy')}
+          </VStack>)}
+          <Button buttonStyle="plain" action={()=>update(default35)}>
+            <Text font={16} fontWeight="semibold" foregroundStyle={tint} frame={wide} padding={{vertical:9}}>恢复默认配色</Text>
+          </Button>
+          {hint('点「完成」保存，返回会放弃本次修改。地图仍可单独选择深浅色。')}
+        </VStack>
+      </ScrollView>
+    </NavigationStack>
+  }
+  return <NavigationStack preferredColorScheme={scheme35(savedTheme)}><ScrollView background={canvas35(savedTheme,true)}><VStack alignment="leading" spacing={14} padding={16}>
     <HStack><Text font={21} fontWeight="bold">Loon Radar</Text><Text font={12} foregroundStyle={tint}>{radarLabel+' · 分享版 · Build '+radarBuild}</Text><Spacer/><Button title="关闭" action={()=>{if(!busy)dismiss()}}/></HStack>
     {ready&&key==='b1'?card('轻标准 · 快捷操作',<VStack spacing={8} alignment="leading">
       {hint('选择项目后确认执行。深测和测速组设置可在测速页打开。')}
@@ -517,6 +606,7 @@ function Setup() {
     {ready?<HStack spacing={5}>{['概览','测速','诊断','设置'].map((label,i)=><Button key={label} buttonStyle="plain" action={()=>{if(!busy){go(i);open('');confirm(false);setBGP('');edit(false);change('')}}}>{pill(label,i===tab)}</Button>)}</HStack>:null}
     {busy?hint('处理中，请稍候…'):null}
     {reloadError?hint(reloadError):null}
+    {!ready?line('外观设置','主题与配色  ›',openColors):null}
     {!ready?setup():tab===0?overview():tab===1?<VStack alignment="leading" spacing={12}>
       {groupPanel()}
       {card('网络测速',<VStack alignment="leading" spacing={10}>
@@ -537,6 +627,7 @@ function Setup() {
 
       </VStack>)}
     </VStack>:tab===2?diagnosticsPage():<VStack alignment="leading" spacing={14}>
+      {line('外观设置',({auto:'跟随系统',light:'浅色',dark:'深色'})[savedTheme.scheme]+'  ›',openColors)}
       {setup()}
       {card('请求统计来源',<VStack alignment="leading" spacing={9}>
         <HStack spacing={6}>{[true,false].map(v=><Button key={String(v)} buttonStyle="plain" action={()=>switchRequests(v)}>{pill((full525()===v?'✓ ':'')+(v?'全部请求':'常规请求'),full525()===v)}</Button>)}</HStack>
@@ -605,7 +696,7 @@ function flowView(scope:number,expanded:boolean,rowsOnly=false){
      <Text font={12}>{[ranges[scope],new Date(b.at).toLocaleString(),boardStamp(b,st?.at510||0)].filter(Boolean).join(' · ')}</Text>
    </VStack>:null}
    {expanded&&b.reasons?.length?<Text font={12}>{b.reasons.join('、')}</Text>:null}
-   {expanded?b.rows.map((r,i)=><VStack key={String(i)} alignment="leading" spacing={6} padding={11} frame={{maxWidth:'infinity',alignment:'leading'}} background={<RoundedRectangle cornerRadius={12} fill={{light:'#FFFFFF',dark:'#162132'}}/>}>
+   {expanded?b.rows.map((r,i)=><VStack key={String(i)} alignment="leading" spacing={6} padding={11} frame={{maxWidth:'infinity',alignment:'leading'}} background={<RoundedRectangle cornerRadius={12} fill={{light:'#F4F2FC',dark:'#302B42'}}/>}>
      <Text font={15} fontWeight="semibold">{(r.kind?'统计差额 · ':'')+r.name}</Text>
      <HStack spacing={6}><Text font={13} fontWeight="bold">{trafficPercent(r.down+r.up,b.total)}</Text><Spacer/>
        <Text font={13} monospacedDigit foregroundStyle={{light:'#1260AF',dark:'#83C2FF'}}>{'↓ '+flowBytes(r.down)}</Text>

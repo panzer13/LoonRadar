@@ -1,3 +1,4 @@
+import {appearance35,canvas35,environment35} from './appearance'
 import {lightStandard823} from './storage'
 import {map823} from './radar'
 import { checkpoint812 } from './journal'
@@ -13,11 +14,11 @@ import { fits546, pendingDelivery562, recordDelivery546} from './delivery'
 import { planBoard812, boardStamp, flowBytes, flowLayout, flowScope, includeDirectV53, ranges, historicalBoard8311, selectBoard816, savedBoard, widgetBoard526 } from './traffic'
 import {Base532Intent,Range532Intent,DownloadIntent,IPRefreshIntent,RefreshIntent} from './app_intents'
 import { read, regionCode, groupLabel, measurement, speedReading, hasKey } from './client'
-import { plate814, pill814, portraitColumn814, cityLabel, resetControls531,controlMode,tapControl, theme500, ui542, PanelHeader, statistics558, failedService830, pendingService830, sectionStatus, purityTint558 } from './radar'
+import { modeTint556, plate814, pill814, portraitColumn814, cityLabel, resetControls531,controlMode,tapControl, theme500, ui542, PanelHeader, statistics558, failedService830, pendingService830, sectionStatus, purityTint558 } from './radar'
 import { simulated } from './exit'
 import { targets } from './probes'
 import * as Runtime620 from 'scripting'
-import { Link, VStack, HStack, ZStack, Text, Label, Image, LazyVGrid, Capsule, RoundedRectangle, Button, Path, Script, Widget } from 'scripting'
+import { Link, VStack, HStack, ZStack, Text, Label, Image, LazyHGrid, LazyVGrid, Capsule, RoundedRectangle, Button, Path, Script, Widget } from 'scripting'
 const {green:GREEN,amber:ORANGE,blue:BLUE,ink:T1,muted:T2}=theme500
 const RED:typeof BLUE={light:'#B42A3D',dark:'#FF898E'}
 function fmtBytes(n?: number): string {
@@ -39,7 +40,7 @@ const compactColumn={minWidth:0,maxWidth:'infinity' as const,alignment:'center' 
 function Cell(p: { icon: string; label: string; value: string; color?: any; valueColor?: any; platform?: boolean; file?: string }) {
   return (
     <VStack alignment="center" spacing={3} padding={{ horizontal: compact558.narrow?3:5, vertical: compact558.inset }}
-      frame={compactColumn} background={plate814()}>
+      frame={compactColumn} background={plate814(p.platform?theme500.card:{light:'#FFFFFF',dark:'#302545'})}>
       <HStack spacing={compact558.narrow?2:3} frame={{height:15}}>
         {p.file ? <Image filePath={Path.join((Script as any).directoryPath ?? (Script as any).directory,'assets',p.file)} resizable frame={{width:15,height:15}} clipShape={{type:'rect',cornerRadius:3}}/> :
           p.platform ? <ZStack frame={{width:15,height:15}}><RoundedRectangle cornerRadius={4} fill={theme500.tile}/><Image systemName={p.icon} font={11} foregroundStyle={p.color}/></ZStack> :
@@ -119,7 +120,7 @@ function mediumDownload558(v:any,hint:string){
   }
   if(notice&&!v.ok)return {value:notice,color:/冷却|忙碌|待核对/.test(notice)?T2:ORANGE}
   if(!v.ok)return {value:v.value==='未选组'?'需选组':v.reason==='线路不符'?'请重测':v.reason==='测速未完成'?'未完成':v.reason==='结果过期'?'已过期':'待测速',color:T2}
-  return {value:v.value+' Mbps',color:history||notice?T2:BLUE,
+  return {value:v.value+' Mbps',color:history||notice?T2:{light:theme500.down.light,dark:GREEN.dark},
     label:history||notice?'历史下载 ›':v.deep?'深测值 ›':'下载轻测 ›'}
 }
 function mediumPurity558(last:any){
@@ -162,10 +163,10 @@ function canvas640(){
     ?{width:Math.ceil(size.width)+32,height:Math.ceil(size.height)+32}
     :{maxWidth:'infinity' as const,maxHeight:'infinity' as const}
   return <RoundedRectangle cornerRadius={0} frame={frame} fill="clear"
-    widgetBackground={theme500.canvas} ignoresSafeArea={true}/>
+    widgetBackground={canvas35(appearance35(),false,!heavy)} ignoresSafeArea={true}/>
 }
 function surface640(content:any) {
-  return <ZStack frame={{maxWidth:'infinity',maxHeight:'infinity'}} background={canvas640()}>{content}</ZStack>
+  return <ZStack frame={{maxWidth:'infinity',maxHeight:'infinity'}} background={canvas640()} environments={environment35(appearance35())}>{content}</ZStack>
 }
 async function present(view:any,card=false,base?:any,current?:()=>boolean,native?:()=>any,rootCanvas=false,repeat804=false):Promise<boolean>{ 
   const ready555=Date.now()
@@ -339,7 +340,9 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const inset=portrait?(dense?5:short?6:8):tight?5:compact?7:9
  const edge=portrait?(dense?4:short?6:9):tight?6:roomy?10:8
  const grow={maxHeight:'infinity' as const}
- const lineFrame=portrait?undefined:{minHeight:0,...grow}
+ // SwiftUI gives a vertical lazy grid its intrinsic row height. On a large
+ // widget the three rows need to share the available vertical proposal.
+ const flexRow={size:{type:'flexible' as const,min:0},spacing:2,alignment:'leading' as const}
  const brandSize=narrow?10:ui542.brand, caption=narrow?8:ui542.label
  const stretch={minWidth:0,maxWidth:'infinity' as const}
  const leftFrame={...stretch,alignment:'leading' as const}
@@ -356,24 +359,25 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  </HStack>
  const range=()=><Text font={9} foregroundStyle={BLUE} padding={{horizontal:6,vertical:3}}
    background={pill814(theme500.soft)}>{ranges[board?.scope??flowScope()]+' ⇄'}</Text>
- const serviceSize=narrow?9.5:(portrait||roomy)?10.5:10
+ const serviceSize=w528<320?9:narrow?9.5:portrait?10.5:roomy?11:10
  const brand=['#DC303F','#3278C9','#139C57','#159DA7','#DD3542','#2385C5','#119473','#C8754E','#4788DA','#3366DE','#858595','#179A9C']
  const panelInset=portrait?(short||narrow?5:7):inset
  const serviceWidth=Math.floor(((w528-24-gap)/2-2*panelInset-3)/2)
- const rowGap=portrait?(short?2:3):tight?3:h528>=380?5:4
+ const rowGap=portrait?(short?2:3):tight?2:4
  const site=(i:number)=>{
    const state=!info||info.routeUnverified?'待核对':info.results?.[i]||info.why?.[i]||'待测'
    const area=info?.old?.[i]?'历史':info?.regions?.[i]
    const waiting=pendingService830(state)
    const prefix=area&&area!=='—'&&!info.routeUnverified&&!waiting?area+' · ':''
-   // Reserve the dot's advance only on the second paragraph, not a separate view.
+   // A leading typographic em is preserved in widget rich text even when
+   // paragraph indents are ignored. Match the dot plus its space (~9 pt).
    const detail=prefix+(state==='限时延后'?'延后检测':state)
    const tint=area==='历史'||waiting?undefined:
      failedService830(state)?RED:/可达|解锁/.test(state)?GREEN:ORANGE
-   return <Text key={'s'+i} foregroundStyle={tint} styledText={{content:[
+   return <Text key={'s'+i} frame={portrait?undefined:{width:serviceWidth,alignment:'leading'}} foregroundStyle={tint} styledText={{content:[
      {content:'● ',font:8,foregroundColor:brand[i] as any},
      {content:sites[i][0]+'\n',font:serviceSize,fontWeight:'semibold',foregroundColor:'label'},
-     {content:detail,font:narrow?8.5:9,paragraphStyle:{firstLineHeadIndent:8}}]}}/>
+     {content:'\u2003'+detail,font:narrow?8.5:9}]}}/>
  }
  const risk=ip?.risk&&ip.risk!=='未知'?ip.risk:'风险待核'
  const up=Number.isFinite(p.uptime)&&p.uptime>=0?Math.floor(p.uptime):null
@@ -384,23 +388,32 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const [country,...locality]=place.split(' · ')
  const route=ip&&[clean(country),clean(place)].includes(clean(group))?'':group
  // One shared report, even for the side-by-side service panels.
- const servicePanel=portrait?stretch:{...stretch,...grow}
+ const servicePanel=portrait?stretch:{...stretch,minHeight:0,...grow}
+ const mediaPlate=plate814({light:'#EAF4FF',dark:'#1B293F'})
+ const aiPlate=plate814({light:'#EAF9F2',dark:'#182E30'})
  const results=info&&!info.routeUnverified?info.results||[]:[]
  const panel=(first:number)=>{
    const {done:count,failed:issues}=sectionStatus(results,info?.old,first)
-   const summary=(!narrow&&!issues?'已测 ':'')+count+'/6'+(count<6?'  待补 '+(6-count):'')+(issues?'  异常 '+issues:'')
+   const summary=narrow&&issues&&count<6
+     ?count+'/6 待补'+(6-count)+' 异常'+issues
+     :count+'/6'+(count<6?'  待补 '+(6-count):'')+(issues?'  异常 '+issues:'')
    const title=first?'AI 服务':'流媒体'
    return <VStack frame={servicePanel} alignment="leading" foregroundStyle={T2} lineSpacing={short||tight?1:2} spacing={rowGap}
-     padding={panelInset} background={card}>
+     padding={panelInset} background={first?aiPlate:mediaPlate}>
      <HStack spacing={3}>
-       {symbol(first?'sparkles':'play.rectangle.fill',portrait||roomy?11:10,first?theme500.purple:BLUE)}
+       {symbol(first?'sparkles':'play.rectangle.fill',portrait||roomy?11:10,first?theme500.purple:{light:'#1563C6',dark:'#79BAFF'})}
        <Text font={narrow?10:ui542.title} fontWeight="bold" foregroundStyle="label">{title}</Text>
        <Text font={narrow?8:9} frame={{maxWidth:"infinity",alignment:"trailing"}} foregroundStyle={issues?RED:undefined}>{summary}</Text>
      </HStack>
-     <LazyVGrid columns={[{size:serviceWidth,spacing:3,alignment:"leading"},{size:serviceWidth,alignment:"leading"}]}
-       spacing={rowGap} lineLimit={2} frame={lineFrame}>
+     {portrait?<LazyVGrid columns={[{size:serviceWidth,spacing:3,alignment:"leading"},{size:serviceWidth,alignment:"leading"}]}
+       spacing={rowGap} lineLimit={2}>
        {[0,1,2,3,4,5].map(j=>site(first+j))}
-     </LazyVGrid>
+     </LazyVGrid>:
+     <LazyHGrid rows={[flexRow,flexRow,flexRow]} spacing={3} lineLimit={2}
+       frame={{minHeight:0,...grow,alignment:'leading'}}>
+       {/* Column-major insertion keeps the same visible order as portrait. */}
+       {[0,2,4,1,3,5].map(j=>site(first+j))}
+     </LazyHGrid>}
    </VStack>
  }
  const tap={family:family471,slot,stamp:p.stamp,frame:run.begin}
@@ -416,7 +429,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  }
  const delayColor=!/ms$/.test(p.delay)||p.result?.age>=1?T2:parseInt(p.delay)<=100?GREEN:parseInt(p.delay)<=200?BLUE:parseInt(p.delay)<=400?ORANGE:RED
  const latency=()=>reading('bolt.fill',p.delay,p.result?.time,delayColor)
- const download=()=>reading('arrow.down.circle.fill',(/^(待测速|未测速)$/.test(speed)?'轻测':speed),p.downTest?.time,p.downTest?.old?T2:BLUE)
+ const download=()=>reading('arrow.down.circle.fill',(/^(待测速|未测速)$/.test(speed)?'轻测':speed),p.downTest?.time,p.downTest?.old?T2:theme500.down)
  const rule=(height:number)=><Capsule frame={{width:.5,height}} fill={theme500.line}/>
  const keys=<HStack spacing={2}>
    {tapControl('latency',()=><Button buttonStyle="plain" intent={RefreshIntent(tap)}>{latency()}</Button>,latency)}
@@ -447,14 +460,14 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const retryMap=map&&!image&&controlMode()!==3
  const badge=<Text font={caption} foregroundStyle={ip&&old?ORANGE:BLUE} padding={{horizontal:5,vertical:2}} background={pill814(ip&&old?{light:'#FEF2DC',dark:'#40301E'}:theme500.soft)}>{ip?(old?'历史 ':'IP ')+clock(info.ipWhen):retryMap?'复查 IP ›':'IP 待测'}</Text>
  const exitBadge=retryMap?<Link url={Script.createRunURLScheme((Script as any).name||(Script as any).metadata?.name||'Loon Radar Share 504',{view:'tap',task:'ip'})}>{badge}</Link>:badge
- const tree=<VStack {...portraitColumn814(canvas640(),gap,edge,{instant:true})} lineLimit={1} minScaleFactor={.7}>
+ const tree=<VStack {...portraitColumn814(canvas640(),gap,edge,{instant:true})} environments={environment35(appearance35())} lineLimit={1} minScaleFactor={.7}>
    <HStack spacing={narrow?2:3} lineLimit={1}>
     {symbol('waveform.path.ecg',narrow?11:13,BLUE)}
     <Text foregroundStyle={T1} styledText={{content:[{content:'Loon Radar ',font:brandSize,fontWeight:'bold'},{content:radarLabel,font:narrow?7.5:8.5,foregroundColor:'secondaryLabel'}]}}/>
     {tapControl('base',()=><Button buttonStyle="plain" intent={Base532Intent({family:family471,slot,stamp:p.stamp,frame:run.begin})}>{base()}</Button>,base)}
     <Label systemImage="clock" title={duration} labelStyle="titleAndIcon" monospacedDigit frame={{maxWidth:"infinity",alignment:"trailing"}} font={caption} fontWeight="semibold" foregroundStyle={GREEN}/>
     {rule(12)}
-    <Text font={caption} fontWeight="medium" foregroundStyle={BLUE}>{p.mode||'—'}</Text>
+    <Text font={caption} fontWeight="medium" foregroundStyle={modeTint556(p.mode||'')}>{p.mode||'—'}</Text>
     {controlMode()!==3?<Link url={Script.createRunURLScheme((Script as any).name||(Script as any).metadata?.name||'Loon Radar Share 504',{view:'tap',task:'b1'})}>{symbol('gearshape',narrow?12:14,T2)}</Link>:null}
    </HStack>
    <HStack frame={stretch} spacing={0} background={card} clipShape={{type:'rect',cornerRadius:11}}>
@@ -488,8 +501,8 @@ function lightView823(p:any,board:any,b:any,map:boolean){
     {hasRows?<HStack spacing={0} font={9} foregroundStyle={T2} fontWeight="semibold">
      <Text frame={leftFrame}>节点</Text>
      <Text frame={{width:col*6,alignment:'trailing'}}>占比</Text>
-     <Text frame={{width:col*9,alignment:'trailing'}} foregroundStyle={BLUE}>↓ 下载</Text>
-     <Text frame={{width:col*9,alignment:'trailing'}} foregroundStyle={theme500.purple}>↑ 上传</Text>
+     <Text frame={{width:col*9,alignment:'trailing'}} foregroundStyle={theme500.down}>↓ 下载</Text>
+     <Text frame={{width:col*9,alignment:'trailing'}} foregroundStyle={theme500.up}>↑ 上传</Text>
     </HStack>:null}
     {shown.flatMap((r,i)=>[r.kind&&i>0&&!shown[i-1].kind?<Capsule key={'rule'+i} frame={{height:.5}} fill={theme500.line}/>:null,<HStack key={String(i)} spacing={2} frame={{maxHeight:h528<540?18:h528<580?20:h528<640?23:27}}>
       <Text frame={leftFrame} styledText={{content:[
@@ -768,9 +781,9 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
   throw Error('数据范围已变化')
 }
 const tones542:(typeof BLUE)[]=[
- {light:'#0DA2B7',dark:'#42D0E7'},{light:'#495FC5',dark:'#8998FF'},
- {light:'#8562D9',dark:'#B49AFF'},{light:'#D74F76',dark:'#FF7995'},
- {light:'#13A27A',dark:'#44D1A3'},{light:'#A26A49',dark:'#E49D73'},
+ {light:'#069EAF',dark:'#42D0E7'},{light:'#5665D8',dark:'#8998FF'},
+ {light:'#8256DA',dark:'#B49AFF'},{light:'#DF497C',dark:'#FF7995'},
+ {light:'#14A67F',dark:'#44D1A3'},{light:'#C67235',dark:'#E49D73'},
  {light:'#DE8125',dark:'#FFB45A'}]
 const direct542:typeof BLUE={light:'#298BE8',dark:'#61AEFF'}
 const others542:typeof BLUE={light:'#728AA8',dark:'#94AACA'},unknown542:typeof BLUE={light:'#B4C4D9',dark:'#5E7493'}

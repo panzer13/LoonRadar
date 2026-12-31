@@ -4,21 +4,17 @@
 
 **[一键导入最新版](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Flatest%2Fdownload%2FLoonRadar-Share.scripting%22%5D)**　·　[直接下载最新版](https://github.com/zinhan666/LoonRadar/releases/latest/download/LoonRadar-Share.scripting)　·　[中文使用说明](USAGE.md)　·　[历史版本](https://github.com/zinhan666/LoonRadar/releases)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./radar-dark-800.png">
-  <img src="./radar-800.png" alt="Loon Radar v8.0.0 大号和竖屏超大号，含半幅地图、流量排行、流媒体和 AI 检测进度">
-</picture>
+![Loon Radar 浅色大号与竖屏、深色中号设计效果图，含出口地图、节点排行和十二项服务](./LoonRadar-widgets.png)
 
-*左侧为大号，右侧为竖屏超大号。图为 v8.0 的设计示意，当前布局、图标和操作见下文。[浅色预览](./radar-800.png) · [深色预览](./radar-dark-800.png)*
+*大号和竖屏左侧显示流媒体，右侧显示 AI 服务。图中为设计示例，读数、地图和排版以设备实际显示为准。*
 
-[快速开始](#快速开始)　·　[小号与中号](#小号与中号)　·　[应用内界面](#应用内界面)　·　[定时维护](#设置定时维护)　·　[桌面仍显示旧数据](USAGE.md#提交返回后桌面仍旧)
+[快速开始](#快速开始)　·　[小号与中号](#小号与中号)　·　[外观设置](#外观设置)　·　[定时维护](#设置定时维护)　·　[桌面仍显示旧数据](USAGE.md#提交返回后桌面仍旧)
 
-## v8.3.11 更新 · Build 034
+## v8.3.12 更新 · Build 035
 
-- **竖屏和大号**的流媒体与 AI 双卡保留十二项。标题、服务名称和状态沿列左对齐，计数靠右。五列统计、测速与时间仍居中。
-- **历史统计和排行**保留原采样时间。主统计超时或被占用时，可在核验通过后显示历史请求数和当前隧道的旧榜。无可用排行时，标题和范围开关留在顶部。
-- **外部维护**保留主统计和排行优先级。出口全查到期且符合条件时，可将一次短窗口留给单项平台检测，同一条出口记录最多让出一次。
-- **最近采集**增加分配时的可用时间、派发原因、平台写入数和出口处理结果。[查看检测规则](USAGE.md#出口-ip-与地图)
+- **自定义外观**　跟随系统或固定深浅色。可选六种预设，也能自定义渐变和三种分流模式的文字颜色。
+- **大号布局**　标题下的空间均分给三排服务，改善部分 iPhone 上下留白过大、内容挤在中间的问题。服务状态向名称首字对齐，完成数靠右。
+- **竖屏布局**　保留七行节点排行和半幅离线地图。底部使用冰蓝与薄荷绿双卡，保留十二项检测结果。深色下分别为藏蓝和深青。
 
 标题栏的统计时间、IP 时间、测速时间和排行时间各自独立。iOS 决定实际重绘时机。[查看排查步骤](USAGE.md#提交返回后桌面仍旧)
 
@@ -33,26 +29,22 @@
 
 [只有内存有值时如何排查](USAGE.md#只有内存有值)　·　[地图与参数设置](USAGE.md#出口-ip-与地图)　·　[更新后检查桌面](USAGE.md#更新后检查桌面)
 
+## 外观设置
+
+![深色大号组件和浅色外观设置页设计效果图，含主题、背景和模式颜色](./LoonRadar-dark-settings.png)
+
+*深色大号与外观设置设计预览。两侧展示不同明暗模式，实际应用由主题选择决定。*
+
+打开 **设置 → 外观设置**，试选配色后点「完成」。点「返回」放弃本次修改。「设置页背景」默认跟随小组件，关闭联动后可单独设置。地图明暗沿用原有地图选项。[查看配色与保存规则](USAGE.md#外观设置)
+
 ## 小号与中号
 
-![小号与中号设计效果图，展示测速组、延迟、下载测速、IP 纯净度与服务地区](./compact-800.png)
-
-小号适合快速看延迟和服务地区。中号增加流量、请求和内存统计，并显示测速和常用服务。
+小号适合快速查看延迟和服务地区。中号增加流量、请求和内存统计，并保留测速及四项常用服务。首图左下为中号的配色示意。
 
 ## 应用内界面
 
-**概览与测速**　切换「当前隧道」「今日」「近 24 小时」查看排行。下载可选 4 MiB 轻测或 10 秒深测，两者均会消耗流量。
-
-![概览和测速页设计效果图，展示基础快照、节点流量与下载深测的逐秒结果](./app-800-overview.png)
-
-<details>
-<summary>查看首次连接、诊断和设置的效果图</summary>
-
-连接时使用本机 Loon MCP Key。诊断页可核对分项读取结果，设置页可选择请求来源、地图样式和显示方式。
-
-![首次连接、诊断和设置设计效果图，展示连接表单、环境检查与地图选项](./app-800-setup.png)
-
-</details>
+- **概览与测速**　切换「当前隧道」「今日」「近 24 小时」查看排行。下载可选 4 MiB 轻测或 10 秒深测，两者均会消耗流量。
+- **诊断与设置**　在「刷新状态」查看最近采集与维护结果，在「设置」调整外观、请求来源和地图显示。[中文使用说明](USAGE.md#3日常使用)
 
 ## 设置定时维护
 
@@ -89,7 +81,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v8.3.11 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.11) · [导入指定版 v8.3.11](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.11%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.3.11](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.11/LoonRadar-Share.scripting)
+- [v8.3.12 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.12) · [导入指定版 v8.3.12](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.12%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.3.12](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.12/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。平台图标与离线地图均随安装包提供。
 
 <details>
@@ -114,4 +106,4 @@
 
 ## 审查结果
 
-[阅读刷新与缓存审查报告](REVIEW.md) · 包含修复说明、回归用例和验证边界。离线复现见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。
+[阅读外观、刷新与缓存验证报告](REVIEW.md) · 包含修复说明、回归用例和验证边界。离线复现见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。

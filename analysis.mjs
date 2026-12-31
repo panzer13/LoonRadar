@@ -1458,3 +1458,44 @@ console.log('PASS portrait summary isolates releases')
  vault.clear()
  console.log('PASS display-only history, identity, revocation, fresh parts and ranking floor')
 }
+
+// Display options have a separate persistence key and never need a network mock.
+{
+ const appearance=readFileSync(new URL('./appearance.ts',import.meta.url),'utf8')
+ const source=stripTypeScriptTypes(appearance.replace(/^import .*$/gm,'').replace(/^export /gm,''))
+ const settings=new Map()
+ const a=runInNewContext(source+'\n;({default35,swatches35,readTheme35,saveTheme35,appearance35,picked35,canvas35,environment35,modeInk35})',{
+   get:key=>settings.get(key),
+   memo:(key,value)=>{settings.set(key,{...value});return true}
+ })
+ const defaults=a.readTheme35()
+ assert.equal(a.swatches35.length,6)
+ assert.equal(defaults.scheme,'auto')
+ assert.equal(defaults.linked,true)
+ assert.equal(a.environment35(defaults),undefined)
+ assert.equal(a.picked35('#ABC'),'#AABBCC')
+ assert.equal(a.picked35('rgba(21, 41, 231, 1)'),'#1529E7')
+ assert.equal(a.picked35('hsl(120, 50%, 40%)'),'#339933')
+ assert.equal(a.picked35('rgb(300,0,0)'),undefined)
+ assert.equal(a.picked35('constructor'),undefined)
+ const custom={...defaults,widget:'#000000',widgetEnd:'#FFFFFF',page:'#00FF00',pageEnd:'#FF00FF'}
+ for(const compact of [false,true]){
+   const paints=a.canvas35(custom,false,compact)
+   for(const scheme of ['light','dark']){
+     const forced={...custom,scheme}
+     assert.equal(a.environment35(forced).colorScheme,scheme)
+     assert.deepEqual(a.canvas35(forced,false,compact),paints[scheme])
+   }
+ }
+ assert.deepEqual(a.canvas35(custom),a.canvas35(custom,true))
+ const own={...custom,linked:false}
+ assert.notDeepEqual(a.canvas35(own),a.canvas35(own,true))
+ assert(a.saveTheme35(own))
+ assert.equal(settings.size,1)
+ assert.equal(a.appearance35().pageEnd,'#FF00FF')
+ assert.notEqual(a.modeInk35('#FFFFFF').light,'#FFFFFF')
+ assert.notEqual(a.modeInk35('#000000').dark,'#000000')
+ settings.set('manual451.appearance35',{scheme:'bad',widget:123,pageEnd:'invalid'})
+ assert.deepEqual(a.readTheme35(),defaults)
+ console.log('PASS theme presets, color parsing, page independence and adaptive widget backgrounds')
+}

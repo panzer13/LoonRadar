@@ -1,3 +1,4 @@
+import {appearance35,modeInk35} from './appearance'
 import {Base532Intent} from './app_intents'
 
 
@@ -8,11 +9,11 @@ import { display500, relative491} from './client'
 
 type Tone811={light:`#${string}`,dark:`#${string}`}
 export const theme500:Record<'canvas'|'card'|'tile'|'blue'|'purple'|'green'|'amber'|'ink'|'muted'|'line'|'soft'|'lavender'|'down'|'up',Tone811>={
- canvas:{light:'#F1F5FA',dark:'#0D1522'},card:{light:'#FFFFFF',dark:'#172233'},tile:{light:'#F3F6FB',dark:'#202F43'},
- blue:{light:'#1468C5',dark:'#78B9FF'},purple:{light:'#6752B1',dark:'#BEB0FF'},green:{light:'#097E63',dark:'#4BDBAD'},
- amber:{light:'#945513',dark:'#FFC479'},ink:{light:'#15263D',dark:'#F0F5FC'},muted:{light:'#586C85',dark:'#A3B4CA'},
- line:{light:'#DBE4ED',dark:'#304157'},soft:{light:'#E6F1FF',dark:'#223B57'},lavender:{light:'#F0EDFF',dark:'#312F52'},
- down:{light:'#205EAA',dark:'#86C1FF'},up:{light:'#6751A3',dark:'#C0B3FF'}}
+ canvas:{light:'#F2EFFF',dark:'#161224'},card:{light:'#FFFFFF',dark:'#201E2B'},tile:{light:'#F3F2FA',dark:'#302D42'},
+ blue:{light:'#6040BE',dark:'#BBA6FF'},purple:{light:'#7044C9',dark:'#C7A7FF'},green:{light:'#08755E',dark:'#62DFBA'},
+ amber:{light:'#965004',dark:'#FFC467'},ink:{light:'#1D1C31',dark:'#F8F7FD'},muted:{light:'#545974',dark:'#B6BAD0'},
+ line:{light:'#DFDEEC',dark:'#403D53'},soft:{light:'#EEE9FF',dark:'#423365'},lavender:{light:'#F0EDFF',dark:'#342957'},
+ down:{light:'#5B40C2',dark:'#C1A2FF'},up:{light:'#07755E',dark:'#59DCC4'}}
 export const ui542={brand:11.5,title:11,value:11.5,label:9.5,caption:8.5,radius:11,icon:18,gap:6}
 const {blue,purple,green,amber,ink,muted}=theme500
 const flex={maxWidth:'infinity' as const,alignment:'leading' as const}
@@ -71,8 +72,8 @@ function shortISP(ip:any) {
 }
 // Native shape styles do not require a background view. All foreground
 // children, dynamic colors, spacing and hit rectangles are preserved.
-export function plate814(){
- return {style:theme500.card,shape:{type:'rect' as const,style:'continuous' as const,cornerRadius:ui542.radius}}
+export function plate814(style:Tone811=theme500.card){
+ return {style,shape:{type:'rect' as const,style:'continuous' as const,cornerRadius:ui542.radius}}
 }
 export function pill814(style:Tone811){
  return {style,shape:'capsule' as const}
@@ -857,12 +858,13 @@ function snapshotStyle556(stamp:number,health:number){
   const fill:Tone811=!valid?{light:'#FDE8EB',dark:'#48262E'}:delayed?{light:'#FFF1E1',dark:'#483226'}:theme500.soft
   return {valid,color,fill,warning:stale?(extOn?'待触发':'待刷新'):''}
 }
-function modeTint556(mode:string){
-  if(mode==='全局代理')return purple
-  if(mode==='全局直连')return green
+export function modeTint556(mode:string){
+  if(mode==='全局代理')return modeInk35(appearance35().proxy)
+  if(mode==='全局直连')return modeInk35(appearance35().direct)
+  if(mode==='自动分流')return modeInk35(appearance35().rule)
   if(/失败|授权|检查权限|检查端口/.test(mode))return red
   if(/缓存|部分|待刷新/.test(mode))return amber
-  return mode==='自动分流'||mode==='已连接'?blue:muted
+  return mode==='已连接'?blue:muted
 }
 
 // The four widget families share a 22 pt header. Reserve space for both timers
