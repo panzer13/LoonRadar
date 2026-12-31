@@ -1,6 +1,6 @@
 import {appearance35,canvas35,environment35} from './appearance'
 import {lightStandard823} from './storage'
-import {map823} from './radar'
+import {map823,world836} from './radar'
 import { checkpoint812 } from './journal'
 import { handledBoard814, history812, alignIP780, expired541, frame, latest502 } from './checks'
 import { lightHint549, markWidget, receipt532, startWidget, wants527 } from './lifecycle'
@@ -20,7 +20,7 @@ import { targets } from './probes'
 import * as Runtime620 from 'scripting'
 import { Link, VStack, HStack, ZStack, Text, Label, Image, LazyHGrid, LazyVGrid, Capsule, RoundedRectangle, Button, Path, Script, Widget } from 'scripting'
 const {green:GREEN,amber:ORANGE,blue:BLUE,ink:T1,muted:T2}=theme500
-const RED:typeof BLUE={light:'#B42A3D',dark:'#FF898E'}
+const RED:typeof BLUE={light:'#BE3048',dark:'#FF898E'}
 function fmtBytes(n?: number): string {
   if (n === undefined || !Number.isFinite(n) || n < 0) return '—'
   if (n === 0) return '0 B'
@@ -324,7 +324,8 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  // Cap height-sensitive crops on short, wide displays before the service rows start shrinking.
  const mapLimit=portrait?166:h528<340?133:h528<366?150:Math.min(174,h528-210)
  const mapWidth=Math.min(mapLimit,Math.round((w528-24)*(portrait ? .47 : .48)))
- const image=map&&ip&&(!old||sameExit)?map823(ip,p.display550,false,mapWidth,!!old):null
+ const region=map&&ip&&(!old||sameExit)?map823(ip,p.display550,false,mapWidth,!!old):null
+ const image=region||(map?world836(p.display550,mapWidth):null)
  const clock=(v:number)=>v>0?new Date(v).toTimeString().slice(0,5):'—'
  const stat=saved812?.at510||b?.stats?.at510||b?.times?.stats
  const stale=!b?.complete||!stat||t-stat>=900000
@@ -389,8 +390,8 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const route=ip&&[clean(country),clean(place)].includes(clean(group))?'':group
  // One shared report, even for the side-by-side service panels.
  const servicePanel=portrait?stretch:{...stretch,minHeight:0,...grow}
- const mediaPlate=plate814({light:'#EAF4FF',dark:'#1B293F'})
- const aiPlate=plate814({light:'#EAF9F2',dark:'#182E30'})
+ const mediaPlate=plate814({light:'#F3F8FF',dark:'#192C44'})
+ const aiPlate=plate814({light:'#F1FBF8',dark:'#162E33'})
  const results=info&&!info.routeUnverified?info.results||[]:[]
  const panel=(first:number)=>{
    const {done:count,failed:issues}=sectionStatus(results,info?.old,first)
@@ -457,7 +458,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  // Apply the card background after its padding, with the same outer width in all four panels.
  // If no reliable exit or local tile is available, open the existing foreground
  // IP action. It can prepare a new offline tile without drawing in the widget.
- const retryMap=map&&!image&&controlMode()!==3
+ const retryMap=map&&!region&&controlMode()!==3
  const badge=<Text font={caption} foregroundStyle={ip&&old?ORANGE:BLUE} padding={{horizontal:5,vertical:2}} background={pill814(ip&&old?{light:'#FEF2DC',dark:'#40301E'}:theme500.soft)}>{ip?(old?'历史 ':'IP ')+clock(info.ipWhen):retryMap?'复查 IP ›':'IP 待测'}</Text>
  const exitBadge=retryMap?<Link url={Script.createRunURLScheme((Script as any).name||(Script as any).metadata?.name||'Loon Radar Share 504',{view:'tap',task:'ip'})}>{badge}</Link>:badge
  const tree=<VStack {...portraitColumn814(canvas640(),gap,edge,{instant:true})} environments={environment35(appearance35())} lineLimit={1} minScaleFactor={.7}>
@@ -512,7 +513,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
    </VStack>:null}
    <HStack frame={portrait?stretch:grow} spacing={gap} multilineTextAlignment="leading">{panel(0)}{panel(6)}</HStack>
  </VStack>
- chartInfo={b1823:map?2:1,map815:image?(old?'历史区域PNG':'区域PNG'):'无',icons815:'文字',tile813:!!image,warm813:!!image,
+ chartInfo={b1823:map?2:1,map815:region?(old?'历史区域PNG':'区域PNG'):image?'世界底图':'无',icons815:'文字',tile813:!!region,warm813:!!region,
     route630:'原生',render814:2,sections814:portrait?5:4,rows:shown.length,segments:bands.length/2,ms:Date.now()-t,scope:board?.scope}
  return tree
 }
@@ -679,7 +680,7 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
       boardAt=board?.at||0
       pending534=!!(board?.partial||board?.retryMissing)
       // Keep the historical fallback out of boardAt, deadlines and maintenance receipts.
-      const oldBoard=portrait&&chart550&&!board&&saved812?.reference?historicalBoard8311(scope,original,saved812.reference):undefined
+      const oldBoard=portrait&&chart550&&!board&&!original?.stats&&original&&!localTest&&hasKey()?historicalBoard8311(scope,original,saved812?.reference):undefined
       const props={...headerState,oldBoard:!!oldBoard,display550:view550(),uptime,rows,delay,stamp,report,result,downTest,...totals()}
       const sample=stats?.at510||stamp
 
@@ -781,12 +782,12 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
   throw Error('数据范围已变化')
 }
 const tones542:(typeof BLUE)[]=[
- {light:'#069EAF',dark:'#42D0E7'},{light:'#5665D8',dark:'#8998FF'},
- {light:'#8256DA',dark:'#B49AFF'},{light:'#DF497C',dark:'#FF7995'},
- {light:'#14A67F',dark:'#44D1A3'},{light:'#C67235',dark:'#E49D73'},
- {light:'#DE8125',dark:'#FFB45A'}]
+ {light:'#329EBA',dark:'#42D0E7'},{light:'#5361CA',dark:'#8998FF'},
+ {light:'#8261CE',dark:'#B49AFF'},{light:'#D95878',dark:'#FF7995'},
+ {light:'#169D89',dark:'#44D1A3'},{light:'#397FDB',dark:'#E49D73'},
+ {light:'#C38348',dark:'#FFB45A'}]
 const direct542:typeof BLUE={light:'#298BE8',dark:'#61AEFF'}
-const others542:typeof BLUE={light:'#728AA8',dark:'#94AACA'},unknown542:typeof BLUE={light:'#B4C4D9',dark:'#5E7493'}
+const others542:typeof BLUE={light:'#7488A3',dark:'#94AACA'},unknown542:typeof BLUE={light:'#B4C4D9',dark:'#5E7493'}
 void main().catch(async(error)=>{
 
   if(!supported||testing)return

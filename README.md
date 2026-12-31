@@ -6,15 +6,15 @@
 
 ![Loon Radar 浅色大号与竖屏、深色中号设计效果图，含出口地图、节点排行和十二项服务](./LoonRadar-widgets.png)
 
-*大号和竖屏左侧显示流媒体，右侧显示 AI 服务。图中为设计示例，读数、地图和排版以设备实际显示为准。*
+*大号和竖屏左侧显示流媒体，右侧显示 AI 服务。图中为上一版设计示例，读数、地图和排版以设备实际显示为准。*
 
 [快速开始](#快速开始)　·　[小号与中号](#小号与中号)　·　[外观设置](#外观设置)　·　[定时维护](#设置定时维护)　·　[桌面仍显示旧数据](USAGE.md#提交返回后桌面仍旧)
 
-## v8.3.12 更新 · Build 035
+## v8.3.13 更新 · Build 036
 
-- **自定义外观**　跟随系统或固定深浅色。可选六种预设，也能自定义渐变和三种分流模式的文字颜色。
-- **大号布局**　标题下的空间均分给三排服务，改善部分 iPhone 上下留白过大、内容挤在中间的问题。服务状态向名称首字对齐，完成数靠右。
-- **竖屏布局**　保留七行节点排行和半幅离线地图。底部使用冰蓝与薄荷绿双卡，保留十二项检测结果。深色下分别为藏蓝和深青。
+- **统计与排行**　主统计暂时无法读取时，按原采样时间显示通过核对的历史累计值。当前隧道的旧榜可以单独核对，减少统计超时后整块排行消失的情况。
+- **间断恢复**　外部维护再次触发时，符合条件的连续超时可直接按来源串行查询。剩余时间不够完整复查出口时，可轮转补测一项流媒体或 AI 服务。
+- **地图和配色**　默认使用「冰川」渐变。大号和竖屏缺少可信定位时显示无标记的离线世界地图。已有配色和双栏信息选项继续保留。
 
 标题栏的统计时间、IP 时间、测速时间和排行时间各自独立。iOS 决定实际重绘时机。[查看排查步骤](USAGE.md#提交返回后桌面仍旧)
 
@@ -35,7 +35,7 @@
 
 *深色大号与外观设置设计预览。两侧展示不同明暗模式，实际应用由主题选择决定。*
 
-打开 **设置 → 外观设置**，试选配色后点「完成」。点「返回」放弃本次修改。「设置页背景」默认跟随小组件，关闭联动后可单独设置。地图明暗沿用原有地图选项。[查看配色与保存规则](USAGE.md#外观设置)
+打开 **设置 → 外观设置**，可选「冰川」等七种预设或自定义渐变，试选配色后点「完成」。点「返回」放弃本次修改。「设置页背景」默认跟随小组件，关闭联动后可单独设置。地图明暗沿用原有地图选项。[查看配色与保存规则](USAGE.md#外观设置)
 
 ## 小号与中号
 
@@ -75,13 +75,13 @@
 
 前三项按[脚本描述](script.json)、源码注释和设置页署名列出。感谢原作者分享。平台名称与图标用于识别对应服务。
 
-[出口地图](radar.tsx)使用 [Natural Earth](https://www.naturalearthdata.com/) 底图和 [NOAA ETOPO1](https://www.ncei.noaa.gov/products/etopo-global-relief-model/etopo1) 地形、海深数据。地图在本地绘制，标记表示出口城市或地区的大致位置。
+[精细区域地图](radar.tsx)使用 [Natural Earth](https://www.naturalearthdata.com/) 底图和 [NOAA ETOPO1](https://www.ncei.noaa.gov/products/etopo-global-relief-model/etopo1) 地形、海深数据。地图在本地绘制，标记表示出口城市或地区的大致位置。
 
 ## 安装与更新
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v8.3.12 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.12) · [导入指定版 v8.3.12](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.12%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.3.12](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.12/LoonRadar-Share.scripting)
+- [v8.3.13 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.13) · [导入指定版 v8.3.13](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.13%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.3.13](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.13/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。平台图标与离线地图均随安装包提供。
 
 <details>

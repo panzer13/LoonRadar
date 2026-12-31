@@ -369,7 +369,7 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
   const reserve810=mode==='auto'?Math.max(800,Math.min(partialMaintenance?1000:1350,
     room810-(slow810?(managed551?3350:2600):managed551?(pair812?3350:3150):pair812&&!plan.ready?2300:plan.full?2150:plan.light?2050:1950))):zone?1800:1350
   const cutoff=end-reserve810
-  let short8310=false,borrow8311=false
+  let short8310=false,borrow8311=false,spare836=false
   const sharedKey='manual451.exitShare8311'
   if(aux)Object.assign(aux,{reserve:reserve810,room:Math.max(0,cutoff-Date.now()),slots:0,sent:0,ipDue:plan.full,
     ...(renew?{reason:'出口优先复查',decision:Math.max(0,cutoff-Date.now())}:{})})
@@ -445,7 +445,11 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
       borrow8311=!!(tight&&plan.full&&c.tunnel&&cachedIP?.ok&&cachedIP.ip&&!cachedIP.stale&&
         !cachedIP.changed&&!cachedIP.failedAt&&cachedIP.when>=c.tunnel&&recent(cachedIP.when,90*60000)&&
         get(sharedKey)?.sample!==cachedIP.when)
-      short8310=borrow8311||tight&&remaining<1000&&!plan.ready&&!due(c,'dns')
+      // A full exit check cannot start below its existing 1200 ms floor.
+      // The unused slot can serve a single short site, even on a cold IP.
+      spare836=tight&&remaining<1200&&plan.full&&!plan.pause&&!!c.tunnel
+      if(spare836)borrow8311=false
+      short8310=spare836||borrow8311||tight&&remaining<1000&&!plan.ready&&!due(c,'dns')
       if(short8310){
         for(let j=jobs.length-1;j>=0;j--){
           const i=jobs[j]
@@ -456,7 +460,7 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
           }
         }
       }
-      if(borrow8311&&!jobs.length)borrow8311=short8310=false
+      if((spare836||borrow8311)&&!jobs.length)spare836=borrow8311=short8310=false
       const slots810=short8310?1:remaining<1000||plan.full&&remaining<1550?0:
         remaining<1850||plan.full||exitRetry808?1:remaining<2450||plan.light?2:cap
       // Do not repeatedly spend a short window on the same slow page.
@@ -477,12 +481,12 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
       if(aux){
         aux.slots=limit810
         aux.short=short8310
-        aux.reason=remaining<800?'净窗口不足':borrow8311?'平台单项轮转':
+        aux.reason=remaining<800?'净窗口不足':spare836?'全查窗口不足，单项补测':borrow8311?'平台单项轮转':
           plan.full&&!limit810?'出口优先':!jobs.length?'无匹配单项':!limit810?'短窗条件不足':
           short8310?'短窗补测':'常规分配'
       }
       const mediaTurn=limit810===1&&get('turn520')==='media'&&
-        jobs.some(i=>i<6&&Number.isFinite(mediaWait808(i)))
+        jobs.some(i=>i<6&&(short8310||Number.isFinite(mediaWait808(i))))
       const chosen=balancedJobs(jobs,limit810,rescueAI&&!mediaTurn)
       if(slow810&&chosen.length===2&&(chosen[0]<6)===(chosen[1]<6))chosen.pop()
       if(rescueAI&&chosen.some(i=>delayed(i)||waitingAI(i))&&Date.now()<cutoff-620)memo('rescue527',Date.now())
@@ -503,7 +507,7 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
     }
     if(short8310&&jobs.length){
       const checked=item(c,'ip')
-      if(!valid551()||priority527()||!checked||checked.when!==cachedIP?.when||
+      if(!valid551()||priority527()||(!checked&&!spare836)||checked?.when!==cachedIP?.when||
          borrow8311&&(!checked.ok||checked.stale||checked.changed||checked.failedAt||!recent(checked.when,90*60000))){
         if(aux)aux.reason='派发前条件变化'
         onIdle?.('维护条件已变化')
@@ -526,7 +530,7 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
   // Each candidate is still filtered by its own resolved, non-rejected route.
   // A missing route for yesterday's provider must not disable every other source.
   const lightDue=plan.light
-  const platformOnly=mode==='media'||mode==='ai'||jobs.length>0&&(borrow8311||minimal&&!plan.ready&&!due(c,'dns'))
+  const platformOnly=mode==='media'||mode==='ai'||jobs.length>0&&(spare836||borrow8311||minimal&&!plan.ready&&!due(c,'dns'))
   // Do not mark a provider down for an unusably short window. An unstarted
   // sample stays due and can use the next owner's normal collection.
   const canExit810=mode!=='auto'||cutoff-Date.now()>=(plan.full?1200:800)
@@ -891,15 +895,21 @@ function reserveExit835(st:any,end:number,origin:string){
   const now=Date.now()
   if(!['大','竖屏','维护'].includes(origin)||end-now<2100||!st?.startedAt||lightStandard823()!==2)return false
   const sample=get('ip')
-  if(!sample||!Number.isFinite(sample.when)||sample.when<st.startedAt||sample.when>now||
-     !Number.isFinite(sample.next)||sample.next>now||beforeReset(sample.when))return false
   const attempt=get('manual451.ip538')
+  const cold=!sample||sample.when<st.startedAt||beforeReset(sample.when)
+  if(cold){
+    const timeout=get('manual451.routeTimeout600')
+    // Try the cheaper provider-only route pass on the next admitted turn
+    // only after a real timeout in this tunnel. A healthy shared turn wins.
+    if(!timeout||timeout.tunnel!==st.startedAt||timeout.at<st.startedAt||!recent(timeout.at,1800000)||beforeReset(timeout.at)||
+       get('routes451')?.when>=timeout.at||get('manual451.ipRoutes558')?.when>=timeout.at)return false
+  }else if(!Number.isFinite(sample.when)||sample.when>now||!Number.isFinite(sample.next)||sample.next>now)return false
   // An overdue full check that lost its route/verification window can
   // use the smaller provider-only match on the next admitted turn.
-  const missed=attempt?.tunnel===st.startedAt&&attempt.at>sample.when&&!attempt.light&&
+  const missed=!cold&&attempt?.tunnel===st.startedAt&&attempt.at>sample.when&&!attempt.light&&
     recent(attempt.at,1800000)&&!beforeReset(attempt.at)&&
     ['采集超时','未取得响应','查询中断','复核未完成','复核超时，保留缓存'].includes(attempt.state)
-  if(sample.ok&&now-sample.when<90*60000&&!missed)return false
+  if(!cold&&sample.ok&&now-sample.when<90*60000&&!missed)return false
   if(attempt?.tunnel===st.startedAt&&recent(attempt.at,1800000)&&attempt.retryAt>now)return false
   const last=get('manual451.exitWindow835')
   // After a missed renewal, give the next eligible turn to the shared
@@ -946,7 +956,7 @@ export async function autoRefresh(st:any,rows:any[],end=Date.now()+5350,onBatch?
   if(timedOut||!valid551()){
     if(aux)aux.reason=timedOut?'线路核对超时':'维护条件变化'
     onIdle?.(timedOut?'线路核对未及时完成':'维护条件已变化')
-    if(timedOut&&valid551()&&get('autoLease526')?.tag===tag526)memo('manual451.routeTimeout600',{at:Date.now(),origin})
+    if(timedOut&&valid551()&&get('autoLease526')?.tag===tag526)memo('manual451.routeTimeout600',{at:Date.now(),origin,tunnel:st.startedAt})
     return null
   }
   if(get('autoLease526')?.tag!==tag526||tunnelChanged(c,get('part520.st')?.value)){onIdle?.('执行权或隧道变化');return null}

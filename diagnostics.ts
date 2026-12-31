@@ -8,7 +8,7 @@ import { samePlan803, upgradeHeld801, hold536, inactive528, overdue535, peerWait
 import { basic, fastNext, peer521 } from './snapshots'
 import { all525 } from './statistics'
 import { priority527, radarVersion, beforeReset, counter520, epoch525, fault520, get, hidden521, hour, maintenanceOn, memo, period523, recent, sizes501, stamp451, versioned, watched527 } from './storage'
-import { flowBytes, flowScope, previousBase, savedBoard, trafficPercent } from './traffic'
+import { historicalBoard8311, historicalRef836, flowBytes, flowScope, previousBase, savedBoard, trafficPercent } from './traffic'
 
 export async function audit525(){
  const at=Date.now(),end=at+6800,epoch=epoch525(),until=new Date(at).toISOString()
@@ -199,11 +199,20 @@ export function health551(){
  const at=(t:number)=>t>0&&t<=Date.now()?stamp451(t):'暂无'
  const rank=savedBoard(flowScope(),true)
  const stat=part?.times?.stats||full?.stats?.at510
+ const failure=get('partial520')
+ const recentFailure=failure?.version===radarVersion&&failure.at>(stat||0)&&
+   recent(failure.at,hour/2)&&!beforeReset(failure.at)&&failure.sample816?.at===failure.at
+ const reason=recentFailure?failure.sample816.outcome:''
+ const ref=reason&&part&&!part.stats?historicalRef836(part):undefined
+ const fallback=ref&&historicalBoard8311(flowScope(),part,ref)
+ const details=reason?['最近主读 '+at(failure.at),reason,
+   part?.stats?'保留缓存':!ref?'历史依据不足':!full||full.started!==ref.at?'仅有分项记录':'上次完整 '+at(ref.at),
+   fallback?'历史榜可用 '+at(fallback.at):''].filter(Boolean).join(' · '):''
  // Check the same local route and IP as the widget, even when the snapshot
  // was saved before the exit probe. Never borrow an unverified older route.
  const base=part||(full&&{...full,complete:!!(full.stats&&full.mm)})
  const exit=base?.st&&Array.isArray(base.rows)?mediumIP558(base):null
  const ip=exit?.ip&&exit.matched570?at(exit.ipWhen)+(exit.cached?' · 历史':''):'暂无'
  return ['主统计  '+at(stat),'节点流量  '+at(rank?.at||0)+(rank?.partial?' · 待核对':''),
-   '出口  '+ip,maintenanceState523()].join('\n')
+   '出口  '+ip,details,maintenanceState523()].filter(Boolean).join('\n')
 }

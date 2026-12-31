@@ -15,11 +15,11 @@ export type Theme35 = {
   proxy:Hex
 }
 export const swatches35 = [
-  ['默认','#B39AEA'], ['暖橙','#F58B29'], ['天空蓝','#3585EA'],
+  ['冰川','#5964CC'], ['淡紫','#B39AEA'], ['暖橙','#F58B29'], ['天空蓝','#3585EA'],
   ['薄荷绿','#24B78A'], ['葡萄紫','#8652EE'], ['石墨灰','#777687']
 ] as const
 export const default35:Theme35 = {
-  scheme:'auto',widget:'#8652EE',widgetEnd:null,linked:true,page:'#B39AEA',pageEnd:null,
+  scheme:'auto',widget:'#5964CC',widgetEnd:null,linked:true,page:'#B39AEA',pageEnd:null,
   direct:'#2680EC',rule:'#FC810B',proxy:'#F23E66'
 }
 const appearanceKey='manual451.appearance35'
@@ -72,12 +72,17 @@ function mix(base:Hex,accent:Hex,amount:number){
 }
 export function canvas35(theme:Theme35,page=false,compact=false):DynamicShapeStyle|LinearGradient{
   const own=page&&!theme.linked, first=own?theme.page:theme.widget,last=(own?theme.pageEnd:theme.widgetEnd)||first
-  const gradient=(a:Hex,b:Hex):LinearGradient=>({colors:[a,b],startPoint:{x:0,y:0},endPoint:{x:1,y:1}})
+  const gradient=(a:Hex,b:Hex):Extract<LinearGradient,{colors:Color[]}>=>({colors:[a,b],startPoint:{x:0,y:0},endPoint:{x:1,y:1}})
   // Protect text against arbitrary near-white and near-black user swatches.
   const lightEnd=mix('#FBFBFF',last,.17)
   const darkStart=mix('#110E1B',first,compact ? .38 : .25)
   const light=gradient(mix('#FFFFFF',first,.065),luminance(lightEnd)<.69?mix('#FBFBFF',last,.13):lightEnd)
   const dark=gradient(luminance(darkStart)>.04?mix('#110E1B',first,.155):darkStart,mix('#0D0D13',last,compact ? .115 : .055))
+  // Keep all saved palettes and explicit two-colour choices independent.
+  if(first==='#5964CC'&&last===first){
+    light.colors=['#EBEBFF','#E4F1FF','#DFF7F1']
+    dark.colors=['#202343','#15283D','#10292F']
+  }
   // A widget host may render its background outside the content environment.
   return theme.scheme==='dark'?dark:theme.scheme==='light'?light:{light,dark}
 }

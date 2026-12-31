@@ -205,9 +205,9 @@ function Setup() {
   const [savedTheme,showTheme]=useState(readTheme35)
   const [draft,setDraft]=useState<Theme35|null>(null)
   const [colorError,explainColor]=useState('')
-  const tint={light:'#6036C3',dark:'#C9ABFF'} as const
+  const tint={light:'#5055BC',dark:'#BCC6FF'} as const
   const [reloadMsg,notice]=useState('')
-  const pill=(label:string,selected=false)=><Text font={14} fontWeight="semibold" lineLimit={1} minScaleFactor={0.72} frame={wide} foregroundStyle={selected?'#FFFFFF':tint} padding={{vertical:13}} background={<RoundedRectangle cornerRadius={11} fill={selected?'#6338C5':{light:'#F1EEFB',dark:'#353047'}}/>}>{label}</Text>
+  const pill=(label:string,selected=false)=><Text font={14} fontWeight="semibold" lineLimit={1} minScaleFactor={0.72} frame={wide} foregroundStyle={selected?'#FFFFFF':tint} padding={{vertical:13}} background={<RoundedRectangle cornerRadius={11} fill={selected?'#5356CA':{light:'#ECF0FF',dark:'#2B3551'}}/>}>{label}</Text>
   const surface={light:'#FEFDFF',dark:'#221F30'} as const
   function table(r:SpeedReport,first:number){
     return <HStack spacing={4}>{r.samples.slice(first,first+5).map((v,i)=>
@@ -446,7 +446,7 @@ function Setup() {
       {card('小组件布局',<VStack alignment="leading" spacing={9}>
         {hint('大号和竖屏同时显示流媒体与 AI 各六项。竖屏保留七行节点排行。原有 media 参数可保留，p1 至 p4 只区分实例。')}
         <HStack spacing={6}>{['双栏信息','精细地图'].map((label,i)=><Button key={label} buttonStyle="plain" action={()=>choose823(i+1)}>{pill(label,b1===i+1)}</Button>)}</HStack>
-        {hint('地图只读本地底图。线路仍匹配且未满两小时的历史出口用橙点标记。无法核对或缺少底图时改用双栏。')}
+        {hint('地图只读本地底图。线路仍匹配且未满两小时的历史出口用橙点标记。没有可信定位或区域底图时显示无标记世界地图。')}
         {portraitNote?hint(portraitNote):null}
         {hint('竖屏交互 · 默认经典原生。精简原生保留顶部刷新，其余操作进入脚本。全链接会打开脚本，只读关闭交互。')}
         {[0,2].map(k=><HStack key={String(k)} spacing={5}>{[k,k+1].map(i=>{

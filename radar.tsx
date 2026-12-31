@@ -9,11 +9,11 @@ import { display500, relative491} from './client'
 
 type Tone811={light:`#${string}`,dark:`#${string}`}
 export const theme500:Record<'canvas'|'card'|'tile'|'blue'|'purple'|'green'|'amber'|'ink'|'muted'|'line'|'soft'|'lavender'|'down'|'up',Tone811>={
- canvas:{light:'#F2EFFF',dark:'#161224'},card:{light:'#FFFFFF',dark:'#201E2B'},tile:{light:'#F3F2FA',dark:'#302D42'},
- blue:{light:'#6040BE',dark:'#BBA6FF'},purple:{light:'#7044C9',dark:'#C7A7FF'},green:{light:'#08755E',dark:'#62DFBA'},
- amber:{light:'#965004',dark:'#FFC467'},ink:{light:'#1D1C31',dark:'#F8F7FD'},muted:{light:'#545974',dark:'#B6BAD0'},
- line:{light:'#DFDEEC',dark:'#403D53'},soft:{light:'#EEE9FF',dark:'#423365'},lavender:{light:'#F0EDFF',dark:'#342957'},
- down:{light:'#5B40C2',dark:'#C1A2FF'},up:{light:'#07755E',dark:'#59DCC4'}}
+ canvas:{light:'#E9EFFF',dark:'#14192B'},card:{light:'#FFFFFF',dark:'#191F30'},tile:{light:'#F3F2FA',dark:'#302D42'},
+ blue:{light:'#5356CA',dark:'#B7BFFF'},purple:{light:'#685AC8',dark:'#C7A7FF'},green:{light:'#087E77',dark:'#62DFBA'},
+ amber:{light:'#965516',dark:'#FFC467'},ink:{light:'#182642',dark:'#F8F7FD'},muted:{light:'#50617C',dark:'#B6BAD0'},
+ line:{light:'#DEE5F1',dark:'#403D53'},soft:{light:'#E9EDFF',dark:'#333A60'},lavender:{light:'#F0EDFF',dark:'#342957'},
+ down:{light:'#5356CA',dark:'#C1A2FF'},up:{light:'#087E77',dark:'#59DCC4'}}
 export const ui542={brand:11.5,title:11,value:11.5,label:9.5,caption:8.5,radius:11,icon:18,gap:6}
 const {blue,purple,green,amber,ink,muted}=theme500
 const flex={maxWidth:'infinity' as const,alignment:'leading' as const}
@@ -178,9 +178,16 @@ function atlasEntry550(ip:any,region:boolean){
   return {key,land:a[0],urban:a[1],lakes:a[2],water:a[3],roads:a[4],rail:a[5],divisions:a[6],relief:a[7]||'',depth:a[8]||'',names,level:key===iso?'地区示意':'城市示意'}
  }
 }
-// Offline world overview. No exit marker, city labels or atlas file when the region is unknown.
-const world780={key:'@world',land:">,`@#XB;SC\\*D4!F<$FCUE+UD[JG+EFK3E[<EC3DCVB[8CSJC;QB+<?CTB*SC\"^E\"JCRHCZ7C*VAJNC:*F:1E*2F\"=FJ.IZ/J!`JB5JI`KR)K9^N1POIVNI`XJ-Y2AW:IWC'VJQW:BTJLT\"ZU+#U#ZS3GT<-T$BRDHS5'RM0QU!RMGOT?N%2L\\DH\\*JTDH5#F,+H-'IM*FNZD'=BE>AE6?E>>,`{6X:5.H3%_3M22U2/LP.L$.\\B.<2.2K+ZL,BE*JW)ZZ+2L*:7,:%2B52Z-4*44B#5236*,3RM53'6:A8Z_8S%73)5[87;,7[95#N3T:3D*1\\+0TC1,Q2DF2]/4U#4U/5%$6=)8->7]Q:]]6X:{V/5S'=SFUW60X6EY&.YV^W7KV/5{;YA:Y??9D>1G>\"'=\"(>\"):RJ:*$7AO;YA{5J#7Z'7ZD6::72/5J#{9)A69U59T7)F5)D9)A{Z6.WEYW5NYEXZ6.{U5;U5IT=YSEFU5;{3J*1Z.12$3!_3J*{H6_H>@I63H6_{H[UHK4H+5H[U{Q-:S%UR]_Q-:{@*NA+&@#*@*N{U;^V3SV3FVSZU;^{)*-*26)B<(R9)*-{=R5?\":=R==R5{1Y^0R&0:#0Q[1Y^{5)O5!D6!K5)O",
- urban:'',lakes:'',water:'',roads:'',rail:'',divisions:'',relief:'',depth:'',names:'',level:'全球示意'}
+// The two unmarked world overviews use simplified shoreline geometry.
+// Same size and edge fade as the local crop, no drawing or atlas I/O here.
+export function world836(profile:any,width:number){
+ if(profile?.style!=='map')return null
+ const root=(Script as any).directoryPath??(Script as any).directory
+ if(!root)return null
+ const file=(name:string)=>Path.join(root,'assets','world-'+name+'.png')
+ const source=profile.skin==='light'||profile.skin==='dark'?file(profile.skin):{light:file('light'),dark:file('dark')}
+ return <Image filePath={source} renderingMode="original" resizable frame={{width,height:width*90/(110*1.13)}}/>
+}
 // One passive atlas layer. Decode exactly the same clipped paths as the native
 // renderer. Palette indices are shared across both appearances. There are no
 // labels, identifiers, user measurements or external images in this layer.
@@ -490,15 +497,14 @@ function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h
  // All layers, text and status markers share one square projection and one crop.
  // The half-map blends into the left pane. Anchor the marker to the visible half.
  const canvas=half?w*1.13:w
- const neutral=data===world780
- let dw=neutral?w*.88:focus?Math.max(w,h):Math.max(w*(half?1.29:1.24),h*1.12)
+ let dw=focus?Math.max(w,h):Math.max(w*(half?1.29:1.24),h*1.12)
  // A lone small island can lie outside the short axis of a wide crop.
  // Keep a coastline point in view and let the existing sea fill the sides.
  if(half&&data.land&&data.land.length<=96&&!data.land.includes('{')&&!data.urban&&!data.lakes&&!data.water&&!data.divisions&&!data.rail&&!data.roads){
    const y=((data.land.charCodeAt(1)-33&7)<<6)|(data.land.charCodeAt(2)-33)
    dw=Math.min(dw,Math.max(h*1.12,h*.38/Math.abs(y/511-.5)))
  }
- const dh=neutral?Math.min(h*.83,dw*.6):dw
+ const dh=dw
  const shift=focus?undefined:{x:w*(half?.0765:.105),y:h*.048}
  const offset=shift||{x:0,y:0}
  // A run outside a common clip edge cannot affect the visible polygon or
@@ -535,7 +541,7 @@ function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h
    // Replace only near-straight quadratic arcs in both native half-maps.
    // Keep endpoints and drawing order, including closed contours. A control
    // within 0.64 pt of the chord bounds the arc deviation to 0.32 pt.
-   const slim=simplifyNative807&&half&&!neutral&&curves
+   const slim=simplifyNative807&&half&&curves
    // Bound the precision of the native half-map command stream only.
    // Compute clipping and the quadratic/line decision on full precision.
    const emit=(v:{x:number,y:number})=>slim?
@@ -568,7 +574,7 @@ function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h
    }
    let start:any
    for(const raw of path.split('{')){
-    const run=neutral?raw:trim(raw)
+    const run=trim(raw)
     let prev:any=null
     for(let j=0;j<run.length;j+=step){
     const a=run.charCodeAt(j)-33,b=run.charCodeAt(j+1)-33
@@ -632,11 +638,6 @@ function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h
  const fade=(mode:'light'|'dark')=>({gradient:stops.map(([location,a])=>({location,color:veil(a)[mode]})),
    startPoint:focus?'top':'leading',endPoint:focus?'bottom':'trailing'})
  const gradient:any={light:fade('light'),dark:fade('dark')}
- if(neutral)return <ZStack frame={{width:canvas,height:h}} clipShape={{type:'rect',cornerRadius:0}}>
-  <RoundedRectangle cornerRadius={0} fill={sea} frame={{width:canvas,height:h}}/>
-  {layer(data.land,land,coast,.55)}
-  <RoundedRectangle cornerRadius={0} fill={gradient} frame={{width:canvas,height:h}}/>
- </ZStack>
  const size=focus?15:10.5
  const pin=history===2?'#8495AB':history===1?'#E8932D':'#06B682'
  const glow=history?pin:'#16CA94'
@@ -829,7 +830,7 @@ function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h
   {background810()}
   <RoundedRectangle cornerRadius={0} fill={gradient} frame={{width:canvas,height:h}}/>
   {labels()}
-  {packed810&&!focus&&!neutral?
+  {packed810&&!focus?
    <Capsule frame={{width:25,height:25}} offset={offset} fill={{
      center:'center',startRadius:0,endRadius:12.5,stops:[
        {location:0,color:pin},{location:.26,color:pin},{location:.26,color:'#FFFFFF'},

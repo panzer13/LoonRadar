@@ -187,7 +187,7 @@ export function slow560(started:number,epoch:string,splitFailed=false,shortRepai
    ...(window730==='long'&&!splitFailed?{longSingle730:true}:{})})
 }
 
-type Probe816={split:boolean,oneShot?:boolean,priorWrite730?:number,confirm740?:(at:number,firstAfter?:number)=>Promise<boolean>,
+type Probe816={gap836?:number,split:boolean,oneShot?:boolean,priorWrite730?:number,confirm740?:(at:number,firstAfter?:number)=>Promise<boolean>,
    alternate839?:External820,serial839?:boolean,chain?:string[],query?:boolean,recover?:boolean,busy818?:string,external?:import('./client').Read819}
 export async function stats525(started:number,end:number,maintenance=false,probe?:Probe816,previous?:any){
  // Only a primary may take priority over an admitted auxiliary request.
@@ -285,6 +285,12 @@ async function primary818(started:number,end:number,maintenance=false,probe?:Pro
    const usable=Number.isSafeInteger(last?.since)&&last.since<=last.at&&last?.epoch===epoch&&last.at<started&&recent(last.since,1200000)&&
      !hidden521(last.at)&&!beforeReset(last.at)&&last.tunnel===ext.tunnel820&&last.scope===ext.scope820&&
      (last.ne==null||ext.ne820==null||last.ne===ext.ne820)
+   if(!usable&&probe?.gap836&&end-Date.now()>=6500&&ext.guard?.()&&get('partial520')?.at===probe.gap836&&
+      get('part520.stats')?.at===previous?.at510&&get('basic451')?.started===previous?.at510){
+     current820(ext,started,epoch,end)
+     ext.decision820='间断后分组恢复'
+     return split()
+   }
    if(usable&&last.local839&&last.ne===ext.ne820&&last.alternate839&&end-Date.now()>=6500&&
       !(get('part520.stats')?.at>=last.since)&&!beforeReset(last.since)&&!hidden521(last.since)){
      ext.decision820='连续读取超时，跨轮分组'
@@ -362,7 +368,7 @@ async function primary818(started:number,end:number,maintenance=false,probe?:Pro
    }
  }
  if(!maintenance&&adaptive&&kind==='all'&&probe?.alternate839?.guard?.()&&
-    !probe.external&&!probe.oneShot&&!probe.recover&&!longSplit740&&!retry&&!measured&&!delayed740&&
+    !probe.external&&!probe.oneShot&&!probe.recover&&!longSplit740&&(!retry||!recent(previous.at510,1800000))&&!measured&&!delayed740&&
     !(hint?.splitFailed&&hint.epoch===epoch&&hint.at>=previous.at510)&&end-Date.now()>=1800){
    probe.serial839=true
    return split()

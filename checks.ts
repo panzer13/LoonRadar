@@ -7,7 +7,7 @@ import { autoRefresh, backlog, cachedRoutes, context, due, ipPlan580, matchedIP7
 import { targets } from './probes'
 import { basic, peer521, repairHandoff710, sharedBase562 } from './snapshots'
 import { radarVersion, readFrame780, beforeReset, epoch525, full525, get, helpers526, hidden521, hour, maintenanceOn, memo, priority527, recent, scopeKey, selection, sizes501, versioned, watched527, within } from './storage'
-import { subtotal570, boardTurn812, overdue817, boardNeed814, changedStatus535, flowScope, previousBase, repairBoard814, savedBoard, widgetBoard526 } from './traffic'
+import { historicalRef836, subtotal570, boardTurn812, overdue817, boardNeed814, changedStatus535, flowScope, previousBase, repairBoard814, savedBoard, widgetBoard526 } from './traffic'
 
 // A presentation-only copy. Never update basic451, merge a prior tunnel,
 // issue an action from it or make this a successful maintenance receipt.
@@ -15,33 +15,21 @@ import { subtotal570, boardTurn812, overdue817, boardNeed814, changedStatus535, 
 // Only the view may pair them with a separately validated cached ranking.
 function expiredCounters839(b:any){
  const t=b?.started
- if(!b||b.stats||b.complete||b.when||!b.st?.startedAt||!Array.isArray(b.rows)||
-    b.times?.st!==t||b.times?.rows!==t||!recent(t,hour/2)||beforeReset(t))return
+ if(!t||b.complete||b.stats||b.when||!Array.isArray(b.rows)||b.times?.rows!==t||b.times?.st!==t)return
  const p=get('partial520'),q=p?.sample816
- // A missing memory sample does not invalidate a fresh tunnel and policy list.
- // Allow only a recorded timeout or explicit owner contention, never a schema
- // error or an uncorroborated stale part. No handoff or strategy is promoted.
- if(!p||p.at!==t||p.version!==radarVersion||p.times?.st!==t||p.times.rows!==t||
-    q?.at!==t||q.epoch!==epoch525()||q.tunnel!==b.st.startedAt||q.scope!==scopeKey(b.st))return
+ if(!q||p.times?.rows!==t)return
  const busy=q.busy818==='统计占用'&&q.outcome==='统计查询占用'
- if(!busy&&((!p.statsOnly&&p.times.mm===t)||!q.chain||
-    !['读取超时','查询超时','RPC超时','工具超时','正文超时','等待响应超时','预算耗尽'].includes(q.outcome)))return
- if(p.times.mm!==b.times.mm||p.times.mm===t&&!b.mm)return
- const old=get('basic451'),s=old?.stats,at=s?.at510
- if(!s||!Number.isSafeInteger(at)||at!==old.started||!recent(at,2*hour)||recent(at,hour/2)||beforeReset(at)||hidden521(at)||
-    !(old.when>=at&&old.when<t)||!old.mm||old.st?.startedAt!==q.tunnel||q.tunnel>at||
-    scopeKey(old.st)!==q.scope||!Array.isArray(old.rows)||selection(old.rows)!==selection(b.rows)||
-    s.epoch525!==q.epoch||s.undated525||s.kind525!==(full525()?'all':'regular')||
-    ![s.neId,s.count,s.downloadBytes,s.uploadBytes].every(v=>Number.isSafeInteger(v)&&v>=0))return
- const part=get('part520.stats'),state=get('part520.st'),r=get('part520.rows')
- if(p.times.stats!=null&&p.times.stats!==at||part?.at!==at||part.tunnel!==q.tunnel||part.scope!==q.scope||!part.value||
-    !['at510','epoch525','kind525','neId','count','downloadBytes','uploadBytes'].every(k=>part.value[k]===s[k])||
-    state?.at!==t||state.tunnel!==q.tunnel||state.scope!==q.scope||state.value?.startedAt!==q.tunnel||scopeKey(state.value)!==q.scope||
-    r?.at!==t||r.tunnel!==q.tunnel||r.scope!==q.scope||!Array.isArray(r.value)||selection(r.value)!==selection(b.rows))return
- const n=s.statuses?.active
- const active=Number.isSafeInteger(n)&&n>=0&&n<=s.count&&n===part.value.statuses?.active?n:undefined
- return {at510:at,count:s.count,downloadBytes:s.downloadBytes,uploadBytes:s.uploadBytes,active,
-    reference:{at,ne:s.neId,kind:s.kind525,epoch:q.epoch,tunnel:q.tunnel,scope:q.scope,down:s.downloadBytes,up:s.uploadBytes}}
+ if(!busy&&(!q.chain||!['读取异常','读取超时','查询超时','RPC超时','工具超时','正文超时','等待响应超时','预算耗尽'].includes(q.outcome)))return
+ const reference=historicalRef836(b,p)
+ if(!reference||recent(reference.at,hour/2))return
+ // A failed read cannot advance this generation. Memory and the current
+ // policy selection are independent of the historical cumulative counters.
+ const old=get('basic451'),r=get('part520.rows')
+ if(old?.started!==reference.at||!old.mm||!(old.when>=old.started&&old.when<t)||
+    !Array.isArray(old.rows)||r?.at!==t||r.tunnel!==reference.tunnel||
+    r.scope!==reference.scope||!Array.isArray(r.value)||selection(r.value)!==selection(b.rows))return
+ return {at510:reference.at,count:reference.count,downloadBytes:reference.down,uploadBytes:reference.up,
+   active:undefined,reference}
 }
 export function history812(b:any){
  if(!b?.outage812)return expiredCounters839(b)
