@@ -143,7 +143,11 @@ export async function basic(end:number,owner='手动',launch?:Start551,repair?:(
   const gap836=!!(active816&&partial816.statsOnly&&prev816.chain==='单查'&&
     ['读取超时','查询超时','等待响应超时','正文超时','预算耗尽'].includes(prev816.outcome)&&
     prior?.stats?.kind525==='all'&&prior.stats.epoch525===epoch&&!prior.stats.undated525&&
-    prior.stats.at510===prior.started&&recent(prior.started,2*hour)&&!recent(prior.started,hour/2)&&
+    prior.stats.at510===prior.started&&recent(prior.started,2*hour)&&
+    // Only external maintenance may use a stale cache after two actual single
+    // timeouts. Never advance the widget retry or use an unconfirmed generation.
+    (!recent(prior.started,hour/2)||external&&prev816.streak>=2&&!recent(prior.started,hour/4)&&
+      ['读取超时','查询超时'].includes(prev816.outcome)&&get('part520.st')?.at===prev816.at)&&
     prior.st?.startedAt&&prev816.tunnel===prior.st.startedAt&&prev816.scope===scopeKey(prior.st)&&
     Number.isSafeInteger(prior.stats.neId)&&get('part520.stats')?.at===prior.started&&
     !hidden521(prior.started)&&!priority527())

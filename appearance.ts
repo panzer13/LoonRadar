@@ -3,6 +3,27 @@ import {get, memo} from './storage'
 import type {Color, DynamicShapeStyle, LinearGradient} from 'scripting'
 
 type Hex = `#${string}`
+// Semantic fills are shared by all widget sizes and the settings views.
+// Keep the existing preset identifier: saved background and mode colours win.
+export const glacier38={
+  exit:{light:'#E4F3FB',dark:'#19344A'},
+  metrics:{light:'#C6DCF5',dark:'#233F5E'},
+  track:{light:'#A7C1E1',dark:'#40597A'},
+  card:{light:'#F3F8FD',dark:'#1B3248'},
+  media:{light:'#E7F1FD',dark:'#1B324A'},
+  ai:{light:'#E1F4EF',dark:'#16393C'},
+  chip:{light:'#CEE3F8',dark:'#254664'},
+  positive:{light:'#C8ECE4',dark:'#164945'},
+  soft:{light:'#D9E8FA',dark:'#294261'},
+  line:{light:'#C6DAEA',dark:'#33516B'},
+  ink:{light:'#152E49',dark:'#F0F7FF'},
+  muted:{light:'#445F76',dark:'#AFC8DE'},
+  blue:{light:'#3159A5',dark:'#A7CAFF'},
+  green:{light:'#066860',dark:'#69DFC3'},
+  amber:{light:'#894A12',dark:'#FFC390'},
+  red:{light:'#AE283E',dark:'#FF898E'},
+  selected:{light:'#3159A5',dark:'#325E96'}
+} as const
 export type Theme35 = {
   scheme:'auto'|'light'|'dark'
   widget:Hex
@@ -20,7 +41,7 @@ export const swatches35 = [
 ] as const
 export const default35:Theme35 = {
   scheme:'auto',widget:'#5964CC',widgetEnd:null,linked:true,page:'#B39AEA',pageEnd:null,
-  direct:'#2680EC',rule:'#FC810B',proxy:'#F23E66'
+  direct:'#2680EC',rule:'#4161AF',proxy:'#F23E66'
 }
 const appearanceKey='manual451.appearance35'
 const hex=(channels:number[])=>('#'+channels.map(n=>Math.round(n).toString(16).padStart(2,'0')).join('').toUpperCase()) as Hex
@@ -80,8 +101,8 @@ export function canvas35(theme:Theme35,page=false,compact=false):DynamicShapeSty
   const dark=gradient(luminance(darkStart)>.04?mix('#110E1B',first,.155):darkStart,mix('#0D0D13',last,compact ? .115 : .055))
   // Keep all saved palettes and explicit two-colour choices independent.
   if(first==='#5964CC'&&last===first){
-    light.colors=['#EBEBFF','#E4F1FF','#DFF7F1']
-    dark.colors=['#202343','#15283D','#10292F']
+    light.colors=['#D8E5F7','#D7E9F4','#D4ECEA']
+    dark.colors=['#14233D','#102030','#112C31']
   }
   // A widget host may render its background outside the content environment.
   return theme.scheme==='dark'?dark:theme.scheme==='light'?light:{light,dark}
@@ -94,6 +115,10 @@ export function environment35(t:Theme35){
 function luminance(c:Hex){
   const [r,g,b]=channels(c).map(x=>x<=10?x/3294.6:((x/255+.055)/1.055)**2.4)
   return .2126*r+.7152*g+.0722*b
+}
+// Choose the higher-contrast checkmark for an opaque preset swatch.
+export function swatchInk39(color:Hex){
+  return luminance(color)>.17913?'#000000' as const:'#FFFFFF' as const
 }
 export function modeInk35(hex:Hex){
   let light=hex,dark=hex

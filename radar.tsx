@@ -1,4 +1,4 @@
-import {appearance35,modeInk35} from './appearance'
+import {appearance35,modeInk35,glacier38,scheme35} from './appearance'
 import {Base532Intent} from './app_intents'
 
 
@@ -8,12 +8,11 @@ import { Path2D,PathShape,HStack,VStack,ZStack,Text,Spacer,Image,Button,Link,Cap
 import { display500, relative491} from './client'
 
 type Tone811={light:`#${string}`,dark:`#${string}`}
-export const theme500:Record<'canvas'|'card'|'tile'|'blue'|'purple'|'green'|'amber'|'ink'|'muted'|'line'|'soft'|'lavender'|'down'|'up',Tone811>={
- canvas:{light:'#E9EFFF',dark:'#14192B'},card:{light:'#FFFFFF',dark:'#191F30'},tile:{light:'#F3F2FA',dark:'#302D42'},
- blue:{light:'#5356CA',dark:'#B7BFFF'},purple:{light:'#685AC8',dark:'#C7A7FF'},green:{light:'#087E77',dark:'#62DFBA'},
- amber:{light:'#965516',dark:'#FFC467'},ink:{light:'#182642',dark:'#F8F7FD'},muted:{light:'#50617C',dark:'#B6BAD0'},
- line:{light:'#DEE5F1',dark:'#403D53'},soft:{light:'#E9EDFF',dark:'#333A60'},lavender:{light:'#F0EDFF',dark:'#342957'},
- down:{light:'#5356CA',dark:'#C1A2FF'},up:{light:'#087E77',dark:'#59DCC4'}}
+export const theme500:Record<keyof typeof glacier38|'canvas'|'tile'|'purple'|'lavender'|'down'|'up',Tone811>={
+ ...glacier38,canvas:{light:'#D7E9F4',dark:'#102030'},tile:glacier38.soft,
+ purple:{light:'#5659AC',dark:'#C0BFFF'},lavender:{light:'#E1E9FA',dark:'#303B58'},
+ down:glacier38.blue,up:glacier38.green
+} as const
 export const ui542={brand:11.5,title:11,value:11.5,label:9.5,caption:8.5,radius:11,icon:18,gap:6}
 const {blue,purple,green,amber,ink,muted}=theme500
 const flex={maxWidth:'infinity' as const,alignment:'leading' as const}
@@ -40,7 +39,7 @@ function textWidth813(text:string,font:number){
 function divider(height:number) {
   return <Capsule frame={{width:0.5,height}} fill={theme500.line}/>
 }
-const red:Tone811={light:'#B42A3D',dark:'#FF898E'}
+const red=theme500.red
 export const failedService830=(state:string)=>/不可达|未解锁|不支持|受限|不可用|拒绝|超时|失败|异常|限流|分流差异/.test(state)
 export const pendingService830=(state:string)=>/^(未测|待测|待核对|待检测|待补测|待复核|待重试|稍后补测|排队中|限时延后|延后检测)$/.test(state)
 export function sectionStatus(results:string[],old:boolean[]|undefined,start:number){
@@ -83,6 +82,7 @@ export function pill814(style:Tone811){
 export function statistics558(p:{aggregate:boolean,connected:boolean,download:string,upload:string,count?:number,active?:number,memory:string,memRatio?:number},
  width:number,vertical:number,lineSpacing:number){
  const narrow=width<355
+ // Four equal gutters keep the five columns aligned without extra shape nodes.
  const cellWidth=Math.floor((width-24-10-16-2)/5)
  const ratio=p.memRatio!=null&&Number.isFinite(p.memRatio)?Math.min(1,Math.max(0,p.memRatio)):null
  const pct=ratio==null?null:Math.round(100*ratio)
@@ -91,28 +91,30 @@ export function statistics558(p:{aggregate:boolean,connected:boolean,download:st
    startPoint:'leading' as const,endPoint:'trailing' as const,stops:[
     {location:0,color},{location:ratio??0,color},{location:ratio??0,color:track},{location:1,color:track}]})
  const digits=(x?:number)=>x==null?'—':String(x).replace(/\B(?=(\d{3})+(?!\d))/g,',')
- const metric=(name:string,value:string,memory=false)=>{
+ // All five headings use the system label colour. Override the heading
+ // only when its Text supplies a dynamic value tint, including placeholders.
+ const scheme=scheme35(appearance35())
+ const metric=(name:string,value:string,memory=false,tone?:Tone811)=>{
    const parts=/^([\d.,]+)\s*([KMGT]?i?B)$/i.exec(value)
-   const label={content:name+'\n',font:narrow?8.5:ui542.label}
+   const accent=parts?tone:undefined
+   const tint=value==='—'?muted:scheme?undefined:accent
+   const label={content:name+'\n',font:narrow?8.5:ui542.label,
+     foregroundColor:tint?styledInk813:undefined}
    const number={content:parts?parts[1]:value,font:narrow?10.5:ui542.value,
-     fontWeight:'bold' as const,monospacedDigit:true,foregroundColor:'label' as const}
-   return <Text frame={{width:cellWidth}} {...(!memory&&ratio!=null?{padding:{bottom:4}}:{})}
-     styledText={{content:parts?[label,number,{content:' '+parts[2],font:narrow?8:ui542.caption}]:[label,number]}}/>
+     fontWeight:'bold' as const,foregroundColor:scheme?accent?.[scheme]:undefined}
+   return <Text foregroundStyle={tint} frame={{width:cellWidth}} {...(!memory&&ratio!=null?{padding:{bottom:4}}:{})}
+     styledText={{content:parts?[label,number,{content:' '+parts[2],font:narrow?8:ui542.caption,foregroundColor:scheme?accent?.[scheme]:undefined}]:[label,number]}}/>
  }
  const mem=metric('内存'+(pct==null?'':' '+pct+'%'),p.memory,true)
- return <HStack frame={{minWidth:0,maxWidth:'infinity'}} spacing={2} lineLimit={2} minScaleFactor={.7}
-    foregroundStyle={muted} fontWeight="medium" lineSpacing={lineSpacing} multilineTextAlignment="center"
-    padding={{horizontal:5,vertical}} background={plate814()}>
-   {metric(p.aggregate?'会话流量':'累计下载',p.download)}
-   {divider(28)}
-   {metric('累计上传',p.upload)}
-   {divider(28)}
+ return <HStack frame={{minWidth:0,maxWidth:'infinity'}} spacing={4} lineLimit={2} minScaleFactor={.7}
+    foregroundStyle={styledInk813} fontWeight="medium" monospacedDigit lineSpacing={lineSpacing} multilineTextAlignment="center"
+    padding={{horizontal:5,vertical}} background={plate814(theme500.metrics)}>
+   {metric(p.aggregate?'会话流量':'累计下载',p.download,false,p.aggregate?undefined:blue)}
+   {metric('累计上传',p.upload,false,green)}
    {metric(p.connected?'连接总数':'请求总数',digits(p.count))}
-   {divider(28)}
    {metric('活跃请求',digits(p.active))}
-   {divider(28)}
    {ratio==null?mem:<VStack frame={{width:cellWidth}} spacing={2}>{mem}<Capsule frame={{width:Math.round(cellWidth*.74),height:2}} fill={{
-     light:rail(tint.light,theme500.line.light),dark:rail(tint.dark,theme500.line.dark)}}/></VStack>}
+     light:rail(tint.light,theme500.track.light),dark:rail(tint.dark,theme500.track.dark)}}/></VStack>}
  </HStack>
 }
 export function purityTint558(score:number|null|undefined,old:boolean):Tone811{
@@ -180,13 +182,13 @@ function atlasEntry550(ip:any,region:boolean){
 }
 // The two unmarked world overviews use simplified shoreline geometry.
 // Same size and edge fade as the local crop, no drawing or atlas I/O here.
-export function world836(profile:any,width:number){
+export function world836(profile:any,width:number,height=width*90/(110*1.13)){
  if(profile?.style!=='map')return null
  const root=(Script as any).directoryPath??(Script as any).directory
  if(!root)return null
  const file=(name:string)=>Path.join(root,'assets','world-'+name+'.png')
  const source=profile.skin==='light'||profile.skin==='dark'?file(profile.skin):{light:file('light'),dark:file('dark')}
- return <Image filePath={source} renderingMode="original" resizable frame={{width,height:width*90/(110*1.13)}}/>
+ return <Image filePath={source} renderingMode="original" resizable aspectRatio={{contentMode:"fill"}} frame={{width,height}} clipped/>
 }
 // One passive atlas layer. Decode exactly the same clipped paths as the native
 // renderer. Palette indices are shared across both appearances. There are no
@@ -478,14 +480,14 @@ function plate813(key:string,skin:string,make:()=>ReturnType<typeof tile813>,not
 }
 
 // A fixed logical crop avoids a widget-side size write. Only the foreground prepares tiles.
-export function map823(ip:any,profile:any,prepare=false,displayWidth=0,historical=false){
+export function map823(ip:any,profile:any,prepare=false,displayWidth=0,historical=false,displayHeight=0){
  try{
    if(!ip||profile?.style!=='map')return null
    const entry=atlasEntry550(ip,profile.region)
    if(!entry)return null
    // The matched atlas sheet determines the pixels. Spelling variations in
    // a city label must not invalidate an identical projection.
-   const track={displayWidth,key823:JSON.stringify([1,entry.key,ip.code,'',profile.region]),
+   const track={displayWidth,displayHeight,key823:JSON.stringify([1,entry.key,ip.code,'',profile.region]),
      legacy835:!profile.region&&ip.city?JSON.stringify([1,entry.key,ip.code,ip.city,profile.region]):'',read823:!prepare}
    return region550(entry,110,90,profile.skin,false,'',historical?1:0,0,true,true,true,track,0,true)
  }catch{return null}
@@ -813,13 +815,13 @@ function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h
  }
  if(track810?.key823){
    const image=background810()
-   // Keep the baked tile, crop, key and pixel count identical across sizes.
-   const width=track810.displayWidth||canvas,scale=width/canvas,height=h*scale
+   // Centre-crop the display only. Preserve the raster, pin projection and cache identity.
+   const width=track810.displayWidth||canvas,scale=width/canvas,height=track810.displayHeight||h*scale
    const wash=(color:Tone811['light'])=>({startPoint:'leading' as const,endPoint:'trailing' as const,
-     stops:[{location:0,color},{location:.24,color:'clear' as const}]})
-   return image?<ZStack frame={{width,height}}>
+     stops:[{location:0,color},{location:.15,color:'clear' as const}]})
+   return image?<ZStack frame={{width,height}} clipped>
     {image}
-    <RoundedRectangle cornerRadius={0} frame={{width,height}} fill={{light:wash(theme500.card.light),dark:wash(theme500.card.dark)}}/>
+    <RoundedRectangle cornerRadius={0} frame={{width,height}} fill={{light:wash(theme500.exit.light),dark:wash(theme500.exit.dark)}}/>
     <Capsule frame={{width:11,height:11}} offset={{x:offset.x*scale,y:offset.y*scale}} fill={{
       center:'center',startRadius:0,endRadius:5.5,stops:[{location:0,color:pin},{location:.59,color:pin},
       {location:.65,color:'#FFFFFF'},{location:.88,color:'#FFFFFF'},{location:1,color:halo(.35)}]}}/>
@@ -856,7 +858,7 @@ function snapshotStyle556(stamp:number,health:number){
   const stale=!valid||health>=2||age>=3600000||overdue
   const delayed=stale||health===1||age>=1200000
   const color=!valid?red:delayed?amber:blue
-  const fill:Tone811=!valid?{light:'#FDE8EB',dark:'#48262E'}:delayed?{light:'#FFF1E1',dark:'#483226'}:theme500.soft
+  const fill:Tone811=!valid?{light:'#FDE8EB',dark:'#48262E'}:delayed?{light:'#FFF3DE',dark:'#412F20'}:theme500.card
   return {valid,color,fill,warning:stale?(extOn?'待触发':'待刷新'):''}
 }
 export function modeTint556(mode:string){
@@ -903,7 +905,7 @@ export function TunnelClock(p:{evidence813?:{leaf813?:number},clock813?:number,s
   const {tone,label}=tunnelBadge(p.seconds??(valid?Math.floor((p.stamp-start)/1000):undefined),p.stamp,p.health)
   const consistent=p.seconds==null||Math.abs((p.stamp-start)/1000-p.seconds)<60
   const live=Timer&&valid&&consistent&&tone!=='muted'
-  const color=!live?muted:tone==='new'?blue:green
+  const color=live&&tone==='new'?blue:muted
   const s=p.layout||headerLayout556(!!p.compact)
   const font=s.tiny?8:s.narrow?8.8:s.wide?11:s.roomy?9.8:9.3
   const icon=s.tiny?8:s.narrow?9:s.roomy?11:10
@@ -956,7 +958,7 @@ export function PanelHeader(p:any){
   const counters=!mini&&p.counterAt680!=null
   const shown=counters&&p.counterAt680||p.stamp
   const s=headerLayout556(mini),options=display500(),state=snapshotStyle556(shown,health)
-  const version=options.version?<Text font={s.tiny?6.5:s.wide?9:7.5} fontWeight="medium" lineLimit={1} minScaleFactor={0.76} frame={{width:s.version}} foregroundStyle={{light:'#657589',dark:'#93A5BC'}}>{radarLabel}</Text>:null
+  const version=options.version?<Text font={s.tiny?6.5:s.wide?9:7.5} fontWeight="medium" lineLimit={1} minScaleFactor={0.76} frame={{width:s.version}} foregroundStyle={ink}>{radarLabel}</Text>:null
   const nameFont=s.tiny?9.5:s.wide?13:s.title===60?10.5:ui542.brand
   const markSize=s.tiny?10:s.narrow?11:s.wide?15:13
   const brand=<HStack spacing={s.narrow?2:3}>
