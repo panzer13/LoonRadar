@@ -6,13 +6,40 @@ import { markWidget, routine539, type Run } from './lifecycle'
 import { autoRefresh, backlog, cachedRoutes, context, due, ipPlan580, matchedIP780, mediumIP558, primaryReady, readSites548, report, retryTarget, route, sites, workState, type Context } from './platforms'
 import { targets } from './probes'
 import { basic, peer521, repairHandoff710, sharedBase562 } from './snapshots'
-import { radarVersion, readFrame780, beforeReset, epoch525, get, helpers526, hidden521, hour, maintenanceOn, memo, priority527, recent, scopeKey, selection, sizes501, versioned, watched527, within } from './storage'
+import { radarVersion, readFrame780, beforeReset, epoch525, full525, get, helpers526, hidden521, hour, maintenanceOn, memo, priority527, recent, scopeKey, selection, sizes501, versioned, watched527, within } from './storage'
 import { subtotal570, boardTurn812, overdue817, boardNeed814, changedStatus535, flowScope, previousBase, repairBoard814, savedBoard, widgetBoard526 } from './traffic'
 
 // A presentation-only copy. Never update basic451, merge a prior tunnel,
 // issue an action from it or make this a successful maintenance receipt.
+// A stats-only timeout has live session counters. Show the old request
+// totals only as one labelled, read-only generation. Never feed them back
+// to ranking, freshness, maintenance receipts, or the regular 30 min merge.
+function expiredCounters839(b:any){
+ const t=b?.started
+ if(!b||b.stats||b.complete||b.when||!b.st?.startedAt||!b.mm||!Array.isArray(b.rows)||
+    b.times?.st!==t||b.times?.rows!==t||b.times?.mm!==t||!recent(t,hour/2)||beforeReset(t))return
+ const p=get('partial520'),q=p?.sample816
+ if(!p?.statsOnly||p.times?.st!==t||p.times.rows!==t||p.times.mm!==t||p.at!==t||p.version!==radarVersion||q?.at!==t||q.epoch!==epoch525()||
+    q.tunnel!==b.st.startedAt||q.scope!==scopeKey(b.st)||!q.chain||
+    !['读取超时','查询超时','RPC超时','工具超时','正文超时','等待响应超时','预算耗尽'].includes(q.outcome))return
+ const old=get('basic451'),s=old?.stats,at=s?.at510
+ if(!s||!Number.isSafeInteger(at)||at!==old.started||!recent(at,2*hour)||recent(at,hour/2)||beforeReset(at)||hidden521(at)||
+    !(old.when>=at&&old.when<t)||!old.mm||old.st?.startedAt!==q.tunnel||q.tunnel>at||
+    scopeKey(old.st)!==q.scope||!Array.isArray(old.rows)||selection(old.rows)!==selection(b.rows)||
+    s.epoch525!==q.epoch||s.undated525||s.kind525!==(full525()?'all':'regular')||
+    ![s.neId,s.count,s.downloadBytes,s.uploadBytes].every(v=>Number.isSafeInteger(v)&&v>=0))return
+ const part=get('part520.stats'),state=get('part520.st'),r=get('part520.rows')
+ if(part?.at!==at||part.tunnel!==q.tunnel||part.scope!==q.scope||!part.value||
+    !['at510','epoch525','kind525','neId','count','downloadBytes','uploadBytes'].every(k=>part.value[k]===s[k])||
+    state?.at!==t||state.tunnel!==q.tunnel||state.scope!==q.scope||
+    r?.at!==t||r.tunnel!==q.tunnel||r.scope!==q.scope||!Array.isArray(r.value)||selection(r.value)!==selection(b.rows))return
+ const n=s.statuses?.active
+ const active=Number.isSafeInteger(n)&&n>=0&&n<=s.count&&n===part.value.statuses?.active?n:undefined
+ return {at510:at,count:s.count,downloadBytes:s.downloadBytes,uploadBytes:s.uploadBytes,active}
+}
 export function history812(b:any){
- if(!b?.outage812||b.complete||b.stats||b.st||b.mm||b.rows||b.when||b.partAt||
+ if(!b?.outage812)return expiredCounters839(b)
+ if(b.complete||b.stats||b.st||b.mm||b.rows||b.when||b.partAt||
     !recent(b.started,15000)||beforeReset(b.started))return
  const old=previousBase(),s=old?.stats,at=s?.at510
  if(!s||!old.st?.startedAt||old.st.startedAt>at||!recent(at,1800000)||at!==old.started||
@@ -22,7 +49,7 @@ export function history812(b:any){
  if(!part?.value||part.at!==at||part.value.at510!==at||part.value.epoch525!==s.epoch525||part.value.neId!==s.neId||part.tunnel!==old.st.startedAt||
     part.scope!==scopeKey(old.st)||!state||state.at!==at||state.tunnel!==old.st.startedAt||
     !latest||latest.at!==b.started||latest.version!==radarVersion||beforeReset(at)||hidden521(at))return
- return {at510:at,count:s.count,downloadBytes:s.downloadBytes,uploadBytes:s.uploadBytes}
+ return {at510:at,count:s.count,downloadBytes:s.downloadBytes,uploadBytes:s.uploadBytes,active:undefined}
 }
 
 export function expired541(b:any){

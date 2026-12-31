@@ -133,7 +133,22 @@ export async function basic(end:number,owner='手动',launch?:Start551,repair?:(
   const retry821=!!(slot813&&regular750&&active816&&prev816.streak>=2&&
     prev816.tunnel===prior?.st?.startedAt&&prev816.scope===scopeKey(prior?.st)&&
     (prev816.chain?.endsWith?.('分组')||prev816.streak>=3&&prev816.streak%3!==2)&&['读取超时','查询超时','预算耗尽'].includes(prev816.outcome))
-  const probe={external,busy818:undefined as string|undefined,split:false,oneShot:!!repair,priorWrite730:prior?.when,confirm740,chain:[] as string[],query:false,recover:recover||retry821}
+  // External misses do not set the widget's slow-scan hint. On an
+  // already eligible routine turn, reuse evidence of a fast grouped
+  // read, never its counters. Keep failed splits and repairs on their
+  // existing paths. This alternate has no same-turn fallback.
+  const alternate839=slot813&&regular750&&!external&&active816&&partial816.statsOnly&&
+    prev816.owner==='维护'&&prev816.streak%3===2&&prev816.chain==='单查'&&
+    ['读取超时','查询超时','等待响应超时','正文超时','预算耗尽'].includes(prev816.outcome)&&
+    prior?.stats?.split553&&prior.stats.kind525==='all'&&!prior.stats.longSplit740&&
+    prior.stats.epoch525===epoch&&prior.stats.at510===prior.started&&prior.when>=prior.started&&
+    prior.when-prior.started<=1800&&prior.st?.startedAt&&prev816.tunnel===prior.st.startedAt&&
+    prev816.scope===scopeKey(prior.st)&&!priority527()
+      ?{tunnel820:prev816.tunnel,scope820:prev816.scope,guard:()=>!priority527()&&
+         get('partial520')?.at===prev816.at&&get('basic451')?.started===prior.started&&
+         get('part520.stats')?.at===prior.started&&get('part520.st')?.at===prev816.at}
+      :undefined
+  const probe={external,alternate839,busy818:undefined as string|undefined,split:false,oneShot:!!repair,priorWrite730:prior?.when,confirm740,chain:[] as string[],query:false,recover:recover||retry821}
   // Only Shortcuts separates light inputs from the exclusive counter scan.
   if(external){
     await within(Promise.all([...light,memory]),Math.min(end,started+1500))

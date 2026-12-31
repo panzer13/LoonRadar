@@ -439,7 +439,7 @@ function Setup() {
         {audit?<Text font={13} monospacedDigit>{audit}</Text>:null}
       </VStack>,label525(base?.stats))}
       {card('小组件布局',<VStack alignment="leading" spacing={9}>
-        {hint('大号同时显示流媒体和 AI 共十二项。竖屏显示七行排行和六项服务，参数 media 切换到流媒体。p1 至 p4 只区分实例。')}
+        {hint('大号和竖屏同时显示流媒体与 AI 各六项。竖屏保留七行节点排行。原有 media 参数可保留，p1 至 p4 只区分实例。')}
         <HStack spacing={6}>{['双栏信息','精细地图'].map((label,i)=><Button key={label} buttonStyle="plain" action={()=>choose823(i+1)}>{pill(label,b1===i+1)}</Button>)}</HStack>
         {hint('地图只读本地底图。线路仍匹配且未满两小时的历史出口用橙点标记。无法核对或缺少底图时改用双栏。')}
         {portraitNote?hint(portraitNote):null}

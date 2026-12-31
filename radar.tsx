@@ -16,12 +16,10 @@ export const theme500:Record<'canvas'|'card'|'tile'|'blue'|'purple'|'green'|'amb
 export const ui542={brand:11.5,title:11,value:11.5,label:9.5,caption:8.5,radius:11,icon:18,gap:6}
 const {blue,purple,green,amber,ink,muted}=theme500
 const flex={maxWidth:'infinity' as const,alignment:'leading' as const}
-const column={minWidth:0,maxWidth:'infinity' as const,alignment:'center' as const}
 // StyledText.foregroundColor accepts Color only (not DynamicShapeStyle).
 // Inherit theme500 dynamic ShapeStyle from parent <Text foregroundStyle>,
 // and use adaptive semantic Color tokens for contrasting spans.
 const styledInk813='label' as const
-const styledMuted813='secondaryLabel' as const
 function staticPath813(build:(path:Path2D)=>void){
   try{
     const Ctor=typeof Path2D==='function'?Path2D:(Runtime as any).Path2D
@@ -42,22 +40,17 @@ function divider(height:number) {
   return <Capsule frame={{width:0.5,height}} fill={theme500.line}/>
 }
 const red:Tone811={light:'#B42A3D',dark:'#FF898E'}
-function severity(state:string){
-  if(['验证','部分','待登录','跳转'].includes(state))return 1
-  if(['受限','不可用','拒绝','超时','连接失败','异常','限流','失败','分流差异'].includes(state))return 2
-  return 0
-}
-function sectionStatus(results:string[],old:boolean[]|undefined,start:number){
-  let done=0,failed=0,review=0
+export const failedService830=(state:string)=>/不可达|未解锁|不支持|受限|不可用|拒绝|超时|失败|异常|限流|分流差异/.test(state)
+export const pendingService830=(state:string)=>/^(未测|待测|待核对|待检测|待补测|待复核|待重试|稍后补测|排队中|限时延后|延后检测)$/.test(state)
+export function sectionStatus(results:string[],old:boolean[]|undefined,start:number){
+  let done=0,failed=0
   for(let i=start;i<start+6;i++){
     const state=results[i]
-    if(!state||state==='未测'||old?.[i])continue
+    if(!state||pendingService830(state)||old?.[i])continue
     done++
-    const level=severity(state)
-    if(level===2)failed++
-    else if(level===1||state==='未知')review++
+    if(failedService830(state))failed++
   }
-  return {start,done,failed,review,missing:6-done}
+  return {done,failed}
 }
 export function cityLabel(city:string) {
   if(!/^[A-Z]{2}( |$)/.test(city))return city
@@ -84,68 +77,42 @@ export function plate814(){
 export function pill814(style:Tone811){
  return {style,shape:'capsule' as const}
 }
-function panel() {
-  return <RoundedRectangle cornerRadius={ui542.radius} style="continuous" fill={theme500.card}/>
-}
-function bar(ratio:number,tint:any,width:number,height=2,compact814=false){
-  const v=Math.max(0,Math.min(1,ratio))
-  if(compact814&&v>0){
-    // Same two rounded caps. Supplying the track as a native background
-    // removes the ZStack and keeps the loaded length, including 100%.
-    return <Capsule fill={tint} frame={{width:width*v,height}}
-      padding={{trailing:width*(1-v)}} background={{style:theme500.line,shape:'capsule'}}/>
-  }
-  return <ZStack alignment="leading" frame={{width,height}}>
-   <Capsule fill={theme500.line} frame={{width,height}}/>
-   {v>0?<Capsule fill={tint} frame={{width:width*v,height}}/>:null}
-  </ZStack>
-}
-function metric(gap:number,name:string,value:string,ratio?:number,color=blue,flat=false,compact814=false,packed810=false) {
-  const m=/^([0-9.,]+)\s+([A-Za-z]+)$/.exec(String(value))
-  // A plain counter has no unit. Retain the 17 pt baseline without a
-  // one-child stack or a clear progress placeholder.
-  // Keep the digit run monospaced. StyledText spans take a Color, not
-  // a dynamic ShapeStyle. Use the system's adaptive secondary unit.
-  const number=packed810&&m&&m[1].length<=6&&m[2].length<=3?
-    <Text frame={{height:13}} {...(flat&&ratio==null?{padding:{top:.5,bottom:3.5}}:{})}
-      lineLimit={1} minScaleFactor={.67} foregroundStyle={ink}
-      styledText={{content:[{content:m[1],font:ui542.value,fontWeight:'bold',monospacedDigit:true},
-        {content:' '+m[2],font:8.5,fontWeight:'medium',foregroundColor:styledMuted813}]}}/>:
-    flat&&!m&&ratio==null?
-    <Text font={ui542.value} fontWeight="bold" monospacedDigit foregroundStyle={ink} lineLimit={1} minScaleFactor={0.67}
-      frame={{height:13}} padding={{top:.5,bottom:3.5}}>{value}</Text>:
-    <HStack spacing={2} frame={{height:13}} {...(flat&&ratio==null?{padding:{top:0.5,bottom:3.5}}:{})}>
-       <Text font={ui542.value} fontWeight="bold" monospacedDigit foregroundStyle={ink} lineLimit={1} minScaleFactor={0.67}>{m?m[1]:value}</Text>
-       {m?<Text font={8.5} fontWeight="medium" foregroundStyle={muted} lineLimit={1} minScaleFactor={0.7}>{m[2]}</Text>:null}
-      </HStack>
-  return <VStack alignment="center" spacing={gap} frame={column}>
-    <Text font={ui542.label} fontWeight="medium" foregroundStyle={muted} frame={{height:13}} lineLimit={1} minScaleFactor={0.75}>{name}</Text>
-    {flat&&ratio==null?number:<VStack spacing={1} frame={{height:17}}>
-      {number}
-      {ratio!=null?bar(ratio,color,Math.max(28,Math.min(48,(((Number((Runtime as any).Widget?.displaySize?.width)||340)-50)/5)*.68)),2,compact814):<Capsule fill="clear" frame={{width:4,height:2}}/>}
-    </VStack>}
-  </VStack>
-}
-// Keep the same five column widths across sizes.
-export function statistics558(p:{counterAt680?:number,aggregate:boolean,connected:boolean,download:string,upload:string,count?:number,active?:number,memory:string,memRatio?:number,portrait?:boolean,compact814?:boolean,render814?:number},vertical=7){
-  const gap=vertical>=8?5:3
-  const pack=!!p.compact814&&p.render814===2&&vertical>=7
-  const cell=(label:string,value:string)=>metric(gap,label,value,undefined,blue,p.portrait!=null,false,pack)
-  const pct = Math.round(Math.min(1,Math.max(0,p.memRatio ?? 0))*100)
-  // Only the changing statistics strip follows the true sample generation.
-  // Repeated calls on the same snapshot leave the interactive root untouched.
-  const identity812=p.portrait&&p.counterAt680?String(p.counterAt680):undefined
-  return <HStack {...(identity812?{key:identity812}:{})} spacing={3} padding={{horizontal:6,vertical}} background={p.compact814?plate814():panel()}>
-      {cell(p.aggregate?'会话流量':'累计下载',p.download)}
-      {divider(24)}
-      {cell('累计上传',p.upload)}
-      {divider(24)}
-      {cell(p.connected?'连接总数':'请求总数',p.count==null?'—':Number(p.count).toLocaleString('en-US'))}
-      {divider(24)}
-      {cell('活跃请求',p.active==null?'—':Number(p.active).toLocaleString('en-US'))}
-      {divider(24)}
-      {metric(gap,p.memRatio==null?'内存':'内存 '+pct+'%',p.memory,p.memRatio,pct>=75?red:pct>=60?amber:blue,false,p.compact814,pack)}
-    </HStack>
+// One two-line label per value. Reserve the memory rail's baseline even
+// in the other four columns, without transparent placeholder views.
+export function statistics558(p:{aggregate:boolean,connected:boolean,download:string,upload:string,count?:number,active?:number,memory:string,memRatio?:number},
+ width:number,vertical:number,lineSpacing:number){
+ const narrow=width<355
+ const cellWidth=Math.floor((width-24-10-16-2)/5)
+ const ratio=p.memRatio!=null&&Number.isFinite(p.memRatio)?Math.min(1,Math.max(0,p.memRatio)):null
+ const pct=ratio==null?null:Math.round(100*ratio)
+ const tint=pct!=null&&pct>=75?red:pct!=null&&pct>=60?amber:blue
+ const rail=(color:Tone811['light'],track:Tone811['light'])=>({
+   startPoint:'leading' as const,endPoint:'trailing' as const,stops:[
+    {location:0,color},{location:ratio??0,color},{location:ratio??0,color:track},{location:1,color:track}]})
+ const digits=(x?:number)=>x==null?'—':String(x).replace(/\B(?=(\d{3})+(?!\d))/g,',')
+ const metric=(name:string,value:string,memory=false)=>{
+   const parts=/^([\d.,]+)\s*([KMGT]?i?B)$/i.exec(value)
+   const label={content:name+'\n',font:narrow?8.5:ui542.label}
+   const number={content:parts?parts[1]:value,font:narrow?10.5:ui542.value,
+     fontWeight:'bold' as const,monospacedDigit:true,foregroundColor:'label' as const}
+   return <Text frame={{width:cellWidth}} {...(!memory&&ratio!=null?{padding:{bottom:4}}:{})}
+     styledText={{content:parts?[label,number,{content:' '+parts[2],font:narrow?8:ui542.caption}]:[label,number]}}/>
+ }
+ const mem=metric('内存'+(pct==null?'':' '+pct+'%'),p.memory,true)
+ return <HStack frame={{minWidth:0,maxWidth:'infinity'}} spacing={2} lineLimit={2} minScaleFactor={.7}
+    foregroundStyle={muted} fontWeight="medium" lineSpacing={lineSpacing} multilineTextAlignment="center"
+    padding={{horizontal:5,vertical}} background={plate814()}>
+   {metric(p.aggregate?'会话流量':'累计下载',p.download)}
+   {divider(28)}
+   {metric('累计上传',p.upload)}
+   {divider(28)}
+   {metric(p.connected?'连接总数':'请求总数',digits(p.count))}
+   {divider(28)}
+   {metric('活跃请求',digits(p.active))}
+   {divider(28)}
+   {ratio==null?mem:<VStack frame={{width:cellWidth}} spacing={2}>{mem}<Capsule frame={{width:Math.round(cellWidth*.74),height:2}} fill={{
+     light:rail(tint.light,theme500.line.light),dark:rail(tint.dark,theme500.line.dark)}}/></VStack>}
+ </HStack>
 }
 export function purityTint558(score:number|null|undefined,old:boolean):Tone811{
   return old||score==null?muted:score<50?red:score<70?amber:score<90?{light:'#107383',dark:'#63CFDC'}:green

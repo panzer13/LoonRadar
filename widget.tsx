@@ -13,12 +13,12 @@ import { fits546, pendingDelivery562, recordDelivery546} from './delivery'
 import { planBoard812, boardStamp, flowBytes, flowLayout, flowScope, includeDirectV53, ranges, selectBoard816, savedBoard, widgetBoard526 } from './traffic'
 import {Base532Intent,Range532Intent,DownloadIntent,IPRefreshIntent,RefreshIntent} from './app_intents'
 import { read, regionCode, groupLabel, measurement, speedReading, hasKey } from './client'
-import { plate814, pill814, portraitColumn814, cityLabel, resetControls531,controlMode,tapControl, theme500, ui542, PanelHeader, statistics558, purityTint558 } from './radar'
+import { plate814, pill814, portraitColumn814, cityLabel, resetControls531,controlMode,tapControl, theme500, ui542, PanelHeader, statistics558, failedService830, pendingService830, sectionStatus, purityTint558 } from './radar'
 import { simulated } from './exit'
 import { targets } from './probes'
 import * as Runtime620 from 'scripting'
-import { Link, VStack, HStack, ZStack, Text, Image, Spacer, Capsule, RoundedRectangle, Button, Path, Script, Widget } from 'scripting'
-const {green:GREEN,amber:ORANGE,blue:BLUE,ink:T1,muted:T2,card:CARD}=theme500
+import { Link, VStack, HStack, ZStack, Text, Label, Image, Spacer, Capsule, RoundedRectangle, Button, Path, Script, Widget } from 'scripting'
+const {green:GREEN,amber:ORANGE,blue:BLUE,ink:T1,muted:T2}=theme500
 const RED:typeof BLUE={light:'#B42A3D',dark:'#FF898E'}
 function fmtBytes(n?: number): string {
   if (n === undefined || !Number.isFinite(n) || n < 0) return '—'
@@ -39,7 +39,7 @@ const compactColumn={minWidth:0,maxWidth:'infinity' as const,alignment:'center' 
 function Cell(p: { icon: string; label: string; value: string; color?: any; valueColor?: any; platform?: boolean; file?: string }) {
   return (
     <VStack alignment="center" spacing={3} padding={{ horizontal: compact558.narrow?3:5, vertical: compact558.inset }}
-      frame={compactColumn} background={<RoundedRectangle cornerRadius={ui542.radius} style="continuous" fill={CARD}/>}>
+      frame={compactColumn} background={plate814()}>
       <HStack spacing={compact558.narrow?2:3} frame={{height:15}}>
         {p.file ? <Image filePath={Path.join((Script as any).directoryPath ?? (Script as any).directory,'assets',p.file)} resizable frame={{width:15,height:15}} clipShape={{type:'rect',cornerRadius:3}}/> :
           p.platform ? <ZStack frame={{width:15,height:15}}><RoundedRectangle cornerRadius={4} fill={theme500.tile}/><Image systemName={p.icon} font={11} foregroundStyle={p.color}/></ZStack> :
@@ -331,8 +331,13 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  // Large has no flexible ranking section. Its service grid takes the remaining height.
  const roomy=!portrait&&h528>=366
  const compact=small&&!roomy
- const gap=tight?4:compact?5:7,inset=tight?5:compact?7:9
- const edge=portrait?(small?6:10):tight?6:roomy?10:8
+ // Only the ranking column grows on portrait. Leave the map and service
+ // text at their intrinsic height; reclaim gaps before squeezing rows.
+ const short=portrait&&h528<570
+ const dense=portrait&&h528<520
+ const gap=portrait?(dense?3:short?5:6):tight?4:compact?5:7
+ const inset=portrait?(dense?5:short?6:8):tight?5:compact?7:9
+ const edge=portrait?(dense?4:short?6:9):tight?6:roomy?10:8
  const grow={maxHeight:'infinity' as const}
  const lineFrame=portrait?undefined:{minHeight:0,...grow}
  const brandSize=narrow?10:ui542.brand, caption=narrow?8:ui542.label
@@ -343,16 +348,6 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const line=(s:string,size=10,c=T1)=><Text font={size} foregroundStyle={c}>{s}</Text>
  const colorsByAge=stale?ORANGE:BLUE
  const symbol=(name:string,size:number,c:typeof T1)=><Image systemName={name} font={size} foregroundStyle={c}/>
- const digits=(x:any)=>String(x??'—').replace(/^\d+$/,n=>n.replace(/\B(?=(\d{3})+(?!\d))/g,','))
- const cellWidth=Math.floor((w528-24-10-16-2)/5)
- // Reserve the same 2 pt gap and 2 pt rail under all five values.
- const metric=(name:string,value:string,rail=false)=>{
-   const parts=/^([\d.,]+)\s*([KMGT]?i?B)$/i.exec(value)
-   const number={content:parts?parts[1]:value,font:narrow?10.5:ui542.value,fontWeight:'bold' as const,monospacedDigit:true}
-   const label={content:name+'\n',font:caption,fontWeight:'medium' as const,foregroundColor:'secondaryLabel' as const}
-   return <Text frame={{width:cellWidth}} {...(!rail&&p.memRatio!=null&&Number.isFinite(p.memRatio)?{padding:{bottom:4}}:{})} styledText={{content:parts?[label,number,
-     {content:' '+parts[2],font:narrow?8:8.5,fontWeight:'medium',foregroundColor:'secondaryLabel'}]:[label,number]}}/>
- }
  const speed=p.downTest?.ok?p.downTest.value+' Mbps':p.downTest?.reason||'待测速'
  const base=()=><HStack spacing={narrow?2:3} font={narrow?8.5:10} foregroundStyle={colorsByAge}
    padding={{horizontal:narrow?4:6,vertical:narrow?3:4}} background={pill814(theme500.soft)}>
@@ -361,29 +356,23 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  </HStack>
  const range=()=><Text font={9} foregroundStyle={BLUE} padding={{horizontal:6,vertical:3}}
    background={pill814(theme500.soft)}>{ranges[board?.scope??flowScope()]+' ⇄'}</Text>
- const start=p.mediaPanel?0:6
- const serviceSize=portrait?(narrow?9.5:10.5):narrow?9.5:roomy?10.5:10
- const iconSize=narrow?15:ui542.icon
- const assetRoot=portrait?Path.join((Script as any).directoryPath??(Script as any).directory,'assets'):''
+ const serviceSize=narrow?9.5:(portrait||roomy)?10.5:10
  const brand=['#DC303F','#3278C9','#139C57','#159DA7','#DD3542','#2385C5','#119473','#C8754E','#4788DA','#3366DE','#858595','#179A9C']
- const panelInset=inset
- const serviceFrame={width:Math.floor(portrait?(w528-24-2*panelInset-15)/3-iconSize:((w528-24-gap)/2-2*panelInset-3)/2),alignment:'leading' as const}
+ const panelInset=portrait?(short||narrow?5:7):inset
+ const serviceFrame={width:Math.floor(((w528-24-gap)/2-2*panelInset-3)/2),alignment:'center' as const}
  const site=(i:number)=>{
-   const state=!info||info.routeUnverified?'待核对':info.results?.[i]||info.why?.[i]||'待检测'
+   const state=!info||info.routeUnverified?'待核对':info.results?.[i]||info.why?.[i]||'待测'
    const area=info?.old?.[i]?'历史':info?.regions?.[i]
-   const prefix=area&&area!=='—'&&!info.routeUnverified?area+' · ':''
-   // Indent only the compact text grid. Portrait already aligns the two
-   // lines next to a logo. Keep the original status in the detailed report.
-   const detail=(portrait?'':'\u2003')+prefix+(state==='限时延后'?'延后检测':state)
-   const tint=area==='历史'||/^(待核对|待检测|待补测|待复核|稍后补测|排队中|限时延后)$/.test(state)?T2:
-     /超时|失败|不可达|未解锁|不支持/.test(state)?RED:/可达|解锁/.test(state)?GREEN:ORANGE
-   const label=<Text key={'s'+i} frame={serviceFrame} foregroundStyle={tint} styledText={{content:[
-     ...(portrait?[]:[{content:'● ',font:8,foregroundColor:brand[i] as any}]),
+   const waiting=pendingService830(state)
+   const prefix=area&&area!=='—'&&!info.routeUnverified&&!waiting?area+' · ':''
+   // Center the entire first line (dot + name) and the status on the same axis.
+   const detail=prefix+(state==='限时延后'?'延后检测':state)
+   const tint=area==='历史'||waiting?undefined:
+     failedService830(state)?RED:/可达|解锁/.test(state)?GREEN:ORANGE
+   return <Text key={'s'+i} frame={serviceFrame} foregroundStyle={tint} styledText={{content:[
+     {content:'● ',font:8,foregroundColor:brand[i] as any},
      {content:sites[i][0]+'\n',font:serviceSize,fontWeight:'semibold',foregroundColor:'label'},
-     {content:detail,font:serviceSize-(portrait&&!narrow?1.5:1)}]}}/>
-   // Put image and text directly into the row. No bitmap preloading or per-cell stack.
-   return portrait?[<Image key={'i'+i} filePath={Path.join(assetRoot,sites[i][2]+'.jpg')} resizable
-     frame={{width:iconSize,height:iconSize}} clipShape={{type:'rect',cornerRadius:3}}/>,label]:[label]
+     {content:detail,font:narrow?8.5:9}]}}/>
  }
  const risk=ip?.risk&&ip.risk!=='未知'?ip.risk:'风险待核'
  const up=Number.isFinite(p.uptime)&&p.uptime>=0?Math.floor(p.uptime):null
@@ -395,22 +384,21 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const route=ip&&[clean(country),clean(place)].includes(clean(group))?'':group
  // One shared report, even for the side-by-side service panels.
  const servicePanel=portrait?stretch:{...stretch,...grow}
+ const results=info&&!info.routeUnverified?info.results||[]:[]
  const panel=(first:number)=>{
-   const measured=info&&!info.routeUnverified?info.results?.slice(first,first+6).filter((v:string)=>v&&v!=='未测')||[]:[]
-   const issues=measured.filter((v:string)=>/超时|失败|不可达/.test(v)).length
-   const count=measured.length
-   const summary=(portrait?'已测 ':'')+count+'/6'+(count<6?'  待补 '+(6-count):'')+(issues?'  异常 '+issues:'')
+   const {done:count,failed:issues}=sectionStatus(results,info?.old,first)
+   const summary=(!narrow&&!issues?'已测 ':'')+count+'/6'+(count<6?'  待补 '+(6-count):'')+(issues?'  异常 '+issues:'')
    const title=first?'AI 服务':'流媒体'
-   return <VStack frame={servicePanel} lineSpacing={tight?1:2} spacing={portrait?(small?6:9):tight?3:h528>=380?5:4}
+   return <VStack frame={servicePanel} alignment="center" foregroundStyle={T2} lineSpacing={short||tight?1:2} spacing={portrait?(short?2:3):tight?3:h528>=380?5:4}
      padding={panelInset} background={card}>
      <HStack spacing={3}>
      {symbol(first?'sparkles':'play.rectangle.fill',portrait||roomy?11:10,first?theme500.purple:BLUE)}
-     <Text frame={leftFrame} foregroundStyle={issues?RED:T2} styledText={{content:[
-       {content:title+'  ',font:portrait?12:narrow?10:ui542.title,fontWeight:'bold',foregroundColor:'label'},
-       {content:summary,font:portrait?9:narrow?7.5:ui542.caption}]}}/>
+     <Text foregroundStyle={issues?RED:undefined} styledText={{content:[
+       {content:title+'  ',font:narrow?10:ui542.title,fontWeight:'bold',foregroundColor:'label'},
+       {content:summary,font:narrow?8:9}]}}/>
      </HStack>
-     {(portrait?[first,first+3]:[first,first+2,first+4]).map(i=><HStack key={String(i)} frame={lineFrame} spacing={3} lineLimit={2}>
-       {(portrait?[i,i+1,i+2]:[i,i+1]).flatMap(site)}
+     {[first,first+2,first+4].map(i=><HStack key={String(i)} frame={lineFrame} spacing={3} lineLimit={2}>
+       {site(i)}{site(i+1)}
      </HStack>)}
    </VStack>
  }
@@ -418,12 +406,12 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const reading=(icon:string,label:string,time:string,c:typeof T1)=>{
    const when=(time||'—').replace(/(\d\d:\d\d):\d\d$/,'$1')
    const size=narrow?11.5:compact?12:13
-   return <HStack frame={center} spacing={2} foregroundStyle={c}>
-     <Image systemName={icon} font={narrow?9:11}/>
-     <Text lineLimit={2} multilineTextAlignment="center" styledText={{content:[
-       {content:label,font:size,fontWeight:'bold'},
-       {content:'\n'+when,font:narrow?9:9.5,foregroundColor:'secondaryLabel'}]}}/>
-   </HStack>
+   // The timestamp belongs under the whole reading, including the symbol.
+   return <VStack frame={center} alignment="center" spacing={0}>
+     <Label systemImage={icon} title={label} labelStyle="titleAndIcon"
+       font={size} fontWeight="bold" foregroundStyle={c}/>
+     <Text font={narrow?9:9.5} foregroundStyle="secondaryLabel">{when}</Text>
+   </VStack>
  }
  const delayColor=!/ms$/.test(p.delay)||p.result?.age>=1?T2:parseInt(p.delay)<=100?GREEN:parseInt(p.delay)<=200?BLUE:parseInt(p.delay)<=400?ORANGE:RED
  const latency=()=>reading('bolt.fill',p.delay,p.result?.time,delayColor)
@@ -436,13 +424,6 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  </HStack>
  const meta=ip?[...locality,ip.asn,route].filter(Boolean).join(' · '):route&&route!=='—'?'测速组 · '+route:''
  const tint=!ip||old?T2:ip.risk==='低风险'?GREEN:ip.risk==='高风险'?RED:ip.risk==='中风险'?ORANGE:T2
- const ratio=Number.isFinite(p.memRatio)?Math.min(1,Math.max(0,p.memRatio)):null
- const memPct=ratio==null?null:Math.round(100*ratio)
- const meterColor=memPct!=null&&memPct>=75?RED:memPct!=null&&memPct>=60?ORANGE:BLUE
- const meter=(color:typeof BLUE.light,track:typeof BLUE.light)=>({
-   startPoint:'leading' as const,endPoint:'trailing' as const,stops:[
-     {location:0,color},{location:ratio??0,color},{location:ratio??0,color:track},{location:1,color:track}]})
- const mem=metric('内存'+(memPct==null?'':' '+memPct+'%'),p.memory,true)
  const stampBoard=board?boardStamp(board,stat,true):''
  const subtotal=stampBoard.endsWith('小计·总量待核')
  const note=stampBoard.replace(/·?小计·总量待核$/,'').replace(/^部分$/,'部分流量未归属').replace(/\s*·\s*/g,' · ')
@@ -493,19 +474,8 @@ function lightView823(p:any,board:any,b:any,map:boolean){
      </VStack>
      {image}
    </HStack>
-   <HStack frame={stretch} spacing={2} lineLimit={2} foregroundStyle={T1} lineSpacing={compact?3:5} multilineTextAlignment="center" padding={{horizontal:5,vertical:tight?4:roomy?8:small?7:10}} background={card}>
-     {metric(p.aggregate?'会话流量':'累计下载',p.download)}
-     {rule(28)}
-     {metric('累计上传',p.upload)}
-     {rule(28)}
-     {metric(!b?.stats&&!saved812&&p.connected?'连接总数':'请求总数',digits(p.count))}
-     {rule(28)}
-     {metric('活跃请求',digits(p.active))}
-     {rule(28)}
-     {ratio==null?mem:<VStack frame={{width:cellWidth}} spacing={2}>{mem}<Capsule frame={{width:Math.round(cellWidth*.74),height:2}} fill={{
-       light:meter(meterColor.light,theme500.line.light),dark:meter(meterColor.dark,theme500.line.dark)}}/></VStack>}
-   </HStack>
-   {portrait?<VStack font={sz} foregroundStyle={T1} frame={{...stretch,maxHeight:'infinity'}} spacing={small?3:5} padding={inset} background={card}>
+   {statistics558(p,w528,tight?4:short?6:roomy?8:small?7:10,compact||short?3:5)}
+   {portrait?<VStack font={sz} foregroundStyle={T1} frame={{...stretch,maxHeight:'infinity'}} spacing={dense?1:h528<540?2:h528<580?3:4} padding={inset} background={card}>
     <HStack spacing={5}>
       {symbol('chart.bar.fill',11,BLUE)}<Text font={12} fontWeight="bold" foregroundStyle={T1}>节点流量</Text>
       {tapControl('range',()=><Button buttonStyle="plain" intent={Range532Intent({family:family471,slot})}>{range()}</Button>,range)}
@@ -520,15 +490,15 @@ function lightView823(p:any,board:any,b:any,map:boolean){
      <Text frame={{width:col*9,alignment:'trailing'}} foregroundStyle={BLUE}>↓ 下载</Text>
      <Text frame={{width:col*9,alignment:'trailing'}} foregroundStyle={theme500.purple}>↑ 上传</Text>
     </HStack>
-    {shown.flatMap((r,i)=>[r.kind&&i>0&&!shown[i-1].kind?<Capsule key={'rule'+i} frame={{height:.5}} fill={theme500.line}/>:null,<HStack key={String(i)} spacing={2} frame={{maxHeight:small?19:24}}>
+    {shown.flatMap((r,i)=>[r.kind&&i>0&&!shown[i-1].kind?<Capsule key={'rule'+i} frame={{height:.5}} fill={theme500.line}/>:null,<HStack key={String(i)} spacing={2} frame={{maxHeight:h528<540?18:h528<580?20:h528<640?23:27}}>
       <Text frame={leftFrame} styledText={{content:[
         {content:'● ',font:8,foregroundColor:colors[i].light as any},{content:r.name.replace(/[\r\n]/g,' '),font:sz+.5,fontWeight:r.kind?'medium':'semibold',foregroundColor:r.kind?'secondaryLabel':undefined}]}}/>
       {num(pct[i],flowBytes(r.down),flowBytes(r.up))}
     </HStack>])}
    </VStack>:null}
-   {portrait?panel(start):<HStack frame={grow} spacing={gap}>{panel(0)}{panel(6)}</HStack>}
+   <HStack frame={portrait?stretch:grow} spacing={gap} multilineTextAlignment="center">{panel(0)}{panel(6)}</HStack>
  </VStack>
- chartInfo={b1823:map?2:1,map815:image?(old?'历史区域PNG':'区域PNG'):'无',icons815:portrait?'文件6':'文字',tile813:!!image,warm813:!!image,
+ chartInfo={b1823:map?2:1,map815:image?(old?'历史区域PNG':'区域PNG'):'无',icons815:'文字',tile813:!!image,warm813:!!image,
     route630:'原生',render814:2,sections814:portrait?5:4,rows:shown.length,segments:bands.length/2,ms:Date.now()-t,scope:board?.scope}
  return tree
 }
@@ -591,7 +561,10 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
     if(flow==='direct'||node==='DIRECT')return '直连'
     if(flow==='global'||flow==='proxy')return '全局'
     if(!node)return '—'
-    return node.startsWith('REJECT')?'拒绝':regionCode(node)||'代理'
+    // A route hint is not a live platform probe or an exit location.
+    if(node.startsWith('REJECT'))return '拒绝'
+    const region=regionCode(node)
+    return region?'线路 '+region:'代理'
   }
   let aligned:any
   for(let pass=0;pass<=nativePass660;pass++){
@@ -612,11 +585,11 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
     b1823=releaseMode()
     if(!chart550)board=undefined
     const headerState=header551(original,stamp,mode)
-    saved812=!small&&!localTest&&original?.outage812&&hasKey()?history812(original):undefined
+    saved812=!small&&!localTest&&original&&!original.complete&&!original.stats&&hasKey()?history812(original):undefined
     if(saved812){
       headerState.mode='历史统计'
       headerState.counterAt680=saved812.at510
-      board=undefined
+      if(original.outage812)board=undefined
     }
     mode=headerState.mode
     submittedBasic533=ok?stamp:0
@@ -638,16 +611,16 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
 
     const exit=groupLabel(rows)
     const needsGroup=exit==='请选组'
-    const session=stats?null:original?.st
+    const session=stats||saved812?null:original?.st
     const splitBytes=session?.downloadBytes!=null&&session?.uploadBytes!=null
     const aggregate=!splitBytes&&session?.totalBytes!=null
     const connected=session?.connections!=null
     const totals=()=>({
-      aggregate,connected,active,memRatio,memory:fmtBytes(memUsed),count:saved812?.count??pick(stats,'count')??session?.connections,
+      aggregate,connected:connected&&!saved812,active,memRatio,memory:fmtBytes(memUsed),count:saved812?.count??pick(stats,'count')??session?.connections,
       download:fmtBytes(saved812?.downloadBytes??pick(stats,'downloadBytes')??(aggregate?session.totalBytes:splitBytes?session.downloadBytes:undefined)),
       upload:fmtBytes(saved812?.uploadBytes??pick(stats,'uploadBytes')??(splitBytes?session.uploadBytes:undefined))
     })
-    const active = pick(stats?.statuses,'active') ?? (stats?.statuses ? 0 : undefined)
+    const active = saved812?.active ?? pick(stats?.statuses,'active') ?? (stats?.statuses ? 0 : undefined)
     const result=measurement(rows),downTest=speedReading(rows)
     latencyAt492=result.at
     if(!small)sync491={rev:downTest.revision,reason:downTest.reason,sampleAt710:'sampleAt710' in downTest?downTest.sampleAt710:undefined}
@@ -691,7 +664,7 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
       assemblingV53(mode555)
       boardAt=board?.at||0
       pending534=!!(board?.partial||board?.retryMissing)
-      const props={...headerState,mediaPanel:param550?.media,display550:view550(),uptime,rows,delay,stamp,report,result,downTest,...totals()}
+      const props={...headerState,display550:view550(),uptime,rows,delay,stamp,report,result,downTest,...totals()}
       const sample=stats?.at510||stamp
 
       const prior=(run as any).priorView760
@@ -758,7 +731,7 @@ async function render540(input:Awaited<ReturnType<typeof collect540>>|undefined,
       const speedCell=()=><Cell icon="arrow.down.circle.fill" label={speed.label||'下载轻测 ›'} value={speed.value}
         color={BLUE} valueColor={speed.color}/>
       const ipCell=()=><Cell icon="shield.lefthalf.filled" label="IP 纯净度 ›" value={purity.value} color={theme500.purple} valueColor={purity.color}/>
-      const statsRow=statistics558(totals(),compact558.strip)
+      const statsRow=statistics558(totals(),w528,compact558.strip,3)
       const network=<HStack spacing={compact558.narrow?4:ui542.gap}>
         {groupCell}
         {delayCell}

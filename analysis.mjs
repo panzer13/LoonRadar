@@ -1340,3 +1340,40 @@ console.log('PASS portrait summary isolates releases')
  now=savedNow
  console.log('PASS closed ranking window blocks late writes without losing the pending cutoff')
 }
+
+// A short maintenance window gets a single eligible service, never a
+// widget-side retry. Both the initial and final route have to match.
+{
+ const run=async(room,{owner=true,changed=false,ip=true,dns=true,slow=false,turn='media',state='可达'}={})=>{
+  const vault=new Map(),jobs=[],probes=[]
+  const env=runInNewContext(code+'\n;({toggleMaintenance,commit,update,get,memo,maintenanceState523})',{
+   Date:Clock,vault,targets:Array(13).fill('test'),sources:[['test','sample.test','/']],indices:i=>i===0?[0,12]:[i],
+   setTimeout,clearTimeout,policies:async()=>[],read:async()=>({activeProfile:'test',flowMode:'rule',startedAt:now-60*minute}),
+   success:()=>true,probe:async i=>{probes.push(i);return {state,retry:state==='限流'?3600000:0}}
+  })
+  env.toggleMaintenance()
+  const ctx={...c,tunnel:now-60*minute,paths:Array(14).fill('DIRECT'),match:async links=>links.map(()=>changed?'Other':'DIRECT')}
+  if(ip)env.commit(ctx,'ip',{ip:{code:'XX'},host:'sample.test',tag:'same'},false)
+  if(dns)env.commit(ctx,'dns',{},false)
+  env.memo('turn520',turn)
+  for(let i=1;i<12;i++)if(![1,6,7,8].includes(i)||slow&&(i===1||i===8))env.commit(ctx,'site'+i,{state:'可达'},false)
+  const aux={available:room+800,routeMs:0}
+  await env.update(ctx,'auto',true,()=>{},now+room+800,ids=>jobs.push(...ids),false,owner?'维护':'竖屏',undefined,()=>true,owner?aux:undefined)
+  assert.deepEqual(jobs,probes)
+  env.memo('external527',{at:now,source:'外部维护',note:'测试',aux8310:aux})
+  return {jobs,sample:env.get('site'+jobs[0]),note:env.maintenanceState523(),aux}
+ }
+ for(const room of [800,900,999]){
+  const a=await run(room),b=await run(room,{turn:'ai'})
+  assert.deepEqual(a.jobs,[1])
+  assert.deepEqual(b.jobs,[8])
+  assert(a.sample.ok&&b.sample.ok&&a.aux.reserve===800&&a.aux.sent===1)
+  assert.match(a.note,/复核预留 800 ms[\s\S]+名额 1 · 派发 1 · 短窗单项/)
+ }
+ assert.deepEqual((await run(799)).jobs,[])
+ for(const opt of [{owner:false},{ip:false},{dns:false},{slow:true}])assert.deepEqual((await run(900,opt)).jobs,[])
+ assert.equal((await run(900,{changed:true})).sample,null)
+ assert.equal((await run(900,{state:'超时'})).sample,null)
+ assert.equal((await run(900,{state:'限流'})).sample.state,'限流')
+ console.log('PASS short external service window, two lanes, route verification, cooldown and widget isolation')
+}

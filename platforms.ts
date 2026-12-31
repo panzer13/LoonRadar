@@ -309,7 +309,10 @@ export function backlog(c?:Context|null){
   return {pending,missing}
 }
 
-export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widget:boolean,progress:(s:string)=>void,end=Infinity,onBatch?:(indices:number[])=>void,minimal=false,origin='组件',onIdle?:(reason:string)=>void,valid551=()=>true){
+// Populated only for the external maintenance owner. No extra widget reads/writes.
+export type AuxWindow8310={available:number,routeMs?:number,reserve?:number,room?:number,slots?:number,sent?:number,short?:boolean}
+
+export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widget:boolean,progress:(s:string)=>void,end=Infinity,onBatch?:(indices:number[])=>void,minimal=false,origin='组件',onIdle?:(reason:string)=>void,valid551=()=>true,aux?:AuxWindow8310){
   const managed551=mode==='auto'&&origin==='维护'
   const zone=widget&&(mode==='media'||mode==='ai')
   const auto=mode==='auto'||zone,only=mode==='ip'
@@ -365,6 +368,8 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
   const reserve810=mode==='auto'?Math.max(800,Math.min(partialMaintenance?1000:1350,
     room810-(slow810?(managed551?3350:2600):managed551?(pair812?3350:3150):pair812&&!plan.ready?2300:plan.full?2150:plan.light?2050:1950))):zone?1800:1350
   const cutoff=end-reserve810
+  let short8310=false
+  if(aux)Object.assign(aux,{reserve:reserve810,room:Math.max(0,cutoff-Date.now()),slots:0,sent:0})
   if(auto&&!renew){
     const cursor=Number(get('cursor451'))||0
     const order=(i:number)=>(i+12-cursor)%12
@@ -429,7 +434,21 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
       const exitRetry808=!managed551&&plan.full&&cachedIP&&(!cachedIP.ok||cachedIP.stale)
       // Single slot rotates between lanes. No extra wake, timer or retry.
       // When the exit needs a full sample keep the two primary requests first.
-      const slots810=room807<1000||plan.full&&room807<1550?0:
+      // Only use a sub-second remainder after stats and ranking. Keep the
+      // same verification reserve and the probe's own deadline and hop checks.
+      short8310=!!aux&&managed551&&room807>=800&&room807<1000&&!plan.ready&&
+        !due(c,'dns')&&valid551()&&!priority527()
+      if(short8310){
+        for(let j=jobs.length-1;j>=0;j--){
+          const i=jobs[j]
+          if(indices(i).length!==1||i===6||i===7||stalled811(i)||recent(tries[i],300000)||
+             c.paths[indices(i)[0]].startsWith('REJECT')){
+            skipReason(i,'短窗预算不足，等待较长窗口')
+            jobs.splice(j,1)
+          }
+        }
+      }
+      const slots810=short8310?1:room807<1000||plan.full&&room807<1550?0:
         room807<1850||plan.full||exitRetry808?1:room807<2450||plan.light?2:cap
       // Do not repeatedly spend a short window on the same slow page.
       // Keep the other lane eligible and rotate back on the next long window.
@@ -444,7 +463,12 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
         room810-(managed551?2550:plan.full?2100:1850)))
       const max811=oldWindow811<1850?1:oldWindow811<2450?2:cap
       const limit810=Math.min(cap,max811,slots810,slow810?(managed551?2:1):cap)
-      const chosen=balancedJobs(jobs,limit810,rescueAI)
+      // With only one usable slot, a queued AI rescue must not
+      // repeatedly displace the other lane after an AI dispatch.
+      if(aux){aux.slots=limit810;aux.short=short8310}
+      const mediaTurn=limit810===1&&get('turn520')==='media'&&
+        jobs.some(i=>i<6&&Number.isFinite(mediaWait808(i)))
+      const chosen=balancedJobs(jobs,limit810,rescueAI&&!mediaTurn)
       if(slow810&&chosen.length===2&&(chosen[0]<6)===(chosen[1]<6))chosen.pop()
       if(rescueAI&&chosen.some(i=>delayed(i)||waitingAI(i))&&Date.now()<cutoff-620)memo('rescue527',Date.now())
       for(const i of jobs)if(!chosen.includes(i)&&!delayed(i)&&!waitingAI(i))skipReason(i,slots810?'等待后续批次':'预算不足，等待较长窗口')
@@ -455,13 +479,14 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
       onIdle(ipOnly527?'本轮仅复查 IP':notes.some(x=>/预算/.test(x.note))?'剩余时间不足':
         notes.some(x=>x.note==='等待策略核对')?'等待线路核对':'没有到期平台或仍在冷却')
     }
-    if(Date.now()>=cutoff-620){
+    if(Date.now()>=cutoff-620||short8310&&cutoff-Date.now()<800){
       if(jobs.length)onIdle?.('剩余时间不足')
       for(const i of jobs)skipReason(i,'预算不足')
       jobs.length=0
       if(cutoff-Date.now()<400||!managed551&&!plan.light)return {c,message:'本轮预算不足'}
     }
     if(jobs.length){
+      if(aux)aux.sent=jobs.length
       if(!zone){if(c.tunnel)memo('batch526',{at:Date.now(),tunnel:c.tunnel});if(minimal||jobs.length===1)memo('forcedAI526',jobs[0]>=6?Date.now():0);onBatch?.(jobs);memo('turn520',jobs[0]<6?'ai':'media')}
       for(const i of jobs){memo('try451.'+i,Date.now());skipReason(i,'已尝试，尚未写入')}
       if(!zone)memo('cursor451',(jobs[jobs.length-1]+1)%12)
@@ -579,6 +604,12 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
           throw e
         })
         if(!result||Date.now()>=cutoff)return
+        // A short attempt may preserve the last valid result. Explicit
+        // rate limits and verification challenges still go through as usual.
+        if(short8310&&(result.state==='超时'||result.state==='连接失败')){
+          skipReason(i,'短窗未获得完整响应，保留上次结果')
+          return
+        }
         if(links.some(h=>c.extra[h.url]!==c.paths[h.k])){
           result.state='分流差异';result.reason='跳转线路不同，已停止跟随';result.cc='';result.origin='地区冲突'
         }
@@ -826,9 +857,14 @@ function reserveExit835(st:any,end:number,origin:string){
   if(!['大','竖屏','维护'].includes(origin)||end-now<2100||!st?.startedAt||lightStandard823()!==2)return false
   const sample=get('ip')
   if(!sample||!Number.isFinite(sample.when)||sample.when<st.startedAt||sample.when>now||
-     !Number.isFinite(sample.next)||sample.next>now||beforeReset(sample.when)||
-     (sample.ok&&now-sample.when<90*60000))return false
+     !Number.isFinite(sample.next)||sample.next>now||beforeReset(sample.when))return false
   const attempt=get('manual451.ip538')
+  // An overdue full check that lost its route/verification window can
+  // use the smaller provider-only match on the next admitted turn.
+  const missed=attempt?.tunnel===st.startedAt&&attempt.at>sample.when&&!attempt.light&&
+    recent(attempt.at,1800000)&&!beforeReset(attempt.at)&&
+    ['采集超时','未取得响应','查询中断','复核未完成','复核超时，保留缓存'].includes(attempt.state)
+  if(sample.ok&&now-sample.when<90*60000&&!missed)return false
   if(attempt?.tunnel===st.startedAt&&recent(attempt.at,1800000)&&attempt.retryAt>now)return false
   const last=get('manual451.exitWindow835')
   // After a missed renewal, give the next eligible turn to the shared
@@ -843,7 +879,7 @@ function reserveExit835(st:any,end:number,origin:string){
   return memo('manual451.exitWindow835',{at:now,tunnel:st.startedAt})
 }
 
-export async function autoRefresh(st:any,rows:any[],end=Date.now()+5350,onBatch?:(indices:number[])=>void,minimal=false,origin='组件',onIdle?:(reason:string)=>void,valid551=()=>true){
+export async function autoRefresh(st:any,rows:any[],end=Date.now()+5350,onBatch?:(indices:number[])=>void,minimal=false,origin='组件',onIdle?:(reason:string)=>void,valid551=()=>true,aux?:AuxWindow8310){
   if(priority527()){onIdle?.('用户操作优先');return null}
   const tag526=claim526('autoLease526',end)
   if(!tag526){
@@ -866,7 +902,9 @@ export async function autoRefresh(st:any,rows:any[],end=Date.now()+5350,onBatch?
   const stop600=Math.min(end,start812+(origin==='维护'?2150+extra812:1650))
   const renew=valid551()&&reserveExit835(st,end,origin)
   if(renew)onIdle?.('出口优先复查')
+  const routeStart=aux?Date.now():0
   const c=await within(context(st,rows,renew,stop600),stop600)
+  if(aux)aux.routeMs=Math.max(0,Date.now()-routeStart)
   if(priority527()){onIdle?.('用户操作优先');return null}
   const timedOut=!c||Date.now()>=stop600
   if(timedOut||!valid551()){
@@ -890,7 +928,7 @@ export async function autoRefresh(st:any,rows:any[],end=Date.now()+5350,onBatch?
   put('lock',{tag,background:true,until:now+10000})
   try{
     if(get('lock')?.tag!==tag)return report(c)
-    const result=await update(c,'auto',true,()=>{},end,onBatch,minimal,origin,onIdle,()=>valid551()&&get('lock')?.tag===tag&&get('autoLease526')?.tag===tag526)
+    const result=await update(c,'auto',true,()=>{},end,onBatch,minimal,origin,onIdle,()=>valid551()&&get('lock')?.tag===tag&&get('autoLease526')?.tag===tag526,aux)
     if(renew){
       const routes=cachedRoutes({st,rows})
       const base=routes&&routes.scope===c.scope?routes:null
