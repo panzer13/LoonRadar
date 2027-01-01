@@ -10,11 +10,11 @@
 
 [快速开始](#快速开始)　·　[小号与中号](#小号与中号)　·　[外观设置](#外观设置)　·　[定时维护](#设置定时维护)　·　[桌面仍显示旧数据](USAGE.md#提交返回后桌面仍旧)
 
-## v8.3.20 更新 · Build 043
+## v8.3.21 更新 · Build 044
 
-- **大号和竖屏测速区**　调整闪电与下载图标的位置。数字和单位共用基线，采样时间在各自的测速栏内居中。
-- **布局与交互**　保留原来的测速按钮、出口复查入口、地图比例和四种尺寸的系统计时。采集、缓存与刷新间隔不变。
-- **离线验证**　大号和竖屏的模拟视图节点数均未增加。[查看前后对照及已知限制](REVIEW.md)
+- **大号和竖屏**　延迟、下载、采样时间和中间竖线一起下移。地图越高，下移越多，最多 6 pt。双栏信息模式按上下间距居中。
+- **小号和中号**　指标卡保留原来的对称留白。四种尺寸的计时、测速入口、后台采集和刷新间隔均不变。
+- **离线验证**　四种尺寸均未新增视图节点。[查看前后对照及验证范围](REVIEW.md)
 
 标题栏的统计时间、IP 时间、测速时间和排行时间各自独立。iOS 决定实际重绘时机。[查看排查步骤](USAGE.md#提交返回后桌面仍旧)
 
@@ -81,7 +81,7 @@
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v8.3.20 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.20) · [导入指定版 v8.3.20](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.20%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.3.20](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.20/LoonRadar-Share.scripting)
+- [v8.3.21 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.21) · [导入指定版 v8.3.21](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.21%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.3.21](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.21/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。平台图标与离线地图均随安装包提供。
 
 <details>

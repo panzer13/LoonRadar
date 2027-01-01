@@ -445,7 +445,14 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const latency=()=>reading('bolt.fill',p.delay,p.result?.time,delayColor)
  const download=()=>reading('arrow.down.circle.fill',(/^(待测速|未测速)$/.test(speed)?'轻测':speed),p.downTest?.time,p.downTest?.old?T2:theme500.down)
  const rule=(height:number)=><Capsule frame={{width:.5,height}} fill={theme500.line}/>
- const keys=<HStack spacing={image?1:2}>
+ const infoGap=tight?3:4, infoInset=image?3:roomy?10:6
+ // Balance both gaps around the speed row. Above a 94 pt map, the
+ // centred column gets half the extra height below it. Split that
+ // space again, rounding to half points. Without a map use actual insets.
+ const speedShift=image
+   ?Math.min(6,Math.max(0,Math.round((mapHeight-94)/2)/2))
+   :(infoInset-infoGap)/2
+ const keys=<HStack spacing={image?1:2} offset={speedShift?{x:0,y:speedShift}:undefined}>
    {tapControl('latency',()=><Button buttonStyle="plain" intent={RefreshIntent(tap)}>{latency()}</Button>,latency)}
    {rule(22)}
    {tapControl('download',()=><Button buttonStyle="plain" intent={DownloadIntent(tap)}>{download()}</Button>,download)}
@@ -484,7 +491,7 @@ function lightView823(p:any,board:any,b:any,map:boolean){
     {controlMode()!==3?<Link url={Script.createRunURLScheme((Script as any).name||(Script as any).metadata?.name||'Loon Radar Share 504',{view:'tap',task:'b1'})}>{symbol('gearshape',narrow?12:14,T2)}</Link>:null}
    </HStack>
    <HStack frame={stretch} spacing={0} background={card} clipShape={{type:'rect',cornerRadius:11}}>
-     <VStack frame={leftFrame} alignment="leading" spacing={tight?3:4} padding={{leading:inset,trailing:image?2:inset,vertical:image?3:roomy?10:6}}>
+     <VStack frame={leftFrame} alignment="leading" spacing={infoGap} padding={{leading:inset,trailing:image?2:inset,vertical:infoInset}}>
        <HStack spacing={3}>
          <Text frame={leftFrame} font={image?(narrow?13:16):narrow?14:17} fontWeight="bold" foregroundStyle={T1}>{country}</Text>
          {exitBadge}
