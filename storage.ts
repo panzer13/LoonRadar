@@ -1,8 +1,9 @@
 // 设置、按请求口径隔离的缓存与启动记录编解码
 import { vault } from './client'
 
-export const radarVersion='8.0.0'
-export const radarLabel='v'+radarVersion.replace(/\.0$/,'')
+export const radarVersion='8.3.21'
+export const radarBuild='044'
+export const radarLabel='v'+radarVersion
 export const hour=3600000, prefix='loon.radar.share.470.'
 const storage504=(key:string)=>prefix+(/^(?:access521|part520|env520|partial520|quick451|post452|diag452|next454|regularLog474|regular474|manual451|wake500|boot500|lastIssue451|nodeBoard510|upgrade5300|sync5300|peer5300|budget5300|basic451|reset523)/.test(key)?'instance504.':'')+key
 
@@ -66,13 +67,14 @@ export const epoch525=()=>choice525()?.epoch||'initial'
 // can still read their own object history. Never compact unknown rows.
 export const wakeKey=(key:string,legacy=false)=>(legacy?'manual451.wake533.':'manual451.wake534.')+key.slice(7)
 
-const wakeVersions=new Set([radarVersion,'7.9.2','7.9.1','7.9.0','7.8.0','7.7.0','7.6.0','7.5.0','7.4.0','7.3.0','7.2.0','7.1.0','7.0.0','6.9.0','6.8.0','6.7.0','6.6.0','6.5.0','6.4.0','6.3.0','6.2.0','6.1.0','6.0.0','5.9.0','5.8.0','5.7.0','5.6.0','5.5.1','5.5.0','5.4.2','5.4.1','5.4.0','5.3.5','5.3.4'])
+const wakeVersions=new Set([radarVersion,'8.2.3','8.2.2','8.2.1','8.2.0','8.1.12','8.1.11','8.1.10','8.1.9','8.1.8','8.1.7','8.1.6','8.1.5','8.1.4','8.1.3','8.1.2','8.1.1','8.1.0','8.0.15','8.0.14','8.0.13','8.0.12','8.0.11','8.0.10','8.0.9','8.0.8','8.0.7','8.0.6','8.0.5','8.0.4','8.0.3','8.0.2','8.0.1','8.0.0','7.9.2','7.9.1','7.9.0','7.8.0','7.7.0','7.6.0','7.5.0','7.4.0','7.3.0','7.2.0','7.1.0','7.0.0','6.9.0','6.8.0','6.7.0','6.6.0','6.5.0','6.4.0','6.3.0','6.2.0','6.1.0','6.0.0','5.9.0','5.8.0','5.7.0','5.6.0','5.5.1','5.5.0','5.4.2','5.4.1','5.4.0','5.3.5','5.3.4'])
 export function packWake(w:any,anchor:number){
  if(!wakeVersions.has(w?.version)||!Number.isSafeInteger(w.at)||typeof w.tag!=='string'||!w.tag.startsWith(w.at+'-'))return w
  const flags=(w.fast?1:0)|(w.peer?2:0)|(w.auto535?4:0)|(w.returned?8:0)|
-   (w.snapshot?16:0)|(w.direct562?32:0)|(w.skip?64:0)|(w.maintenance570?128:0)|(w.interaction570?256:0)
+   (w.snapshot?16:0)|(w.direct562?32:0)|(w.skip?64:0)|(w.maintenance570?128:0)|(w.interaction570?256:0)|(w.before812&&!w.returned?512:0)
  const tuple=[w.at-anchor,w.targetAt?w.targetAt-w.at:null,flags,w.tag.slice(String(w.at).length+1)]
- if(w.version!==radarVersion)tuple.push(w.version)
+ if(w.version!==radarVersion||flags&512)tuple.push(w.version===radarVersion?null:w.version)
+ if(flags&512&&Number.isSafeInteger(w.stat812)&&w.stat812>0)tuple.push(w.stat812-w.at)
  return tuple
 }
 
@@ -82,7 +84,8 @@ export function unpackWake(w:any,version:string,anchor?:number){
  const at=(anchor??0)+offset,targetAt=anchor==null?delta:delta==null?undefined:at+delta
  return {version:origin||version,at,tag:at+'-'+suffix,targetAt:targetAt||undefined,
    fast:!!(f&1),peer:!!(f&2),auto535:!!(f&4),returned:!!(f&8),
-   snapshot:!!(f&16),direct562:!!(f&32),skip:!!(f&64),...(f&128?{maintenance570:true}:{}),...(f&256?{interaction570:true}:{})}
+   snapshot:!!(f&16),direct562:!!(f&32),skip:!!(f&64),...(f&128?{maintenance570:true}:{}),...(f&256?{interaction570:true}:{}),
+   ...(f&512&&!(f&8)?{before812:true,stat812:Number.isSafeInteger(w[5])?at+w[5]:undefined}:{})}
 }
 
 // Keep the bounded 24 h log in its compact form while advancing its anchor.
@@ -122,7 +125,7 @@ export function prependWake740(key:string,entry:any){
  let quick=entry.fast?1:0,regular=entry.fast?0:1
  const accept=(at:number,fast:boolean)=>recent(at,86400000)&&(fast?++quick<=12:++regular<=120)
  if(log?.version===radarVersion&&Number.isSafeInteger(log.anchor)&&Array.isArray(log.rows)&&
-    log.rows.every((w:any)=>Array.isArray(w)&&(w.length===4||w.length===5)&&Number.isSafeInteger(w[0])&&Number.isSafeInteger(w[2]))){
+    log.rows.every((w:any)=>Array.isArray(w)&&(w.length===4||w.length===5||w.length===6)&&Number.isSafeInteger(w[0])&&Number.isSafeInteger(w[2]))){
    const rows=log.rows
    let n=0
    for(const w of rows){
@@ -195,16 +198,14 @@ export function versioned(key:string){
 }
 export const sizes501=['小','中','大','竖屏']
 export const stamp451=(n:number)=>n?new Date(n).toLocaleString('zh-CN'):'暂无'
-export const modes527=['标准','稳定','诊断']
-
-export function portraitMode527(){
- const n=get('portrait527.mode')
- return n===1||n===2?n:0
+export function lightStandard823():number{
+ return get('manual451.lightStandard823')===1?1:2
 }
-
-export function setPortrait527(n:number){
- return Number.isInteger(n)&&n>=0&&n<=2&&memo('portrait527.mode',n)&&portraitMode527()===n
+export function setLightStandard823(mode:number){
+ return [1,2].includes(mode)&&memo('manual451.lightStandard823',mode)&&lightStandard823()===mode
 }
+export function portraitMode527():number{return 0}
+
 export function enabled527(k:string){return get('watch527.'+k)!==false}
 export function watched527(k:string){return !(k==='竖屏'&&portraitMode527()===2)&&enabled527(k)}
 export function watch527(k:string,on:boolean){return sizes501.includes(k)&&memo('watch527.'+k,on)}
@@ -213,7 +214,7 @@ export function watch527(k:string,on:boolean){return sizes501.includes(k)&&memo(
 // Layout belongs to a widget. Measurement, retention and traffic preferences stay shared.
 export function view550(){
  const v=get('manual451.ipView550')
- return {style:v?.style==='ip'||v?.style==='info'?v.style as string:'map',
+ return {style:'map' as string,
   skin:v?.skin==='light'||v?.skin==='dark'?v.skin as string:'auto',
   region:v?.region===true,masked:v?.masked===true}
 }
@@ -226,20 +227,8 @@ export function saveView550(v:ReturnType<typeof view550>){
 export function slot527(s:string){
  return /^p[1-4]$/.test(s)?s:'默认'
 }
-export function code530(){return get('portrait530.code')===true}
-export function toggle530(on:boolean){return memo('portrait530.code',on)&&code530()===on}
+export function trial540():string{return 'B'}
 
-// A single setting keeps compact widgets from issuing reloads during a large-widget trial.
-export const trials540=['A','B','C','D','E','F']
-
-export function trial540(){
- const key=get('manual451.render540')
- return trials540.includes(key)?String(key):'B'
-}
-
-export function select540(key:string){
- return trials540.includes(key)&&memo('manual451.render540',key)&&trial540()===key
-}
 
 export function controls531():number{
  const n=get('manual451.portraitControl531')
@@ -292,7 +281,7 @@ export function counter520(...values:any[]):number|undefined{
 
 export function fault520(e:any){
   const msg=String(e?.message||'')
-  if(['检查授权','检查权限','检查端口','先运行设置','接口不支持','请求留存关闭','参数不兼容','字段缺失','读取超时'].includes(msg))return msg
+  if(['统计查询占用','检查授权','检查权限','检查端口','先运行设置','接口不支持','请求留存关闭','参数不兼容','字段缺失','读取超时','统计来源已切换','分组标识冲突','分组来源重叠','分组总量异常','统计响应异常'].includes(msg))return msg
   return /abort|timeout|timed out/i.test(String(e?.name)+msg)?'读取超时':'读取异常'
 }
 

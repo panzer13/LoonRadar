@@ -1,4 +1,4 @@
-import {view550,epoch525,hidden521,readFrame780} from './storage'
+import {lightStandard823,view550,epoch525,hidden521,readFrame780} from './storage'
 // 线路匹配、平台缓存与按预算补测
 import { policies, read, resolve } from './client'
 import { estimate, ipSample, networkType, simulated, sources } from './exit'
@@ -50,11 +50,12 @@ function marker(address:string){
   }
   return (a>>>0).toString(36)+'-'+(b>>>0).toString(36)
 }
-export type Context={when?:number,frameSites548?:any[],tunnel?:number,roots?:Record<string,string>,selection?:string,saveRoutes?:()=>void,scope:string,paths:string[],extra:Record<string,string>,match:(u:string[],end?:number)=>Promise<string[]>}
+type Standby={i:number,sample:number,path:string}
+export type Context={standby?:Standby,renew835?:boolean,when?:number,frameSites548?:any[],tunnel?:number,roots?:Record<string,string>,selection?:string,saveRoutes?:()=>void,scope:string,paths:string[],extra:Record<string,string>,match:(u:string[],end?:number)=>Promise<string[]>}
 export type Hop={k:number,url:string}
 export const hops=(v:any):Hop[]=>Array.isArray(v?.hops)?v.hops.filter((x:Hop)=>Number.isInteger(x.k)&&x.k>=0&&x.k<targets.length&&typeof x.url==='string'&&x.url&&redirect(x.k,x.url)===x.url):[]
 
-export async function context(st:any,rows:any[],ipOnly=false,end?:number):Promise<Context>{
+export async function context(st:any,rows:any[],ipOnly=false,end?:number,standby?:Standby):Promise<Context>{
   const scope=JSON.stringify([st.activeProfile,st.flowMode])
   const global=st.globalPolicy?.name??st.globalPolicy??st.policy
   const target=typeof global==='string'?resolve(rows,global):null
@@ -69,13 +70,16 @@ export async function context(st:any,rows:any[],ipOnly=false,end?:number):Promis
     const valid=saved?.when>Date.now()-6*hour&&saved.when<=Date.now()
     return [...hops(get('site'+i)).map(h=>h.url),...(valid?extraURLs(i,saved):[])]
   })
-  const primaryUrls=ipOnly?providers:urls
+  // A standby is only a rule lookup in the existing provider batch.
+  // Keep it out of both persisted route sets.
+  const primaryUrls=ipOnly?(standby?[...providers,targets[standby.i]]:providers):urls
   const unique=[...new Set(extras.filter(url=>!primaryUrls.includes(url)))]
   const [primary,other]=await Promise.all([match(primaryUrls,end),match(unique,end)])
   const paths=urls.map((_,i)=>primary[ipOnly?i-targets.length:i]||'')
   const extra:Record<string,string>={}
   for(const u of extras){const i=primaryUrls.indexOf(u);extra[u]=(i>=0?primary[i]:other[unique.indexOf(u)])||''}
   const c:Context={when:Date.now(),tunnel:st.startedAt,scope,paths,extra,match,roots,selection:selection(rows)}
+  if(ipOnly&&standby&&primary[providers.length]===standby.path)c.standby=standby
   if(!ipOnly)c.saveRoutes=()=>remember(c,rows,st)
   else c.saveRoutes=()=>memo('manual451.ipRoutes558',{tunnel:st.startedAt,key:scopeKey(st),selection:c.selection,
     paths:c.paths,scope:c.scope,when:Date.now()})
@@ -309,25 +313,36 @@ export function backlog(c?:Context|null){
   return {pending,missing}
 }
 
-export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widget:boolean,progress:(s:string)=>void,end=Infinity,onBatch?:(indices:number[])=>void,minimal=false,origin='组件',onIdle?:(reason:string)=>void,valid551=()=>true){
+// Populated only for the external maintenance owner. No extra widget reads/writes.
+export type AuxWindow8310={available:number,routeMs?:number,reserve?:number,room?:number,slots?:number,sent?:number,short?:boolean,
+  decision?:number,reason?:string,exit?:string,ipDue?:boolean,written?:number,detail?:string}
+
+export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widget:boolean,progress:(s:string)=>void,end=Infinity,onBatch?:(indices:number[])=>void,minimal=false,origin='组件',onIdle?:(reason:string)=>void,valid551=()=>true,aux?:AuxWindow8310){
   const managed551=mode==='auto'&&origin==='维护'
   const zone=widget&&(mode==='media'||mode==='ai')
   const auto=mode==='auto'||zone,only=mode==='ip'
   const reasons:Record<number,{at:number,note:string}>={}
   const writtenSites=new Map<number,number>()
+  let dispatched809:number[]=[],dispatchAt809=0
+  const phase809:Record<number,string>={}
+  const outcome809:string[]=[]
+  const observe809=(source:string,state:string,elapsed:number)=>{
+    if(outcome809.length<6)outcome809.push(source+' '+state+' '+elapsed+'ms')
+  }
   const skipReason=(i:number,note:string)=>{
     if(!only&&(mode!=='ai'||i>=6)&&(mode!=='media'||i<6))reasons[i]={at:Date.now(),note}
   }
   try{
   // Queue selection is synchronous. Cache only this pass, never use these
   // samples for route verification, commits, or the post-probe report.
-  const queue=mode==='auto'?readSites548(c):c
-  if(mode==='auto')workState(queue,'已核对队列')
+  const renew=mode==='auto'&&c.renew835===true
+  const queue=mode==='auto'&&!renew?readSites548(c):c
+  if(mode==='auto'&&!renew)workState(queue,'已核对队列')
   const batch527=mode==='auto'?get('batch526'):null
   const plan=ipPlan580(c),cachedIP=plan.ip
   const ipOnly527=mode==='auto'&&!managed551&&plan.ready&&batch527&&c.tunnel&&
     batch527.tunnel===c.tunnel&&recent(batch527.at,60000)
-  const jobs=sites.map((_,i)=>i).filter(i=>{
+  const jobs=renew?[]:sites.map((_,i)=>i).filter(i=>{
     if(ipOnly527)return false
     if(!primaryReady(c,i)){skipReason(i,'等待策略核对');return false}
     if((mode==='media'&&i>=6)||(mode==='ai'&&i<6)||only)return false
@@ -335,11 +350,35 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
     if(v?.state==='限流'&&v.next>Date.now())return false
     return zone||!auto||!v||Date.now()>=v.next
   })
-  // Only the maintenance fallback shares its remaining window across the two sections.
-  // Retain one second for route verification and keep the original outer deadline.
-  const partialMaintenance=mode==='auto'&&minimal&&origin==='维护'
-  const cutoff=end-(zone?1800:partialMaintenance?1000:1350)
-  if(auto){
+  // Reuse time inside the original deadline. Preserve the verification pass
+  // and the full reserve on roomy windows, manual operations and zone taps.
+  const partialMaintenance=managed551&&minimal
+  const room810=end-Date.now()
+  // Recent budget misses share at most one candidate per lane in maintenance.
+  // Do not allocate another network window or penalize the source on timeout.
+  const skips810=mode==='auto'?get('skip518.batch'):undefined
+  // Rotation replaces a skip note with 'waiting'. A recent actual budget
+  // miss survives in the two small per-lane receipts until a newer write.
+  const stalled811=(i:number)=>{
+    if(!skips810)return false
+    const rows=skips810[i<6?'media809':'ai809']
+    if(!Array.isArray(rows))return false
+    const last=rows.slice(0,2).find(x=>x?.version===radarVersion&&recent(x.at,hour)&&
+      x.at>Math.max(c.tunnel||0,queue.frameSites548?.[i]?.when||0)&&!beforeReset(x.at)&&
+      Array.isArray(x.entries)&&x.entries.some((e:any)=>e?.i===i))
+    return /预算|未获得完整响应/.test(last?.entries.find((e:any)=>e?.i===i)?.state||'')
+  }
+  const slow810=!!skips810&&jobs.some(i=>stalled811(i)||recent(skips810[i]?.at,hour)&&/预算|未获得完整响应/.test(skips810[i]?.note||''))
+  const pair812=mode==='auto'&&jobs.some(i=>indices(i).length>1)
+  const reserve810=mode==='auto'?Math.max(800,Math.min(partialMaintenance?1000:1350,
+    room810-(slow810?(managed551?3350:2600):managed551?(pair812?3350:3150):pair812&&!plan.ready?2300:plan.full?2150:plan.light?2050:1950))):zone?1800:1350
+  const cutoff=end-reserve810
+  let short8310=false,borrow8311=false,spare836=false
+  const sharedKey='manual451.exitShare8311'
+  let nextSite:number|undefined
+  if(aux)Object.assign(aux,{reserve:reserve810,room:Math.max(0,cutoff-Date.now()),slots:0,sent:0,ipDue:plan.full,
+    ...(renew?{reason:'出口优先复查',decision:Math.max(0,cutoff-Date.now())}:{})})
+  if(auto&&!renew){
     const cursor=Number(get('cursor451'))||0
     const order=(i:number)=>(i+12-cursor)%12
     const tries:number[]=[],ages:number[]=[],deferred:number[]=[]
@@ -350,44 +389,175 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
     }
     jobs.sort((a,b)=>deferred[a]-deferred[b]||ages[a]-ages[b]||tries[a]-tries[b]||order(a)-order(b))
     if(!zone){
-      // Avoid starting a slow AI page when the remaining window cannot cover a useful attempt.
-      if(cutoff-Date.now()<1620){
+      const priorSkips=skips810||{}
+      const delayed=(i:number)=>priorityAI524(i,priorSkips[i],ages[i],c.tunnel,tries[i])
+      // Allow one previously deferred page in a near-miss window. Keep
+      // the normal route verification reserve, IP priority and batch cap.
+      const room807=cutoff-Date.now()
+      // Multi-sample services need sequential replies. Don't spend the
+      // only short slot on a known miss. No try stamp, server penalty or
+      // forced wake for an unstarted service.
+      if(pair812&&room807<2450){
         for(let j=jobs.length-1;j>=0;j--){
           const i=jobs[j]
-          if(i===6||i===7){skipReason(i,'组件预算不足，等待较长窗口');jobs.splice(j,1)}
+          if(indices(i).length>1&&(room807<1550||stalled811(i)&&room807<2250&&jobs.some(k=>indices(k).length===1))){
+            skipReason(i,'双样本预算不足，等待较长窗口')
+            jobs.splice(j,1)
+          }
         }
       }
-      const priorSkips=get('skip518.batch')||{}
-      const delayed=(i:number)=>priorityAI524(i,priorSkips[i],ages[i],c.tunnel,tries[i])
+      if(room807<1620){
+        const one=room807>=1420&&!plan.ready&&!recent(get('rescue527'),300000)
+          ?jobs.find(i=>(i===6||i===7)&&delayed(i)&&!recent(tries[i],300000)):undefined
+        for(let j=jobs.length-1;j>=0;j--){
+          const i=jobs[j]
+          if((i===6||i===7)&&i!==one){skipReason(i,'组件预算不足，等待较长窗口');jobs.splice(j,1)}
+        }
+      }
       // Prefer the oldest deferred AI entry. Keep the existing media turn and server cooldown.
       const waitingAI=(i:number)=>i>=6&&priorSkips[i]?.at>Math.max(ages[i],c.tunnel||0)&&
         recent(priorSkips[i].at,hour)&&/等待后续批次|未获得完整响应/.test(priorSkips[i].note||'')&&
         !recent(tries[i],300000)
       const rank527=(i:number)=>delayed(i)||waitingAI(i)?Number(priorSkips[i].at):Infinity
-      const rescueAI=!(minimal&&get('turn520')==='media'&&recent(get('forcedAI526'),hour)&&jobs.some(i=>i<6))&&jobs.some(i=>delayed(i)||waitingAI(i))&&!recent(get('rescue527'),300000)
+      const single808=minimal||!managed551&&plan.full&&cachedIP&&(!cachedIP.ok||cachedIP.stale)
+      const rescueAI=!(single808&&get('turn520')==='media'&&recent(get('forcedAI526'),hour)&&jobs.some(i=>i<6))&&jobs.some(i=>delayed(i)||waitingAI(i))&&!recent(get('rescue527'),300000)
       // A skipped slow page needs the next sufficiently long maintenance window.
       // For equal skip times, put budget deferrals ahead of ordinary queue rotation.
       if(rescueAI)jobs.sort((a,b)=>rank527(a)-rank527(b)||(origin==='维护'?Number(delayed(b))-Number(delayed(a)):0))
+      // Keep a recent dispatch without a corresponding write behind
+      // never-attempted peers. Age a skipped media item on its own lane,
+      // without stealing an AI turn or resetting a provider's next date.
+      const mediaWait808=(i:number)=>{
+        const s=priorSkips[i]
+        return i<6&&s?.at>Math.max(ages[i],tries[i],c.tunnel||0)&&recent(s.at,hour)&&
+          !recent(tries[i],300000)&&/等待后续批次|未获得完整响应|预算/.test(s.note||'')?s.at:Infinity
+      }
+      const media808=jobs.filter(i=>i<6).sort((a,b)=>deferred[a]-deferred[b]||mediaWait808(a)-mediaWait808(b))
+      let m808=0
+      for(let j=0;j<jobs.length;j++)if(jobs[j]<6)jobs[j]=media808[m808++]
       const pair=partialMaintenance&&jobs.some(i=>i<6)&&jobs.some(i=>i>=6)
       const cap=minimal?(pair?2:1):(origin==='维护'||backlog(queue).pending>8?4:3)
-      const chosen=balancedJobs(jobs,cap,rescueAI)
+      // A due failed IP already shares the widget window. Keep at most
+      // one automatic service in that window. Maintenance keeps both lanes.
+      const exitRetry808=!managed551&&plan.full&&cachedIP&&(!cachedIP.ok||cachedIP.stale)
+      // Single slot rotates between lanes. No extra wake, timer or retry.
+      // One external turn per confirmed exit sample can go to a single fast
+      // service. Never borrow a renewal, a changed/failed exit, or the final
+      // half hour of map validity. No concurrent IP/DNS work on this turn.
+      const remaining=aux?Math.min(room807,cutoff-Date.now()):room807
+      if(aux)aux.decision=Math.max(0,remaining)
+      const tight=!!aux&&managed551&&remaining>=800&&remaining<1550&&valid551()&&!priority527()
+      borrow8311=!!(tight&&plan.full&&c.tunnel&&cachedIP?.ok&&cachedIP.ip&&!cachedIP.stale&&
+        !cachedIP.changed&&!cachedIP.failedAt&&cachedIP.when>=c.tunnel&&recent(cachedIP.when,90*60000)&&
+        get(sharedKey)?.sample!==cachedIP.when)
+      // A full exit check cannot start below its existing 1200 ms floor.
+      // The unused slot can serve a single short site, even on a cold IP.
+      spare836=tight&&remaining<1200&&plan.full&&!plan.pause&&!!c.tunnel
+      if(spare836)borrow8311=false
+      short8310=spare836||borrow8311||tight&&remaining<1000&&!plan.ready&&!due(c,'dns')
+      if(short8310){
+        for(let j=jobs.length-1;j>=0;j--){
+          const i=jobs[j]
+          if(indices(i).length!==1||i===6||i===7||stalled811(i)||recent(tries[i],300000)||
+             c.paths[indices(i)[0]].startsWith('REJECT')){
+            skipReason(i,'短窗预算不足，等待较长窗口')
+            jobs.splice(j,1)
+          }
+        }
+      }
+      if((spare836||borrow8311)&&!jobs.length)spare836=borrow8311=short8310=false
+      const slots810=short8310?1:remaining<1000||plan.full&&remaining<1550?0:
+        remaining<1850||plan.full||exitRetry808?1:remaining<2450||plan.light?2:cap
+      // Do not repeatedly spend a short window on the same slow page.
+      // Keep the other lane eligible and rotate back on the next long window.
+      if(slow810&&room807<2000&&jobs.some(i=>!stalled811(i))){
+        for(let j=jobs.length-1;j>=0;j--)if(stalled811(j)){
+          skipReason(jobs[j],'预算不足，等待较长窗口')
+          jobs.splice(j,1)
+        }
+      }
+      // Extra time is for each response, not additional concurrent jobs.
+      const oldWindow811=room810-Math.max(800,Math.min(partialMaintenance?1000:1350,
+        room810-(managed551?2550:plan.full?2100:1850)))
+      const max811=oldWindow811<1850?1:oldWindow811<2450?2:cap
+      const limit810=Math.min(cap,max811,slots810,slow810?(managed551?2:1):cap)
+      // With only one usable slot, a queued AI rescue must not
+      // repeatedly displace the other lane after an AI dispatch.
+      if(aux){
+        aux.slots=limit810
+        aux.short=short8310
+        aux.reason=remaining<800?'净窗口不足':spare836?'全查窗口不足，单项补测':borrow8311?'平台单项轮转':
+          plan.full&&!limit810?'出口优先':!jobs.length?'无匹配单项':!limit810?'短窗条件不足':
+          short8310?'短窗补测':'常规分配'
+      }
+      const mediaTurn=limit810===1&&get('turn520')==='media'&&
+        jobs.some(i=>i<6&&(short8310||(!!aux&&managed551)||Number.isFinite(mediaWait808(i))))
+      const chosen=balancedJobs(jobs,limit810,rescueAI&&!mediaTurn)
+      if(slow810&&chosen.length===2&&(chosen[0]<6)===(chosen[1]<6))chosen.pop()
       if(rescueAI&&chosen.some(i=>delayed(i)||waitingAI(i))&&Date.now()<cutoff-620)memo('rescue527',Date.now())
-      for(const i of jobs)if(!chosen.includes(i)&&!delayed(i)&&!waitingAI(i))skipReason(i,'等待后续批次')
+      for(const i of jobs)if(!chosen.includes(i)&&!delayed(i)&&!waitingAI(i))skipReason(i,slots810?'等待后续批次':'预算不足，等待较长窗口')
+      if(spare836&&chosen.length){
+        // Keep only an index, never a URL or a cached route. Prefer the other lane.
+        const other=(i:number)=>i!==chosen[0]&&(i<6)!==(chosen[0]<6)
+        nextSite=jobs.find(other)??jobs.find(i=>i!==chosen[0])
+      }
       jobs.splice(0,jobs.length,...chosen)
     }
+  }else if(renew&&aux&&managed551&&c.standby&&plan.full&&cachedIP?.when===c.standby.sample){
+    const {i,path}=c.standby,prior=get('site'+i),room=cutoff-Date.now()
+    // A single extra route can turn a borderline full check into a miss.
+    // At the existing regular-site floor, keep one providers-only opportunity
+    // after the shared turn and cooldown. Never schedule another wake.
+    if(room>=1000&&room<1200&&valid551()&&!priority527()){
+      const last=get('manual451.exitWindow835')
+      if(last?.tunnel===c.tunnel&&last?.deniedSample===cachedIP.when&&!last.shared835&&recent(last.at,aux.available))
+        memo('manual451.exitWindow835',{...last,allowSolo:true})
+    }
+    // Only the path confirmed in the current provider batch can be used.
+    if(room>=800&&room<1200&&cachedIP.ok&&!cachedIP.stale&&!cachedIP.changed&&!cachedIP.failedAt&&
+       recent(cachedIP.when,90*60000)&&!recent(get('try451.'+i),300000)&&
+       (!prior||prior.next<=Date.now())&&!hops(prior).length&&!stalled811(i)){
+      c={...c,paths:c.paths.slice(),saveRoutes:undefined}
+      c.paths[i]=path
+      jobs.push(i)
+      short8310=spare836=true
+      Object.assign(aux,{slots:1,short:true,decision:room,reason:'出口窗口不足，轮转补测'})
+    }
+  }
+  if(auto&&(!renew||jobs.length)){
     if(onIdle&&!jobs.length){
       const notes=Object.values(reasons)
       onIdle(ipOnly527?'本轮仅复查 IP':notes.some(x=>/预算/.test(x.note))?'剩余时间不足':
         notes.some(x=>x.note==='等待策略核对')?'等待线路核对':'没有到期平台或仍在冷却')
     }
-    if(Date.now()>=cutoff-620){
+    if(Date.now()>=cutoff-620||short8310&&cutoff-Date.now()<800){
+      if(aux&&jobs.length)aux.reason='派发前时间不足'
       if(jobs.length)onIdle?.('剩余时间不足')
       for(const i of jobs)skipReason(i,'预算不足')
       jobs.length=0
       if(cutoff-Date.now()<400||!managed551&&!plan.light)return {c,message:'本轮预算不足'}
     }
+    if(short8310&&jobs.length){
+      const checked=item(c,'ip')
+      if(!valid551()||priority527()||(!checked&&!spare836)||checked?.when!==cachedIP?.when||
+         borrow8311&&(!checked.ok||checked.stale||checked.changed||checked.failedAt||!recent(checked.when,90*60000))){
+        if(aux)aux.reason='派发前条件变化'
+        onIdle?.('维护条件已变化')
+        return {c,message:'维护条件已变化'}
+      }
+      // If rotation cannot be recorded, leave the exit its original priority.
+      if(borrow8311&&!memo(sharedKey,{sample:cachedIP.when,tunnel:c.tunnel})){
+        jobs.length=0
+        if(aux){aux.slots=0;aux.short=false;aux.reason='轮转记录不可用'}
+        onIdle?.('出口优先复查')
+      }
+    }
     if(jobs.length){
-      if(!zone){if(c.tunnel)memo('batch526',{at:Date.now(),tunnel:c.tunnel});if(minimal)memo('forcedAI526',jobs[0]>=6?Date.now():0);onBatch?.(jobs);memo('turn520',jobs[0]<6?'ai':'media')}
+      if(aux){
+        aux.sent=jobs.length
+        if(jobs.length===1)aux.detail=sites[jobs[0]][0]+' · 等待响应'
+      }
+      if(!zone){if(c.tunnel)memo('batch526',{at:Date.now(),tunnel:c.tunnel});if(minimal||jobs.length===1)memo('forcedAI526',jobs[0]>=6?Date.now():0);onBatch?.(jobs);memo('turn520',jobs[0]<6?'ai':'media')}
       for(const i of jobs){memo('try451.'+i,Date.now());skipReason(i,'已尝试，尚未写入')}
       if(!zone)memo('cursor451',(jobs[jobs.length-1]+1)%12)
     }
@@ -395,14 +565,31 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
   // Each candidate is still filtered by its own resolved, non-rejected route.
   // A missing route for yesterday's provider must not disable every other source.
   const lightDue=plan.light
-  const platformOnly=mode==='media'||mode==='ai'||minimal&&jobs.length>0&&!plan.ready&&!due(c,'dns')
-  const wantIP=!platformOnly&&(!auto||plan.full&&c.paths.slice(targets.length,-1).some(x=>!!x&&!x.startsWith('REJECT')))
-  const light=auto&&!platformOnly&&!wantIP&&lightDue
-  const wantDNS=!platformOnly&&!only&&(!auto||due(c,'dns'))
+  const platformOnly=mode==='media'||mode==='ai'||jobs.length>0&&(spare836||borrow8311||minimal&&!plan.ready&&!due(c,'dns'))
+  // Do not mark a provider down for an unusably short window. An unstarted
+  // sample stays due and can use the next owner's normal collection.
+  const canExit810=mode!=='auto'||cutoff-Date.now()>=(plan.full?1200:800)
+  const wantIP=canExit810&&!platformOnly&&(!auto||plan.full&&c.paths.slice(targets.length,-1).some(x=>!!x&&!x.startsWith('REJECT')))
+  const light=canExit810&&auto&&!platformOnly&&!wantIP&&lightDue
+  const wantDNS=!renew&&!platformOnly&&!only&&(!auto||due(c,'dns'))
+  if(aux)aux.exit=borrow8311&&jobs.length?'本轮让给平台':wantIP?'全查中':light?'轻查中':
+    plan.pause?'退避中':!plan.ready?'未到期':!canExit810?'时间不足':'无可用线路'
+  // A missed *start* has no provider failure receipt. Remember it only for
+  // this validated sample, without touching its timestamps or scheduling a wake.
+  if(aux&&managed551&&!renew&&plan.full&&!canExit810&&c.tunnel&&cachedIP?.ok&&cachedIP.ip&&
+     !cachedIP.stale&&!cachedIP.changed&&!cachedIP.failedAt&&cachedIP.when>=c.tunnel&&
+     recent(cachedIP.when,90*60000)&&valid551()&&!priority527()&&get('ip')?.when===cachedIP.when){
+    const prior=get(sharedKey)
+    if(prior?.sample!==cachedIP.when||!prior.noRoom)
+      memo(sharedKey,{sample:cachedIP.when,tunnel:c.tunnel,noRoom:Date.now(),nextSite})
+  }
   const deferredAI=()=>Object.entries(reasons).some(([i,r])=>Number(i)>=6&&/预算|较长窗口/.test(r.note))
-  if(!light&&!wantIP&&!wantDNS&&!jobs.length)return {c,message:deferredAI()?'预算不足，延后 AI':''}
+  if(!light&&!wantIP&&!wantDNS&&!jobs.length)return {c,message:plan.ready&&!canExit810?'IP 预算不足，等待下轮':deferredAI()?'预算不足，延后 AI':''}
   const start=Date.now()
-  if(mode==='auto')memo('manual451.jobs538',{at:start,origin,jobs:jobs.slice()})
+  if(mode==='auto'&&(!renew||jobs.length)){
+    dispatchAt809=start;dispatched809=jobs.slice()
+    memo('manual451.jobs538',{at:start,origin,jobs:dispatched809})
+  }
   const pending:{id:string,data:any,failed:boolean}[]=[]
   let summary=''
   const ticket551=managed551?get('tick518')?.token:undefined
@@ -427,11 +614,19 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
   }
   const ipTask=async(cutoff:number)=>{
     if(!wantIP&&!light)return
-    memo('manual451.ip538',{at:start,origin,light,state:'检测中',tunnel:c.tunnel})
+    // Carry the most recent completed rounds in the same two existing
+    // checkpoints. No provider payload, address or route in the history.
+    const prior809=get('manual451.ip538')
+    const history809=prior809?.tunnel===c.tunnel&&Array.isArray(prior809.history809)?
+      prior809.history809.filter((x:any)=>recent(x?.at,24*hour)&&!beforeReset(x.at)).slice(0,4):[]
+    memo('manual451.ip538',{at:start,origin,light,renew835:renew,state:'检测中',tunnel:c.tunnel,history809})
     let changed=''
     if(light&&cachedIP.tag){
-      const single=await ipSample(Math.max(1,Math.min(1000,cutoff-Date.now())),h=>h===cachedIP.host,false,undefined,
-        {...prefs(c),only:cachedIP.host,marker,until780:cutoff}).catch(()=>({tag:''}))
+      const single=await ipSample(Math.max(1,Math.min(2000,cutoff-Date.now())),h=>h===cachedIP.host,false,undefined,
+        {...prefs(c),only:cachedIP.host,marker,until780:cutoff,outcome809:observe809}).catch(()=>{
+          if(!outcome809.length)outcome809.push('轻查中断')
+          return {tag:''}
+        })
       if(!single.tag||single.tag===cachedIP.tag){
         if(Date.now()>=cutoff)return
         pending.push({id:'ip',data:{...cachedIP,checkOnly:true,verified:!!single.tag},failed:!single.tag})
@@ -442,7 +637,7 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
       ipState='出口变化，等待新采样'
       if(Date.now()+500>=cutoff)return
     }
-    const sample=await ipSample(auto?Math.max(1,Math.min(1900,cutoff-Date.now())):widget?1800:5000,host=>Date.now()<cutoff&&!!c.paths[ipIndex(host)]&&!c.paths[ipIndex(host)].startsWith('REJECT'),false,undefined,{...prefs(c),masked550:view550().masked,marker,until780:auto?cutoff:undefined,save:v=>{if(Date.now()<cutoff)prefs(c).save(v)}})
+    const sample=await ipSample(auto?Math.max(1,Math.min(2050,cutoff-Date.now())):widget?1800:5000,host=>Date.now()<cutoff&&!!c.paths[ipIndex(host)]&&!c.paths[ipIndex(host)].startsWith('REJECT'),false,undefined,{...prefs(c),outcome809:observe809,masked550:view550().masked,marker,until780:auto?cutoff:undefined,save:v=>{if(Date.now()<cutoff)prefs(c).save(v)}})
     if(!changed&&auto&&cachedIP?.tag&&sample.tag&&sample.host===cachedIP.host&&sample.tag!==cachedIP.tag&&!invalidate780())return
     if(Date.now()>=cutoff){ipState='采集超时';return}
     ipState='等待线路复核'
@@ -477,6 +672,7 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
           pending.push({id:'site'+i,data:{state:blocked?'拒绝':'分流差异',reason:blocked?'Loon 拒绝策略，未发请求':'同平台样本分流不同，未合并检测',i,hops:[],cc:'',origin:''},failed:false})
           return
         }
+        const single=(message:string)=>{if(aux&&jobs.length===1)aux.detail=sites[i][0]+' · '+message}
         const result=await probe(i,auto,async(k,url)=>{
           if(Date.now()>=cutoff){unsafe=true;return false}
           const n=c.extra[url]||(await c.match([url],auto?cutoff:undefined))[0]
@@ -486,10 +682,20 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
           c.extra[url]=n
           return Date.now()<cutoff
         },false,auto?cutoff-120:cutoff,zone&&mode==='ai').catch(e=>{
-          if(auto&&e?.message==='budget'){skipReason(i,'组件预算不足，保留上次结果');return null}
+          single(e?.message==='budget'?'探测预算不足':'探测中断')
+          if(auto&&e?.message==='budget'){skipReason(i,(managed551?'维护':'组件')+'预算不足，保留上次结果 · '+Math.max(0,cutoff-start)+'ms');return null}
           throw e
         })
-        if(!result||Date.now()>=cutoff)return
+        if(!result)return
+        if(Date.now()>=cutoff){single('响应超时');return}
+        single(unsafe?'跳转线路未核实':'等待复核')
+        // A short attempt may preserve the last valid result. Explicit
+        // rate limits and verification challenges still go through as usual.
+        if(short8310&&(result.state==='超时'||result.state==='连接失败')){
+          single(result.state+'，保留上次结果')
+          skipReason(i,'短窗未获得完整响应，保留上次结果')
+          return
+        }
         if(links.some(h=>c.extra[h.url]!==c.paths[h.k])){
           result.state='分流差异';result.reason='跳转线路不同，已停止跟随';result.cc='';result.origin='地区冲突'
         }
@@ -509,7 +715,7 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
       noteReconnect(c,checkedStart)
       return {c,message:'隧道切换，检测延后'}
     }
-    if(!after||Date.now()>=end)return {c,message:'复核超时，保留缓存'}
+    if(!after||Date.now()>=end)return {c,message:renew&&jobs.length&&Date.now()<end?'复核未通过，保留缓存':'复核超时，保留缓存'}
     const extra=finished.flatMap(t=>hops(t.data).map(h=>h.url)).filter(url=>!after.extra[url])
     if(extra.length){
       const more=auto?(await within(after.match(extra,end),end)||[]):await after.match(extra)
@@ -523,8 +729,10 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
       if(committed.has(id))continue
       if(id==='ip')ipState='线路变化或已有较新样本'
       if(id==='ip'&&data.host&&!c.paths[ipIndex(data.host)])continue
+      if(id.startsWith('site'))phase809[data.i]='线路复核未通过'
       if(id.startsWith('site')&&(!primaryReady(after,Number(id.slice(4)))||hops(data).some(h=>!after.extra[h.url])))continue
       if(route(c,id,data)!==route(after,id,data))continue
+      if(id.startsWith('site'))phase809[data.i]='已有较新样本'
       const prior=get(id)
       if(id==='ip'&&invalidated780){
         if(!prior?.changed||prior.change780!==start||prior.when!==invalidated780)continue
@@ -546,6 +754,7 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
         data.collector=mode==='auto'?(origin==='维护'?'维护':'组件自动 · '+origin):zone?'手动分区':'设置检测'
         data.collectedVersion=radarVersion
       }
+      if(id.startsWith('site'))phase809[data.i]='写入未确认'
       try{commit(after,id,data,failed)}catch{if(id==='ip')ipState='写入失败';continue}
       committed.add(id)
       if(id==='ip')ipState=failed?'查询失败':'采样完成'
@@ -574,7 +783,7 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
   const ipWork=ipTask(ipEnd)
   const tasks=Promise.all([work551(auto?ipWork.catch(()=>{ipState='查询中断'}):ipWork,ipEnd),work551(dnsTask(dnsEnd),dnsEnd),
     ...lanes.filter(x=>x.length).map(group=>{
-      const stop=limit551(group[0]<6?2150:2650)
+      const stop=limit551(slow810||group.some(i=>indices(i).length>1)?3350:3150)
       return work551(serviceTask(group,stop),stop)
     })])
   const early=new Set<string>()
@@ -592,7 +801,7 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
   }else await tasks
   const finished=pending.slice()
   const remaining=finished.filter(x=>!early.has(x.id))
-  if(auto)for(const i of jobs)if(!early.has('site'+i)&&!reasons[i]?.note.includes('组件预算'))skipReason(i,finished.some(t=>t.id==='site'+i)?'等待线路复核':'未获得完整响应')
+  if(auto)for(const i of jobs)if(!early.has('site'+i)&&!reasons[i]?.note.includes('预算不足'))skipReason(i,finished.some(t=>t.id==='site'+i)?'等待线路复核':'未获得完整响应')
   if(!finished.length||Date.now()>=end)return {c:lastContext,message:'检测超时，保留缓存'}
   if(beforeReset(start))return {c,message:'隧道切换，检测延后'}
   // DNS only needs tunnel/profile confirmation. A slow rule check must not discard it.
@@ -600,6 +809,8 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
   const rest=independent.length?remaining.filter(t=>t.id!=='dns'):remaining
   const [issue]=await Promise.all([rest.length?flush(rest,end):Promise.resolve(null),
     independent.length?flush(independent,end).catch(()=>null):Promise.resolve(null)])
+  if(issue&&aux&&jobs.length===1&&!writtenSites.size&&rest.some(t=>t.id==='site'+jobs[0]))
+    aux.detail=sites[jobs[0]][0]+' · '+issue.message
   if(issue){if(!committed.has('ip'))ipState=issue.message;return {...issue,c:lastContext}}
   const after=lastContext
   if(wantIP&&!ipSaved)summary='IP 线路变化或有更新结果，本次未写入。'
@@ -611,13 +822,25 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
       if(last?.at===start&&last.origin===origin&&!beforeReset(start)&&live551()){
         if(!committed.has('ip')&&ipState==='等待响应')ipState=Date.now()>=ipEnd?'采集超时':'未取得响应'
         if(!committed.has('ip')&&ipState==='等待线路复核')ipState='复核未完成'
+        if(aux)aux.exit=(light?'轻查':'全查')+' '+ipState
         const stalled=auto&&!committed.has('ip')&&['采集超时','未取得响应','查询中断','复核未完成','复核超时，保留缓存'].includes(ipState)
-        memo('manual451.ip538',{...last,state:ipState,end:Date.now(),
+        const row809={at:start,light,renew835:renew,state:ipState,items:outcome809.slice(),ms:Math.min(60000,Math.max(0,Date.now()-start))}
+        const history809=[row809,...(Array.isArray(last.history809)?last.history809:[])].slice(0,4)
+        memo('manual451.ip538',{...last,state:ipState,end:Date.now(),history809,
           ...(stalled?{path:route(c,'ip'),retryAt:Date.now()+300000}:{})})
       }
     }
   }
   }finally{
+    if(aux){
+      aux.written=writtenSites.size
+      if(dispatched809.length===1){
+        const i=dispatched809[0],state=writtenSites.has(i)?'已写入':phase809[i]
+        if(state)aux.detail=sites[i][0]+' · '+state
+        else if(aux.detail?.endsWith('等待响应'))aux.detail=sites[i][0]+' · 未取得完整响应'
+        else if(aux.detail?.endsWith('等待复核'))aux.detail=sites[i][0]+' · 复核未完成'
+      }
+    }
     if(writtenSites.size||Object.keys(reasons).length){
       const notes=get('skip518.batch')||{}
       for(const [i,at] of writtenSites)if(notes[i]?.at<=at)delete notes[i]
@@ -625,9 +848,38 @@ export async function update(c:Context,mode:'auto'|'full'|'ip'|'media'|'ai',widg
         const i=Number(key)
         if(!(notes[i]?.at>r.at)&&(writtenSites.get(i)??0)<r.at&&!(get('site'+i)?.when>=r.at))notes[i]=r
       }
+      // Retain two plans per lane in the existing checkpoint. Do not
+      // let an older completion displace a newer dispatch.
+      if(dispatched809.length&&!beforeReset(dispatchAt809)){
+        for(const group of [0,1]){
+          const entries=dispatched809.filter(i=>Number(i>=6)===group).map(i=>({
+            i,state:writtenSites.has(i)?'已写入':phase809[i]||reasons[i]?.note||'未确认'
+          }))
+          if(!entries.length)continue
+          const key=group?'ai809':'media809'
+          const old=Array.isArray(notes[key])?notes[key]:[]
+          notes[key]=[{at:dispatchAt809,origin,entries,version:radarVersion},
+            ...old.filter((x:any)=>x?.version===radarVersion&&x.at!==dispatchAt809&&recent(x.at,24*hour)&&!beforeReset(x.at))]
+            .sort((a,b)=>b.at-a.at).slice(0,2)
+        }
+      }
       memo('skip518.batch',notes)
     }
   }
+}
+
+// Recheck just the dispatched site. Never publish a partial platform table,
+// re-date IP routes, or persist an unverified redirect from this short turn.
+async function verifyStandby(c:Context,entry:{id:string,data:any},end:number){
+  const s=c.standby
+  if(!s||entry.id!=='site'+s.i||hops(entry.data).length||get('ip')?.when!==s.sample)return null
+  const [path]=await c.match([targets[s.i]],end)
+  const ip=get('ip'),full=get('routes451')
+  if(!ip?.ok||ip.when!==s.sample||ip.stale||ip.changed||ip.failedAt||full?.tunnel!==c.tunnel||
+     full.scope!==c.scope||full.selection!==c.selection||full.paths?.[s.i]!==s.path)return null
+  const paths=c.paths.slice()
+  paths[s.i]=path||''
+  return {...c,paths,saveRoutes:undefined}
 }
 
 async function verifyBatch480(c:Context,batch:{id:string,data:any}[],end:number){
@@ -635,6 +887,15 @@ async function verifyBatch480(c:Context,batch:{id:string,data:any}[],end:number)
   if(tunnelChanged(c,st)){
     noteReconnect(c,st.startedAt)
     return null
+  }
+  if(c.renew835){
+    // Recheck only the IP routes and keep the full platform-route record intact.
+    if(!st.startedAt||st.startedAt!==c.tunnel||JSON.stringify([st.activeProfile,st.flowMode])!==c.scope||selection(rows)!==c.selection)return null
+    const site=batch.length===1&&batch[0].id.startsWith('site')
+    const next=site?await verifyStandby(c,batch[0],end):await context(st,rows,true,end)
+    const newer=(key:string)=>get(key)?.when>(c.when||0)
+    if(newer('routes451')||newer('manual451.ipRoutes558')||priority527())return null
+    return next
   }
   if(st.flowMode!=='rule'||JSON.stringify([st.activeProfile,st.flowMode])!==c.scope||selection(rows)!==c.selection)return context(st,rows,false,end)
   const keys=new Set<number>(),extra=new Set<string>()
@@ -702,7 +963,62 @@ function cachedReport(c:Context|null,note:string){
   return report(samples)
 }
 
-export async function autoRefresh(st:any,rows:any[],end=Date.now()+5350,onBatch?:(indices:number[])=>void,minimal=false,origin='组件',onIdle?:(reason:string)=>void,valid551=()=>true){
+// Borrow one existing auxiliary window for a full location sample before the
+// two-hour display cutoff. No extra timer, owner, provider or transport retry.
+function reserveExit835(st:any,end:number,origin:string,rows:any[],external:boolean):boolean|Standby{
+  let deniedSample:number|undefined,i:number|undefined
+  const now=Date.now()
+  if(!['大','竖屏','维护'].includes(origin)||end-now<2100||!st?.startedAt||lightStandard823()!==2)return false
+  const sample=get('ip')
+  const attempt=get('manual451.ip538')
+  const cold=!sample||sample.when<st.startedAt||beforeReset(sample.when)
+  if(cold){
+    const timeout=get('manual451.routeTimeout600')
+    // Try the cheaper provider-only route pass on the next admitted turn
+    // only after a real timeout in this tunnel. A healthy shared turn wins.
+    if(!timeout||timeout.tunnel!==st.startedAt||timeout.at<st.startedAt||!recent(timeout.at,1800000)||beforeReset(timeout.at)||
+       get('routes451')?.when>=timeout.at||get('manual451.ipRoutes558')?.when>=timeout.at)return false
+  }else if(!Number.isFinite(sample.when)||sample.when>now||!Number.isFinite(sample.next)||sample.next>now)return false
+  // An overdue full check that lost its route/verification window can
+  // use the smaller provider-only match on the next admitted turn.
+  const missed=!cold&&attempt?.tunnel===st.startedAt&&attempt.at>sample.when&&!attempt.light&&
+    recent(attempt.at,1800000)&&!beforeReset(attempt.at)&&
+    ['采集超时','未取得响应','查询中断','复核未完成','复核超时，保留缓存'].includes(attempt.state)
+  if(!cold&&sample.ok&&now-sample.when<90*60000&&!missed){
+    if(origin!=='维护')return false
+    const denied=get('manual451.exitShare8311')
+    if(sample.changed||sample.stale||sample.failedAt||!sample.ip||denied?.sample!==sample.when||denied.tunnel!==st.startedAt||!(denied.noRoom>sample.when)||
+       !recent(denied.noRoom,1800000)||beforeReset(denied.noRoom)||attempt?.at>=denied.noRoom)return false
+    deniedSample=sample.when
+    i=denied.nextSite
+  }
+  if(attempt?.tunnel===st.startedAt&&recent(attempt.at,1800000)&&attempt.retryAt>now)return false
+  const last=get('manual451.exitWindow835')
+  // After a missed renewal, give the next eligible turn to the shared
+  // queue even if every wake is more than ten minutes apart.
+  if(last?.tunnel===st.startedAt&&recent(last.at,1800000)&&!beforeReset(last.at)){
+    if(!last.shared835){
+      memo('manual451.exitWindow835',{...last,shared835:true})
+      return false
+    }
+    if(recent(last.at,600000))return false
+    if(deniedSample&&last.deniedSample===deniedSample){
+      if(!last.allowSolo)return false
+      i=undefined // one pure IP turn, without a standby or another allowance
+    }
+  }
+  if(!memo('manual451.exitWindow835',{at:now,tunnel:st.startedAt,deniedSample}))return false
+  if(external&&deniedSample&&typeof i==='number'&&Number.isInteger(i)&&i>=0&&i<sites.length&&
+     i!==6&&i!==7&&indices(i).length===1){
+    const full=get('routes451'),path=full?.paths?.[i]
+    if(full?.tunnel===st.startedAt&&full.key===scopeKey(st)&&full.selection===selection(rows)&&
+       recent(full.when,1800000)&&typeof path==='string'&&path&&!path.startsWith('REJECT'))
+      return {i,sample:deniedSample,path}
+  }
+  return true
+}
+
+export async function autoRefresh(st:any,rows:any[],end=Date.now()+5350,onBatch?:(indices:number[])=>void,minimal=false,origin='组件',onIdle?:(reason:string)=>void,valid551=()=>true,aux?:AuxWindow8310){
   if(priority527()){onIdle?.('用户操作优先');return null}
   const tag526=claim526('autoLease526',end)
   if(!tag526){
@@ -717,26 +1033,52 @@ export async function autoRefresh(st:any,rows:any[],end=Date.now()+5350,onBatch?
   }
   // Independent of the heavy counter. Stop a slow rule match before it consumes
   // the entire widget deadline, while leaving maintenance time for verification.
-  const stop600=Math.min(end,Date.now()+(origin==='维护'?2150:1650))
-  const c=await within(context(st,rows,false,stop600),stop600)
+  const start812=Date.now()
+  // Recover a recently slow rule check only inside a roomy maintenance
+  // window. Leave the normal widget deadline and verification reserve alone.
+  const extra812=origin==='维护'&&recent(get('manual451.routeTimeout600')?.at,1800000)
+    ?Math.min(450,Math.max(0,end-start812-4850)):0
+  const stop600=Math.min(end,start812+(origin==='维护'?2150+extra812:1650))
+  const reservation=valid551()&&reserveExit835(st,end,origin,rows,!!aux)
+  const renew=!!reservation
+  const standby=typeof reservation==='object'?reservation:undefined
+  if(renew&&!standby)onIdle?.('出口优先复查')
+  const routeStart=aux?Date.now():0
+  if(aux)aux.reason='线路或执行权未就绪'
+  const c=await within(context(st,rows,renew,stop600,standby),stop600)
+  if(aux)aux.routeMs=Math.max(0,Date.now()-routeStart)
   if(priority527()){onIdle?.('用户操作优先');return null}
   const timedOut=!c||Date.now()>=stop600
   if(timedOut||!valid551()){
-    onIdle?.('线路核对未及时完成')
-    if(timedOut&&valid551()&&get('autoLease526')?.tag===tag526)memo('manual451.routeTimeout600',{at:Date.now(),origin})
+    if(aux)aux.reason=timedOut?'线路核对超时':'维护条件变化'
+    onIdle?.(timedOut?'线路核对未及时完成':'维护条件已变化')
+    if(timedOut&&valid551()&&get('autoLease526')?.tag===tag526)memo('manual451.routeTimeout600',{at:Date.now(),origin,tunnel:st.startedAt})
     return null
   }
   if(get('autoLease526')?.tag!==tag526||tunnelChanged(c,get('part520.st')?.value)){onIdle?.('执行权或隧道变化');return null}
   const outage=!c.paths.slice(0,targets.length).some(Boolean)
   const saved=cachedRoutes({st,rows})
-  remember(c,rows,st)
+  if(renew){
+    // Do not overwrite a newer route sample while waiting for the resolver.
+    if(get('routes451')?.when>start812||get('manual451.ipRoutes558')?.when>start812)return null
+    c.renew835=true
+    c.saveRoutes?.()
+    c.when=get('manual451.ipRoutes558')?.when||c.when
+  }else remember(c,rows,st)
   const now=Date.now(),lock=get('lock')
   if(lock?.until>now&&lock.until-now<=30000){onIdle?.('已有检测进行中');return cachedReport(c,'已有检测，延后')}
   const tag=String(now)+Math.random()
   put('lock',{tag,background:true,until:now+10000})
   try{
     if(get('lock')?.tag!==tag)return report(c)
-    const result=await update(c,'auto',true,()=>{},end,onBatch,minimal,origin,onIdle,()=>valid551()&&get('lock')?.tag===tag&&get('autoLease526')?.tag===tag526)
+    const result=await update(c,'auto',true,()=>{},end,onBatch,minimal,origin,onIdle,()=>valid551()&&get('lock')?.tag===tag&&get('autoLease526')?.tag===tag526,aux)
+    if(renew){
+      if(standby&&!aux?.sent)onIdle?.('出口优先复查')
+      const routes=cachedRoutes({st,rows})
+      const base=routes&&routes.scope===c.scope?routes:null
+      const merged=base?{...base,paths:[...base.paths.slice(0,targets.length),...result.c.paths.slice(targets.length)]}:result.c
+      return cachedReport(merged,valid551()&&Date.now()<end?(aux?.sent?aux.reason||'轮转补测':'出口优先复查'):'')
+    }
     const samples=readSites548(result.c)
     if(Date.now()<end&&valid551()){
       workState(samples,!samples.paths.slice(0,targets.length).some(Boolean)?'平台线路核对失败，等待复核':result.message||'缓存有效')

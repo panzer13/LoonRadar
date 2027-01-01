@@ -1,41 +1,56 @@
-import {Base532Intent,MediaIntent,AIIntent,DownloadIntent,IPRefreshIntent,RefreshIntent} from './app_intents'
-import { lightHint549 } from './lifecycle'
-import { sites } from './platforms'
-import { radarLabel, controls531, maintenanceOn, openTap, period523, tunnelBadge } from './storage'
+import {appearance35,modeInk35,glacier38,scheme35} from './appearance'
+import {Base532Intent} from './app_intents'
+
+
+import { get, memo as save812, radarLabel, controls531, maintenanceOn, openTap, period523, tunnelBadge } from './storage'
 import * as Runtime from 'scripting'
-import { PathShape,HStack,VStack,ZStack,Text,Spacer,Image,Button,Link,Capsule,RoundedRectangle,Path,Script } from 'scripting'
-import { currentGroup, groupLabel, display500, relative491, measurement, speedReading } from './client'
-import { success } from './probes'
-export const theme500={
- canvas:{light:'#F1F5FA',dark:'#0D1522'},card:{light:'#FFFFFF',dark:'#172233'},tile:{light:'#F3F6FB',dark:'#202F43'},
- blue:{light:'#1468C5',dark:'#78B9FF'},purple:{light:'#6752B1',dark:'#BEB0FF'},green:{light:'#097E63',dark:'#4BDBAD'},
- amber:{light:'#945513',dark:'#FFC479'},ink:{light:'#15263D',dark:'#F0F5FC'},muted:{light:'#586C85',dark:'#A3B4CA'},
- line:{light:'#DBE4ED',dark:'#304157'},soft:{light:'#E6F1FF',dark:'#223B57'},lavender:{light:'#F0EDFF',dark:'#312F52'},
- down:{light:'#205EAA',dark:'#86C1FF'},up:{light:'#6751A3',dark:'#C0B3FF'}}
+import { Path2D,PathShape,HStack,VStack,ZStack,Text,Spacer,Image,Button,Link,Capsule,RoundedRectangle,Path,Script } from 'scripting'
+import { display500, relative491} from './client'
+
+type Tone811={light:`#${string}`,dark:`#${string}`}
+export const theme500:Record<keyof typeof glacier38|'canvas'|'tile'|'purple'|'lavender'|'down'|'up',Tone811>={
+ ...glacier38,canvas:{light:'#D7E9F4',dark:'#102030'},tile:glacier38.soft,
+ purple:{light:'#5659AC',dark:'#C0BFFF'},lavender:{light:'#E1E9FA',dark:'#303B58'},
+ down:glacier38.blue,up:glacier38.green
+} as const
 export const ui542={brand:11.5,title:11,value:11.5,label:9.5,caption:8.5,radius:11,icon:18,gap:6}
 const {blue,purple,green,amber,ink,muted}=theme500
 const flex={maxWidth:'infinity' as const,alignment:'leading' as const}
-const column={minWidth:0,maxWidth:'infinity' as const,alignment:'center' as const}
+// StyledText.foregroundColor accepts Color only (not DynamicShapeStyle).
+// Inherit theme500 dynamic ShapeStyle from parent <Text foregroundStyle>,
+// and use adaptive semantic Color tokens for contrasting spans.
+const styledInk813='label' as const
+function staticPath813(build:(path:Path2D)=>void){
+  try{
+    const Ctor=typeof Path2D==='function'?Path2D:(Runtime as any).Path2D
+    if(typeof Ctor!=='function')return undefined
+    const path=new Ctor()
+    build(path)
+    return path
+  }catch{return undefined}
+}
+function textWidth813(text:string,font:number){
+  let units=0
+  for(const c of text){
+    units+=/[il1.,: ·|]/.test(c)?.38:/[a-z0-9\-~≈]/.test(c)?.62:/[A-Z]/.test(c)?.78:/[\u0020-\u007e]/.test(c)?.68:1.05
+  }
+  return units*font
+}
 function divider(height:number) {
   return <Capsule frame={{width:0.5,height}} fill={theme500.line}/>
 }
-const red={light:'#B42A3D',dark:'#FF898E'}
-function severity(state:string){
-  if(['验证','部分','待登录','跳转'].includes(state))return 1
-  if(['受限','不可用','拒绝','超时','连接失败','异常','限流','失败','分流差异'].includes(state))return 2
-  return 0
-}
-function sectionStatus(results:string[],old:boolean[]|undefined,start:number){
-  let done=0,failed=0,review=0
+const red=theme500.red
+export const failedService830=(state:string)=>/不可达|未解锁|不支持|受限|不可用|拒绝|超时|失败|异常|限流|分流差异/.test(state)
+export const pendingService830=(state:string)=>/^(未测|待测|待核对|待检测|待补测|待复核|待重试|稍后补测|排队中|限时延后|延后检测)$/.test(state)
+export function sectionStatus(results:string[],old:boolean[]|undefined,start:number){
+  let done=0,failed=0
   for(let i=start;i<start+6;i++){
     const state=results[i]
-    if(!state||state==='未测'||old?.[i])continue
+    if(!state||pendingService830(state)||old?.[i])continue
     done++
-    const level=severity(state)
-    if(level===2)failed++
-    else if(level===1||state==='未知')review++
+    if(failedService830(state))failed++
   }
-  return {start,done,failed,review,missing:6-done}
+  return {done,failed}
 }
 export function cityLabel(city:string) {
   if(!/^[A-Z]{2}( |$)/.test(city))return city
@@ -54,57 +69,70 @@ function shortISP(ip:any) {
   const words=full.replace(/\b(Limited|Ltd|Inc|LLC|Corporation|Company|Co)\b[.,]?/gi,'').trim().split(/\s+/)
   return words.length>1 ? words.map((w:string)=>w[0]).join('').slice(0,8).toUpperCase() : full
 }
-function panel() {
-  return <RoundedRectangle cornerRadius={ui542.radius} style="continuous" fill={theme500.card}/>
+// Native shape styles do not require a background view. All foreground
+// children, dynamic colors, spacing and hit rectangles are preserved.
+export function plate814(style:Tone811=theme500.card){
+ return {style,shape:{type:'rect' as const,style:'continuous' as const,cornerRadius:ui542.radius}}
 }
-function bar(ratio:number,tint:any,width:number,height=2){
-  const v=Math.max(0,Math.min(1,ratio))
-  return <ZStack alignment="leading" frame={{width,height}}>
-   <Capsule fill={theme500.line} frame={{width,height}}/>
-   {v>0?<Capsule fill={tint} frame={{width:width*v,height}}/>:null}
-  </ZStack>
+export function pill814(style:Tone811){
+ return {style,shape:'capsule' as const}
 }
-function metric(gap:number,name:string,value:string,ratio?:number,color=blue) {
-  const m=/^([0-9.,]+)\s+([A-Za-z]+)$/.exec(String(value))
-  return <VStack alignment="center" spacing={gap} frame={column}>
-    <Text font={ui542.label} fontWeight="medium" foregroundStyle={muted} frame={{height:13}} lineLimit={1} minScaleFactor={0.75}>{name}</Text>
-    <VStack spacing={1} frame={{height:17}}>
-      <HStack spacing={2} frame={{height:13}}>
-       <Text font={ui542.value} fontWeight="bold" monospacedDigit foregroundStyle={ink} lineLimit={1} minScaleFactor={0.67}>{m?m[1]:value}</Text>
-       {m?<Text font={8.5} fontWeight="medium" foregroundStyle={muted} lineLimit={1} minScaleFactor={0.7}>{m[2]}</Text>:null}
-      </HStack>
-      {ratio!=null?bar(ratio,color,Math.max(28,Math.min(48,(((Number((Runtime as any).Widget?.displaySize?.width)||340)-50)/5)*.68)),2):<Capsule fill="clear" frame={{width:4,height:2}}/>}
-    </VStack>
-  </VStack>
+// One two-line label per value. Reserve the memory rail's baseline even
+// in the other four columns, without transparent placeholder views.
+export function statistics558(p:{aggregate:boolean,connected:boolean,download:string,upload:string,count?:number,active?:number,memory:string,memRatio?:number},
+ width:number,vertical:number,lineSpacing:number){
+ const narrow=width<355
+ // Four equal gutters keep the five columns aligned without extra shape nodes.
+ const cellWidth=Math.floor((width-24-10-16-2)/5)
+ const ratio=p.memRatio!=null&&Number.isFinite(p.memRatio)?Math.min(1,Math.max(0,p.memRatio)):null
+ const pct=ratio==null?null:Math.round(100*ratio)
+ const tint=pct!=null&&pct>=75?red:pct!=null&&pct>=60?amber:blue
+ const rail=(color:Tone811['light'],track:Tone811['light'])=>({
+   startPoint:'leading' as const,endPoint:'trailing' as const,stops:[
+    {location:0,color},{location:ratio??0,color},{location:ratio??0,color:track},{location:1,color:track}]})
+ const digits=(x?:number)=>x==null?'—':String(x).replace(/\B(?=(\d{3})+(?!\d))/g,',')
+ // All five headings use the system label colour. Override the heading
+ // only when its Text supplies a dynamic value tint, including placeholders.
+ const scheme=scheme35(appearance35())
+ const metric=(name:string,value:string,memory=false,tone?:Tone811)=>{
+   const parts=/^([\d.,]+)\s*([KMGT]?i?B)$/i.exec(value)
+   const accent=parts?tone:undefined
+   const tint=value==='—'?muted:scheme?undefined:accent
+   const label={content:name+'\n',font:narrow?8.5:ui542.label,
+     foregroundColor:tint?styledInk813:undefined}
+   const number={content:parts?parts[1]:value,font:narrow?10.5:ui542.value,
+     fontWeight:'bold' as const,foregroundColor:scheme?accent?.[scheme]:undefined}
+   return <Text foregroundStyle={tint} frame={{width:cellWidth}} {...(!memory&&ratio!=null?{padding:{bottom:4}}:{})}
+     styledText={{content:parts?[label,number,{content:' '+parts[2],font:narrow?8:ui542.caption,foregroundColor:scheme?accent?.[scheme]:undefined}]:[label,number]}}/>
+ }
+ const mem=metric('内存'+(pct==null?'':' '+pct+'%'),p.memory,true)
+ return <HStack frame={{minWidth:0,maxWidth:'infinity'}} spacing={4} lineLimit={2} minScaleFactor={.7}
+    foregroundStyle={styledInk813} fontWeight="medium" monospacedDigit lineSpacing={lineSpacing} multilineTextAlignment="center"
+    padding={{horizontal:5,vertical}} background={plate814(theme500.metrics)}>
+   {metric(p.aggregate?'会话流量':'累计下载',p.download,false,p.aggregate?undefined:blue)}
+   {metric('累计上传',p.upload,false,green)}
+   {metric(p.connected?'连接总数':'请求总数',digits(p.count))}
+   {metric('活跃请求',digits(p.active))}
+   {ratio==null?mem:<VStack frame={{width:cellWidth}} spacing={2}>{mem}<Capsule frame={{width:Math.round(cellWidth*.74),height:2}} fill={{
+     light:rail(tint.light,theme500.track.light),dark:rail(tint.dark,theme500.track.dark)}}/></VStack>}
+ </HStack>
 }
-// Keep the same five column widths across sizes.
-export function statistics558(p:{aggregate:boolean,connected:boolean,download:string,upload:string,count?:number,active?:number,memory:string,memRatio?:number},vertical=7){
-  const gap=vertical>=8?5:3
-  const pct = Math.round(Math.min(1,Math.max(0,p.memRatio ?? 0))*100)
-  return <HStack spacing={3} padding={{horizontal:6,vertical}} background={panel()}>
-      {metric(gap,p.aggregate?'会话流量':'累计下载',p.download)}
-      {divider(24)}
-      {metric(gap,'累计上传',p.upload)}
-      {divider(24)}
-      {metric(gap,p.connected?'连接总数':'请求总数',p.count==null?'—':Number(p.count).toLocaleString('en-US'))}
-      {divider(24)}
-      {metric(gap,'活跃请求',p.active==null?'—':Number(p.active).toLocaleString('en-US'))}
-      {divider(24)}
-      {metric(gap,p.memRatio==null?'内存':'内存 '+pct+'%',p.memory,p.memRatio,pct>=75?red:pct>=60?amber:blue)}
-    </HStack>
-}
-export function purityTint558(score:number|null|undefined,old:boolean){
+export function purityTint558(score:number|null|undefined,old:boolean):Tone811{
   return old||score==null?muted:score<50?red:score<70?amber:score<90?{light:'#107383',dark:'#63CFDC'}:green
 }
 function gauge(score:number|null|undefined,old=false,light=false) {
   if(typeof score!=='number'||!Number.isFinite(score)||score<0||score>100)score=null
   const tint=purityTint558(score,old)
-  const arc=(part:number,color:any)=><PathShape frame={{width:59,height:38}} fill="clear" stroke={{shapeStyle:color,strokeStyle:{lineWidth:4.5,lineCap:'round'}}} draw={(path:any)=>{
-    for(let i=0;i<=24;i++){
-      const t=Math.PI*part*i/24,pt={x:29.5-25*Math.cos(t),y:29.5-25*Math.sin(t)}
-      if(i)path.addLine(pt);else path.move(pt)
+  const arc=(part:number,color:any)=>{
+    const build=(path:any)=>{
+      for(let i=0;i<=24;i++){
+        const t=Math.PI*part*i/24,pt={x:29.5-25*Math.cos(t),y:29.5-25*Math.sin(t)}
+        if(i)path.addLine(pt);else path.move(pt)
+      }
     }
-  }}/>
+    const shape=staticPath813(build)
+    return <PathShape frame={{width:59,height:38}} fill="clear" stroke={{shapeStyle:color,strokeStyle:{lineWidth:4.5,lineCap:'round'}}} {...(shape?{path:shape}:{draw:build})}/>
+  }
   return <ZStack frame={{width:59,height:38}}>
     {light||score===100?null:arc(1,{light:'#CED8E6',dark:'#566078'})}
     {!light&&score!=null&&score>0?arc(Math.min(1,score/100),tint):null}
@@ -152,25 +180,333 @@ function atlasEntry550(ip:any,region:boolean){
   return {key,land:a[0],urban:a[1],lakes:a[2],water:a[3],roads:a[4],rail:a[5],divisions:a[6],relief:a[7]||'',depth:a[8]||'',names,level:key===iso?'地区示意':'城市示意'}
  }
 }
-// Offline world overview. No exit marker, city labels or atlas file when the region is unknown.
-const world780={key:'@world',land:">,`@#XB;SC\\*D4!F<$FCUE+UD[JG+EFK3E[<EC3DCVB[8CSJC;QB+<?CTB*SC\"^E\"JCRHCZ7C*VAJNC:*F:1E*2F\"=FJ.IZ/J!`JB5JI`KR)K9^N1POIVNI`XJ-Y2AW:IWC'VJQW:BTJLT\"ZU+#U#ZS3GT<-T$BRDHS5'RM0QU!RMGOT?N%2L\\DH\\*JTDH5#F,+H-'IM*FNZD'=BE>AE6?E>>,`{6X:5.H3%_3M22U2/LP.L$.\\B.<2.2K+ZL,BE*JW)ZZ+2L*:7,:%2B52Z-4*44B#5236*,3RM53'6:A8Z_8S%73)5[87;,7[95#N3T:3D*1\\+0TC1,Q2DF2]/4U#4U/5%$6=)8->7]Q:]]6X:{V/5S'=SFUW60X6EY&.YV^W7KV/5{;YA:Y??9D>1G>\"'=\"(>\"):RJ:*$7AO;YA{5J#7Z'7ZD6::72/5J#{9)A69U59T7)F5)D9)A{Z6.WEYW5NYEXZ6.{U5;U5IT=YSEFU5;{3J*1Z.12$3!_3J*{H6_H>@I63H6_{H[UHK4H+5H[U{Q-:S%UR]_Q-:{@*NA+&@#*@*N{U;^V3SV3FVSZU;^{)*-*26)B<(R9)*-{=R5?\":=R==R5{1Y^0R&0:#0Q[1Y^{5)O5!D6!K5)O",
- urban:'',lakes:'',water:'',roads:'',rail:'',divisions:'',relief:'',depth:'',names:'',level:'全球示意'}
-function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h:number,skin:string,focus=false,caption='',history=0,textEnd=0,half=false){
+// The two unmarked world overviews use simplified shoreline geometry.
+// Same size and edge fade as the local crop, no drawing or atlas I/O here.
+export function world836(profile:any,width:number,height=width*90/(110*1.13)){
+ if(profile?.style!=='map')return null
+ const root=(Script as any).directoryPath??(Script as any).directory
+ if(!root)return null
+ const file=(name:string)=>Path.join(root,'assets','world-'+name+'.png')
+ const source=profile.skin==='light'||profile.skin==='dark'?file(profile.skin):{light:file('light'),dark:file('dark')}
+ return <Image filePath={source} renderingMode="original" resizable aspectRatio={{contentMode:"fill"}} frame={{width,height}} clipped/>
+}
+// One passive atlas layer. Decode exactly the same clipped paths as the native
+// renderer. Palette indices are shared across both appearances. There are no
+// labels, identifiers, user measurements or external images in this layer.
+type Pen813={move:(p:Point813)=>void,addLine:(p:Point813)=>void,addQuadCurve:(p:Point813,c:Point813)=>void}
+type Point813={x:number,y:number}
+type Color813=string|{light:string,dark:string}
+type Paint813=(path:(p:Pen813)=>void,fill:Color813,stroke:Color813,width:number)=>void
+function tile813(w:number,h:number,dx:number,dy:number,sea:Color813,draw:(paint:Paint813)=>void){
+  const width=Math.round(w*2),height=Math.round(h*2)
+  if(!(width>=80&&height>=80&&width<=540&&height<=260&&width*height<=123000))return
+  // 2x2 coverage at 2 pixels/point. Max 492000 bytes. A separate output has
+  // only one byte per pixel. The atlas is never redrawn
+  // on a cache hit. No asynchronous image renderer or JS timer is needed.
+  const W=width*2,H=height*2,kx=W/w,ky=H/h,start=Date.now()
+  const mask=new Uint8Array(W*H)
+  const colors:Color813[]=[sea]
+  const index=(c:Color813)=>{
+    if(c==='clear')return -1
+    let n=colors.indexOf(c)
+    if(n<0)n=colors.push(c)-1
+    if(n>=16)throw Error('色板')
+    return n
+  }
+  let edges=0
+  draw((path,fill,stroke,size)=>{
+    if(Date.now()-start>100)throw Error('地形时间')
+    const f=index(fill),s=index(stroke),r=size*(kx+ky)*.25
+    // Use half-open scanline intersections and the nonzero winding rule.
+    const bins:number[][]=[],lines:number[]=[]
+    let x=0,y=0,ox=0,oy=0,open=false
+    function line(u:number,v:number,close=false){
+      if(++edges>12000)throw Error('地形容量')
+      if(!close&&s>=0)lines.push(x,y,u,v)
+      if(f>=0&&y!==v){
+        const lo=Math.max(0,Math.ceil(Math.min(y,v)-.5)),hi=Math.min(H,Math.ceil(Math.max(y,v)-.5))
+        const m=(u-x)/(v-y)
+        for(let j=lo;j<hi;++j){
+          const a=Math.min(W,Math.max(0,Math.ceil(x+(j+.5-y)*m-.5)))
+          ;(bins[j]||(bins[j]=[])).push(2*a+(v>y?1:0))
+        }
+      }
+      x=u;y=v
+    }
+    const end=()=>{if(open&&f>=0&&(x!==ox||y!==oy))line(ox,oy,true)}
+    path({
+      move(p){end();x=ox=kx*(p.x+dx);y=oy=ky*(p.y+dy);open=true},
+      addLine(p){line(kx*(p.x+dx),ky*(p.y+dy))},
+      addQuadCurve(p,c){
+        const a=x,b=y,u=kx*(p.x+dx),v=ky*(p.y+dy)
+        const cx=kx*(c.x+dx),cy=ky*(c.y+dy)
+        const n=Math.min(32,Math.ceil(Math.sqrt(Math.max(Math.abs(a-2*cx+u),Math.abs(b-2*cy+v)))))
+        for(let j=1;j<n;++j){
+          const t=j/n,q=1-t
+          line(q*q*a+2*q*t*cx+t*t*u,q*q*b+2*q*t*cy+t*t*v)
+        }
+        line(u,v)
+      }
+    })
+    end()
+    if(f>=0)bins.forEach((xs,j)=>{
+      xs.sort((a,b)=>a-b)
+      let winding=0,last=0
+      for(const edge of xs){
+        const i=edge>>1
+        if(winding&&i>last)mask.fill(f,j*W+last,j*W+i)
+        winding+=edge&1?1:-1
+        last=i
+      }
+    })
+    // Each segment is a capsule. The union gives round caps and joins.
+    for(let i=0;i<lines.length;i+=4){
+      const a=lines[i],b=lines[i+1],u=lines[i+2],v=lines[i+3]
+      const lo=Math.max(0,Math.ceil(Math.min(a,u)-r-.5)),hi=Math.min(W-1,Math.floor(Math.max(a,u)+r-.5))
+      const top=Math.max(0,Math.ceil(Math.min(b,v)-r-.5)),bottom=Math.min(H-1,Math.floor(Math.max(b,v)+r-.5))
+      const vx=u-a,vy=v-b,R=r*r,d=vx*vx+vy*vy
+      for(let j=top;j<=bottom;j++){
+        const py=j+.5-b
+        for(let m=lo;m<=hi;m++){
+          const px=m+.5-a,t=d?Math.max(0,Math.min(1,(px*vx+py*vy)/d)):0
+          const ex=px-t*vx,ey=py-t*vy
+          if(ex*ex+ey*ey<=R)mask[j*W+m]=s
+        }
+      }
+    }
+  })
+  if(colors.length<=1)return
+  // The common solid colors stay at their own indices. Mix only boundary
+  // pixels and reuse palette entries for all permutations of four samples.
+  const codes:number[]=colors.map((_,i)=>i*0x1111)
+  const blends=new Map<number,number>()
+  // Reuse the coverage mask. Each result is stored after reading its four
+  // source samples. The output index never exceeds the second source byte.
+  const scan=mask.subarray(0,(width+1)*height)
+  for(let j=0;j<height;j++){
+    for(let i=0,p=j*W*2,o=j*(width+1)+1;i<width;i++,p+=2,o++){
+      let a=mask[p],b=mask[p+1],c=mask[p+W],d=mask[p+W+1]
+      if(a===b&&a===c&&a===d){scan[o]=a;continue}
+      let t:number
+      if(a>b){t=a;a=b;b=t}
+      if(c>d){t=c;c=d;d=t}
+      if(a>c){t=a;a=c;c=t}
+      if(b>d){t=b;b=d;d=t}
+      if(b>c){t=b;b=c;c=t}
+      const key=(a<<12)|(b<<8)|(c<<4)|d
+      let id=blends.get(key)
+      if(id==null){
+        if(codes.length===256)id=b===c||a===b?b:c
+        else{ id=codes.push(key)-1;blends.set(key,id) }
+      }
+      scan[o]=id
+    }
+    // The first filter byte overlaps the top-left source sample.
+    scan[j*(width+1)]=0
+  }
+  const palette=(dark:boolean)=>{
+    const rgb=colors.map(v=>parseInt((typeof v==='string'?v:dark?v.dark:v.light).slice(1),16))
+    const out=new Uint8Array(3*codes.length)
+    codes.forEach((q,i)=>{
+      for(let j=0;j<3;j++){
+        const ch=(k:number)=>(rgb[(q>>k)&15]>>((2-j)*8))&255
+        out[i*3+j]=(ch(0)+ch(4)+ch(8)+ch(12)+2)>>2
+      }
+    })
+    return out
+  }
+  return png813(width,height,scan,palette(false),palette(true),mask)
+}
+// An indexed PNG with at most two stored DEFLATE blocks. Bounded memory,
+// no dependency on the host's compression wrapper. The second appearance
+// differs only in PLTE. The pixel stream and all other chunks are identical.
+function png813(w:number,h:number,scan:Uint8Array,light:Uint8Array,dark:Uint8Array,work:Uint8Array){
+  const size=scan.length
+  // Raw blocks use the disjoint tail of the same mask. Keep each final
+  // PNG on its own exact-length buffer when crossing the native boundary.
+  const limit=size*2+6+5*Math.ceil(size/65535)
+  if(limit>work.length)throw Error('地形尺寸')
+  const raw=work.subarray(size,limit)
+  raw[0]=120;raw[1]=1
+  let p=2,a=1,b=0
+  for(let i=0;i<size;){
+    const n=Math.min(size-i,65535)
+    raw[p++]=i+n===size?1:0
+    raw[p++]=n;raw[p++]=n>>8;raw[p++]=~n;raw[p++]=~n>>8
+    raw.set(scan.subarray(i,i+n),p);p+=n
+    for(const end=i+n;i<end;i++){
+      a+=scan[i];if(a>=65521)a-=65521
+      b+=a;if(b>=65521)b-=65521
+    }
+  }
+  raw[p++]=b>>8;raw[p++]=b;raw[p++]=a>>8;raw[p++]=a
+  const table=new Uint32Array(256)
+  for(let i=0;i<256;i++){
+    let c=i
+    for(let j=0;j<8;j++)c=(c>>>1)^(c&1?0xedb88320:0)
+    table[i]=c
+  }
+  let out=new Uint8Array(8+4*12+13+light.length+raw.length)
+  out.set([137,80,78,71,13,10,26,10]);p=8
+  const u32=(v:number)=>{out[p++]=v>>>24;out[p++]=v>>>16;out[p++]=v>>>8;out[p++]=v}
+  const chunk=(name:string,body:Uint8Array)=>{
+    u32(body.length)
+    const start=p
+    for(let i=0;i<4;i++)out[p++]=name.charCodeAt(i)
+    out.set(body,p);p+=body.length
+    let c=-1
+    for(let i=start;i<p;i++)c=(c>>>8)^table[(c^out[i])&255]
+    u32(~c)
+  }
+  chunk('IHDR',new Uint8Array([0,0,w>>8,w,0,0,h>>8,h,8,3,0,0,0]))
+  const pos=p
+  chunk('PLTE',light);chunk('IDAT',raw);chunk('IEND',new Uint8Array(0))
+  const first=out
+  out=first.slice();p=pos;chunk('PLTE',dark)
+  return {light:first,dark:out}
+}
+// Static terrain only. No text, link, user data or interaction in these files.
+// A failed load can be diagnosed without recording a system path or error text.
+function plate813(key:string,skin:string,make:()=>ReturnType<typeof tile813>,note?:any){
+  const retrySlot=note?.key823?'manual451.tileBackoff823':'manual451.tileBackoff813'
+  let failed='',stage='接口'
+  try{
+    const fm=typeof FileManager==='undefined'?(Runtime as any).FileManager:FileManager
+    const root=fm?.appGroupDocumentsDirectory
+    const dataIO=!!(fm?.writeAsDataSync&&fm?.readAsDataSync&&typeof Data!=='undefined'&&Data.fromUint8Array)
+    const byteIO=!!(fm?.writeAsBytesSync&&fm?.readAsBytesSync)
+    if(!root||!fm.isLinkSync||!fm.isFileSync||!fm.readDirectorySync||!(dataIO||byteIO))return
+    stage='目录'
+    const dir=Path.join(root,note?.key823?'LoonRadar504-B1-Tiles823':'LoonRadar504-Tiles813')
+    // Some runtimes cannot stat an object before it is created.
+    if(!fm.existsSync(dir)){if(note?.read823)return;fm.createDirectorySync(dir,false)}
+    if(fm.isLinkSync(dir)||!fm.isDirectorySync(dir))return
+    stage='标识'
+    const slot=note?.key823?'manual451.tiles823':'manual451.tiles813'
+    const records=()=>{const a=get(slot);return Array.isArray(a)?a.slice(0,6):[]}
+    stage='记录'
+    const canonical=key.replace('.svg:','-')
+    const entries=records()
+    let old=entries.find((x:any)=>x?.name===canonical)
+    if(!old&&note?.key823){
+      old=entries.find((x:any)=>x?.canonical835===canonical)
+      if(!old&&note.priorKey835&&entries.length){
+        const prior=note.priorKey835().replace('.svg:','-')
+        old=entries.find((x:any)=>x?.name===prior)
+      }
+    }
+    const name=old?.name||canonical
+    if(typeof name!=='string'||!/^[a-f0-9]{1,8}-\d{1,5}-[a-f0-9]{1,8}$/.test(name))return
+    const light=Path.join(dir,name+'-l.png'),dark=Path.join(dir,name+'-d.png')
+    const paths=skin==='light'?light:skin==='dark'?dark:{light,dark}
+    const meta=(p:string)=>{
+      if(!fm.existsSync(p)||fm.isLinkSync(p)||!fm.isFileSync(p))return
+      if(!fm.statSync)return 'local'
+      const x=fm.statSync(p)
+      // isFileSync already checked the file kind. Do not compare native enum names.
+      const size=Number(x.size),time=Number(x.modificationDate)
+      if(Number.isInteger(size)&&size>0&&size<125000)return size+'@'+(Number.isFinite(time)?time:0)
+    }
+    stage='索引'
+    if(old&&old.l&&old.d&&meta(light)===old.l&&meta(dark)===old.d){
+      if(note?.key823&&!note.read823&&name!==canonical&&old.canonical835!==canonical)
+        save812(slot,entries.map((v:any)=>v===old?{...old,canonical835:canonical}:v))
+      stage=''
+      return {paths,warm:true}
+    }
+    if(note?.read823)return
+    const retry=get(retrySlot)
+    if(retry?.v===2&&retry.name===name&&retry.at<=Date.now()&&Date.now()-retry.at<1800000){
+      stage='退避'+(['尺寸','地形','耗时','写入','复读','校验','索引','转换','存档'].includes(retry.step)?'·'+retry.step:'')
+      return
+    }
+    stage='容量'
+    const files=fm.readDirectorySync(dir,false)
+    const missing=Number(!fm.existsSync(light))+Number(!fm.existsSync(dark))
+    if(files.length+missing>12)return
+    // A warm read is cheap. Only defer building a *new* pair when the
+    // extension reports very little headroom. Zero can mean unavailable.
+    try{
+      const room=Device.availableMemory
+      if(Number.isSafeInteger(room)&&room>0&&room<2*1024*1024){
+        stage='余量有限'
+        return
+      }
+    }catch{}
+    stage='地形'
+    failed=name
+    const pair=make()
+    if(!pair){stage='尺寸';return}
+    function commit(path:string,bytes:Uint8Array){
+      stage='写入'
+      if(!fm.existsSync(path)){
+        // Do not follow an unresolved directory entry or replace a cached widget asset.
+        if(files.some((entry:string)=>entry===path||entry===path.slice(dir.length+1)))return
+        let value:Data|null=null
+        if(dataIO){
+          stage='转换'
+          try{value=Data.fromUint8Array(bytes)}catch{}
+        }
+        if(!value&&!byteIO)return
+        stage='写入'
+        if(value)fm.writeAsDataSync(path,value)
+        else fm.writeAsBytesSync(path,bytes)
+      }else if(!fm.statSync)return
+      stage='索引'
+      const m=meta(path)
+      if(!m||m!=='local'&&Number(m.split('@')[0])!==bytes.length)return
+      stage='复读'
+      const got=dataIO?fm.readAsDataSync(path).toUint8Array():fm.readAsBytesSync(path)
+      stage='校验'
+      if(!got||got.length!==bytes.length)return
+      for(let i=0;i<got.length;i++)if(got[i]!==bytes[i])return
+      return m
+    }
+    const l=commit(light,pair.light),d=l&&commit(dark,pair.dark)
+    if(l&&d){
+      stage='存档'
+      if(save812(slot,[{name,l,d},...records().filter((x:any)=>x?.name!==name).slice(0,5)])!==false){
+        failed=''
+        stage=''
+      }
+      return {paths,warm:false}
+    }
+  }catch(e){
+    if(stage==='地形'&&e instanceof Error&&e.message==='地形时间')stage='耗时'
+  }finally{
+    if(note&&stage)note.stage813=stage
+    if(failed)save812(retrySlot,{v:2,name:failed,at:Date.now(),step:stage})
+  }
+}
+
+// A fixed logical crop avoids a widget-side size write. Only the foreground prepares tiles.
+export function map823(ip:any,profile:any,prepare=false,displayWidth=0,historical=false,displayHeight=0){
+ try{
+   if(!ip||profile?.style!=='map')return null
+   const entry=atlasEntry550(ip,profile.region)
+   if(!entry)return null
+   // The matched atlas sheet determines the pixels. Spelling variations in
+   // a city label must not invalidate an identical projection.
+   const track={displayWidth,displayHeight,key823:JSON.stringify([1,entry.key,ip.code,'',profile.region]),
+     legacy835:!profile.region&&ip.city?JSON.stringify([1,entry.key,ip.code,ip.city,profile.region]):'',read823:!prepare}
+   return region550(entry,110,90,profile.skin,false,'',historical?1:0,0,true,true,true,track,0,true)
+ }catch{return null}
+}
+function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h:number,skin:string,focus=false,caption='',history=0,textEnd=0,half=false,simplifyNative807=false,flat810=false,track810?:any,atlas813=1,packed810=false){
  const ink=(light:string,dark:string):any=>skin==='light'?light:skin==='dark'?dark:{light,dark}
  const land=ink('#D4E9D4','#224140'),town=ink('#F4F1E9','#33475B'),sea=ink('#ABD8F4','#0D263D')
  const coast=ink('#78B4D1','#4A8297'),road=ink('#FFFFFF','#91AFC4'),casing=ink('#BC945A','#172E41')
  // All layers, text and status markers share one square projection and one crop.
  // The half-map blends into the left pane. Anchor the marker to the visible half.
  const canvas=half?w*1.13:w
- const neutral=data===world780
- let dw=neutral?w*.88:focus?Math.max(w,h):Math.max(w*(half?1.29:1.24),h*1.12)
+ let dw=focus?Math.max(w,h):Math.max(w*(half?1.29:1.24),h*1.12)
  // A lone small island can lie outside the short axis of a wide crop.
  // Keep a coastline point in view and let the existing sea fill the sides.
  if(half&&data.land&&data.land.length<=96&&!data.land.includes('{')&&!data.urban&&!data.lakes&&!data.water&&!data.divisions&&!data.rail&&!data.roads){
    const y=((data.land.charCodeAt(1)-33&7)<<6)|(data.land.charCodeAt(2)-33)
    dw=Math.min(dw,Math.max(h*1.12,h*.38/Math.abs(y/511-.5)))
  }
- const dh=neutral?Math.min(h*.83,dw*.6):dw
+ const dh=dw
  const shift=focus?undefined:{x:w*(half?.0765:.105),y:h*.048}
  const offset=shift||{x:0,y:0}
  // A run outside a common clip edge cannot affect the visible polygon or
@@ -195,33 +531,91 @@ function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h
  }
  let NativePath:any
  try{if(typeof Runtime!=='undefined')NativePath=(Runtime as any).Path2D}catch{}
+ let paint813:Paint813|undefined
+ let collecting810=false
+ const vectors810:{d:string,fill:any,stroke:any,lineWidth:number}[]=[]
  const paths=new Map<string,any>()
  const layer=(path:string,fill:any,stroke:any,lineWidth:number)=>{
   if(!path)return null
   const draw=(p:any)=>{
    const step=3,band=path===data.depth||path===data.relief
    const curves=typeof p.addQuadCurve==='function'
+   // Replace only near-straight quadratic arcs in both native half-maps.
+   // Keep endpoints and drawing order, including closed contours. A control
+   // within 0.64 pt of the chord bounds the arc deviation to 0.32 pt.
+   const slim=simplifyNative807&&half&&curves
+   // Bound the precision of the native half-map command stream only.
+   // Compute clipping and the quadratic/line decision on full precision.
+   const emit=(v:{x:number,y:number})=>slim?
+     {x:Math.round(v.x*1000)/1000,y:Math.round(v.y*1000)/1000}:v
+   // Pair only neighbouring segments within a single contour. Control
+   // points inside this strip bound both Béziers by the convex hull rule.
+   let anchor:any,tail:any,control:any
+   const flush809=()=>{
+     if(!tail)return
+     if(control)p.addQuadCurve(tail,control);else p.addLine(tail)
+     anchor=tail;tail=control=undefined
+   }
+   const segment809=(to:any,c?:any)=>{
+     if(!slim){if(c)p.addQuadCurve(to,c);else p.addLine(to);return}
+     if(tail){
+       const dx=to.x-anchor.x,dy=to.y-anchor.y,len=dx*dx+dy*dy
+       let previous=0
+       const inside=(q:any)=>{
+         if(!q)return true
+         const u=q.x-anchor.x,v=q.y-anchor.y,s=u*dx+v*dy,d=u*dy-v*dx
+         if(s<previous||s>len||d*d>.1225*len)return false
+         previous=s;return true
+       }
+       if(len>0&&inside(control)&&inside(tail)&&inside(c)){
+         p.addLine(to);anchor=to;tail=control=undefined;return
+       }
+       flush809()
+     }
+     tail=to;control=c
+   }
+   let start:any
    for(const raw of path.split('{')){
-    const run=neutral?raw:trim(raw)
+    const run=trim(raw)
     let prev:any=null
     for(let j=0;j<run.length;j+=step){
     const a=run.charCodeAt(j)-33,b=run.charCodeAt(j+1)-33
     const x=((a<<3)|(b>>3))/511,y=(((b&7)<<6)|(run.charCodeAt(j+2)-33))/511
     const v={x:x*dw,y:y*dh}
-    if(!prev)p.move(v)
+    if(!prev){anchor=emit(v);p.move(anchor);start=v}
     else if(!curves)p.addLine(v)
     else {
       // One quadratic per vertex. Leave the clipped edges and long segments straight.
       const close=band||Math.abs(prev.x-v.x)+Math.abs(prev.y-v.y)<dw*.088
       const edge=prev.x===0||prev.x===dw||prev.y===0||prev.y===dh
       const t=j===step||edge||!close?0:band?.5:.44
-      if(t)p.addQuadCurve({x:prev.x+(v.x-prev.x)*t,y:prev.y+(v.y-prev.y)*t},prev)
-      else if(j>step)p.addLine(prev)
-      if(j+step===run.length)p.addLine(v)
+      if(t){
+        const end={x:prev.x+(v.x-prev.x)*t,y:prev.y+(v.y-prev.y)*t}
+        let line=false
+        if(slim){
+          const dx=end.x-start.x,dy=end.y-start.y,vx=prev.x-start.x,vy=prev.y-start.y
+          const len=dx*dx+dy*dy,cross=vx*dy-vy*dx,dot=vx*dx+vy*dy
+          line=len>0&&dot>=0&&dot<=len&&cross*cross<=.4096*len
+        }
+        segment809(emit(end),line?undefined:emit(prev))
+        start=end
+      }else if(j>step){segment809(emit(prev));start=prev}
+      if(j+step===run.length)segment809(emit(v))
     }
     prev=v
     }
+    flush809()
    }
+  }
+  if(paint813){paint813(draw,fill,stroke,lineWidth);return null}
+  if(collecting810){
+    let d=''
+    const point=(v:any)=>Math.round((v.x+(canvas-dw)/2+offset.x)*10)+' '+Math.round((v.y+(h-dh)/2+offset.y)*10)
+    if(path===data.roads&&stroke===road&&vectors810.length&&vectors810[vectors810.length-1].stroke===casing)d=vectors810[vectors810.length-1].d
+    else draw({move:(p:any)=>{d+='M'+point(p)},addLine:(p:any)=>{d+='L'+point(p)},
+      addQuadCurve:(p:any,c:any)=>{d+='Q'+point(c)+' '+point(p)}})
+    if(d)vectors810.push({d,fill,stroke,lineWidth})
+    return null
   }
   let shape=paths.get(path)
   if(!shape&&typeof NativePath==='function'){
@@ -246,14 +640,11 @@ function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h
  const fade=(mode:'light'|'dark')=>({gradient:stops.map(([location,a])=>({location,color:veil(a)[mode]})),
    startPoint:focus?'top':'leading',endPoint:focus?'bottom':'trailing'})
  const gradient:any={light:fade('light'),dark:fade('dark')}
- if(neutral)return <ZStack frame={{width:canvas,height:h}} clipShape={{type:'rect',cornerRadius:0}}>
-  <RoundedRectangle cornerRadius={0} fill={sea} frame={{width:canvas,height:h}}/>
-  {layer(data.land,land,coast,.55)}
-  <RoundedRectangle cornerRadius={0} fill={gradient} frame={{width:canvas,height:h}}/>
- </ZStack>
  const size=focus?15:10.5
  const pin=history===2?'#8495AB':history===1?'#E8932D':'#06B682'
  const glow=history?pin:'#16CA94'
+ const halo=(alpha:number):`rgba(${number},${number},${number},${number})`=>history===2?
+   `rgba(132,149,171,${alpha})`:history?`rgba(232,147,45,${alpha})`:`rgba(22,202,148,${alpha})`
  const geo=ink('#3E6370','#C2D8E6')
  const labels=()=>{
   const placed:{x:number,y:number,r:number}[]=[],text:any[]=[]
@@ -291,24 +682,167 @@ function region550(data:NonNullable<ReturnType<typeof atlasEntry550>>,w:number,h
   }
   return text
  }
+ // Draw only the fixed atlas in a tightly bounded local image. Keep labels,
+ // tap targets, annotation, dynamic clock and gradient in their native views.
+ const terrain810=()=>[
+   layer(data.depth,ink('#99CEEE','#0A2035'),'clear',0),
+   layer(data.land,land,coast,focus?.8:.58),
+   layer(data.relief,ink('#B7DCBD','#2D504A'),'clear',0),
+   layer(data.urban,town,ink('#E2E4D6','#394F5C'),.31),
+   layer(data.lakes,sea,coast,focus?.65:.4),
+   layer(data.water,'clear',ink('#79BFEB','#437D9E'),focus?1.35:.9),
+   layer(data.divisions,'clear',ink('#B2BEAE','#506667'),focus?.75:.45),
+   layer(data.rail,'clear',ink('#ACA6A0','#62798E'),focus?.75:.51),
+   layer(data.roads,'clear',casing,focus?1.85:1.38),
+   layer(data.roads,'clear',road,focus?1.05:.74)
+ ]
+ // Reuse immutable local atlas fragments. No IP, label, node, timestamp or
+ // user text is encoded. Keep at most six light/dark pairs. If space is
+ // unavailable use the identical inline graphic, never replace another tile.
+ // Only cache the last immutable atlas pair. Never cache the view, labels,
+ // marker, actions or user data. Verify both files before reusing their paths.
+ const head='<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.round(canvas*2)+'" height="'+Math.round(h*2)+'" viewBox="0 0 '+Math.round(canvas*10)+' '+Math.round(h*10)+'" preserveAspectRatio="none">'
+ const stamp812=(s:string)=>{
+   let a=2166136261,b=5381
+   for(let i=0;i<s.length;i++){
+     const n=s.charCodeAt(i)
+     a=Math.imul(a^n,16777619);b=Math.imul(b,33)^n
+   }
+   return (a>>>0).toString(16)+'-'+s.length+'.svg:'+(b>>>0).toString(16)
+ }
+ const key812='manual451.atlas812'
+ const local810=(key:string,source?:string|{light:string,dark:string})=>{
+   try{
+     const fm=typeof FileManager==='undefined'?(Runtime as any).FileManager:FileManager
+     const root=fm?.appGroupDocumentsDirectory
+     if(!root||!fm.isLinkSync||!fm.readDirectorySync)return
+     const dir=Path.join(root,'LoonRadar504-Atlas810')
+     if(!fm.existsSync(dir))fm.createDirectorySync(dir,false)
+     if(fm.isLinkSync(dir)||!fm.isDirectorySync(dir))return
+     if(!source){
+       const old=get(key812)
+       if(old?.key!==key)return
+       const check=(tag:string)=>{
+         if(typeof tag!=='string'||!/^[a-f0-9]{1,8}-[1-9]\d{0,4}\.svg:[a-f0-9]{1,8}$/.test(tag))return
+         const path=Path.join(dir,tag.split(':')[0])
+         if(!fm.existsSync(path)||fm.isLinkSync(path)||!fm.isFileSync(path))return
+         const value=fm.readAsStringSync(path)
+         if(value&&value.length<=32768&&value.startsWith(head)&&stamp812(value)===tag&&/^(<path d="[MLQZ0-9., -]+" fill="(none|#[a-fA-F0-9]{6})" stroke="(none|#[a-fA-F0-9]{6})" stroke-width="[0-9]+" stroke-linecap="round" stroke-linejoin="round"\/>)+<\/svg>$/.test(value.slice(head.length)))return path
+       }
+       const light=check(old.light),dark=light&&check(old.dark)
+       if(light&&dark)return {light,dark}
+       return
+     }
+     const file=(value:string,tag:string)=>{
+       const name=tag.split(':')[0]
+       const path=Path.join(dir,name)
+       if(!fm.existsSync(path)){
+         if(fm.readDirectorySync(dir,false).length>=12)return
+         fm.writeAsStringSync(path,value)
+       }
+       if(!fm.isLinkSync(path)&&fm.isFileSync(path)&&fm.readAsStringSync(path)===value)return path
+     }
+     if(typeof source==='string')return file(source,stamp812(source))
+     const l=stamp812(source.light),d=stamp812(source.dark)
+     const light=file(source.light,l),dark=light&&file(source.dark,d)
+     if(light&&dark){
+       const old=get(key812)
+       if(key&&(!old?.at||old.at>Date.now()||old.at<Date.now()-60000)&&
+          (old?.key!==key||old.light!==l||old.dark!==d))save812(key812,{key,light:l,dark:d,at:Date.now()})
+       return {light,dark}
+     }
+   }catch{}
+ }
+ const background810=()=>{
+   if(flat810&&half&&!focus&&canvas>0&&h>0&&canvas<=360&&h<=260){
+     try{
+       if(track810)track810.path813=true
+       if(atlas813===2)return terrain810()
+       const crop=[1,canvas,h,dw,dh,offset.x,offset.y,simplifyNative807,
+         data.land,data.urban,data.lakes,data.water,data.roads,data.rail,data.divisions,data.relief,data.depth]
+       if(atlas813===0){
+         // Keep labels, gradients, time, controls and measured counts native.
+         // Reuse a tile only across identical projections and appearances.
+         const before=Date.now()
+         if(track810?.legacy835)track810.priorKey835=()=>stamp812(JSON.stringify([...crop,skin,track810.legacy835]))
+         const tile=plate813(stamp812(JSON.stringify(track810?.key823?[...crop,skin,track810.key823]:[...crop,skin])),skin,()=>
+           tile813(canvas,h,(canvas-dw)/2+offset.x,(h-dh)/2+offset.y,sea,paint=>{
+             paint813=paint
+             try{terrain810()}finally{paint813=undefined}
+           }),track810)
+         if(track810)track810.tileMs813=Math.max(0,Date.now()-before)
+         if(tile){
+           const image=<Image filePath={tile.paths} renderingMode="original" resizable frame={{width:track810?.displayWidth||canvas,height:track810?.displayWidth?track810.displayWidth*h/canvas:h}}/>
+           if(image){
+             if(track810){track810.tile813=true;track810.warm813=tile.warm}
+             return image
+           }
+         }
+       }
+       if(track810?.key823)return null
+       const SVG=(Runtime as any).SVG
+       if(SVG){
+         const key=skin==='light'||skin==='dark'?'':stamp812(JSON.stringify(crop))
+         const warm=key?local810(key):undefined
+         if(warm){
+           const image=<SVG filePath={warm} renderingMode="original" resizable frame={{width:canvas,height:h}}/>
+           if(image){
+             if(track810){track810.warm812=true;track810.local810=true;track810.svg810=true}
+             return image
+           }
+         }
+         if(track810?.stage813==='余量有限')return terrain810()
+         collecting810=true
+         terrain810()
+         const code=(mode:'light'|'dark')=>{
+           const color=(v:any)=>v==='clear'?'none':typeof v==='string'?v:v[mode]
+           const tags=vectors810.map(({d,fill,stroke,lineWidth})=>
+             '<path d="'+d+'" fill="'+color(fill)+'" stroke="'+color(stroke)+'" stroke-width="'+Math.round(lineWidth*10)+'" stroke-linecap="round" stroke-linejoin="round"/>').join('')
+           return head+tags+'</svg>'
+         }
+         const light=code('light')
+         if(vectors810.length&&light.length<=32768&&!/NaN|Infinity/.test(light)){
+           const source=skin==='light'?light:skin==='dark'?code('dark'):{light,dark:code('dark')}
+           const filePath=local810(key,source)
+           if(track810)track810.local810=!!filePath
+           const image=<SVG {...(filePath?{filePath}:{code:source})} renderingMode="original" resizable frame={{width:canvas,height:h}}/>
+           if(image){if(track810)track810.svg810=true;return image}
+         }
+       }
+     }catch{}finally{collecting810=false}
+   }
+   return track810?.key823?null:terrain810()
+ }
+ if(track810?.key823){
+   const image=background810()
+   // Centre-crop the display only. Preserve the raster, pin projection and cache identity.
+   const width=track810.displayWidth||canvas,scale=width/canvas,height=track810.displayHeight||h*scale
+   const wash=(color:Tone811['light'])=>({startPoint:'leading' as const,endPoint:'trailing' as const,
+     stops:[{location:0,color},{location:.15,color:'clear' as const}]})
+   return image?<ZStack frame={{width,height}} clipped>
+    {image}
+    <RoundedRectangle cornerRadius={0} frame={{width,height}} fill={{light:wash(theme500.exit.light),dark:wash(theme500.exit.dark)}}/>
+    <Capsule frame={{width:11,height:11}} offset={{x:offset.x*scale,y:offset.y*scale}} fill={{
+      center:'center',startRadius:0,endRadius:5.5,stops:[{location:0,color:pin},{location:.59,color:pin},
+      {location:.65,color:'#FFFFFF'},{location:.88,color:'#FFFFFF'},{location:1,color:halo(.35)}]}}/>
+   </ZStack>:null
+ }
  return <ZStack frame={{width:canvas,height:h}} clipShape={{type:'rect',cornerRadius:0}}>
   <RoundedRectangle cornerRadius={0} fill={sea} frame={{width:canvas,height:h}}/>
-  {layer(data.depth,ink('#99CEEE','#0A2035'),'clear',0)}
-  {layer(data.land,land,coast,focus?.8:.58)}
-  {layer(data.relief,ink('#B7DCBD','#2D504A'),'clear',0)}
-  {layer(data.urban,town,ink('#E2E4D6','#394F5C'),.31)}
-  {layer(data.lakes,sea,coast,focus?.65:.4)}
-  {layer(data.water,'clear',ink('#79BFEB','#437D9E'),focus?1.35:.9)}
-  {layer(data.divisions,'clear',ink('#B2BEAE','#506667'),focus?.75:.45)}
-  {layer(data.rail,'clear',ink('#ACA6A0','#62798E'),focus?.75:.51)}
-  {layer(data.roads,'clear',casing,focus?1.85:1.38)}
-  {layer(data.roads,'clear',road,focus?1.05:.74)}
+  {background810()}
   <RoundedRectangle cornerRadius={0} fill={gradient} frame={{width:canvas,height:h}}/>
   {labels()}
-  {focus?null:<Capsule offset={offset} fill={glow} opacity={.11} frame={{width:25,height:25}}/>}
-  <Capsule offset={offset} fill={glow} opacity={.24} frame={{width:size+6,height:size+6}}/>
-  <Capsule offset={offset} fill="#FFFFFF" frame={{width:size,height:size}}/>
-  <Capsule offset={offset} fill={pin} frame={{width:size-4,height:size-4}}/>
+  {packed810&&!focus?
+   <Capsule frame={{width:25,height:25}} offset={offset} fill={{
+     center:'center',startRadius:0,endRadius:12.5,stops:[
+       {location:0,color:pin},{location:.26,color:pin},{location:.26,color:'#FFFFFF'},
+       {location:.42,color:'#FFFFFF'},{location:.42,color:halo(0.3236)},
+       {location:.66,color:halo(0.3236)},{location:.66,color:halo(0.11)},{location:1,color:halo(0.11)}
+     ]}}/>:[
+  focus?null:<Capsule offset={offset} fill={glow} opacity={.11} frame={{width:25,height:25}}/>,
+  <Capsule offset={offset} fill={glow} opacity={.24} frame={{width:size+6,height:size+6}}/>,
+  <Capsule offset={offset} fill="#FFFFFF" frame={{width:size,height:size}}/>,
+  <Capsule offset={offset} fill={pin} frame={{width:size-4,height:size-4}}/>]}
   {focus&&caption&&h>=340?<Text font={10} fontWeight="semibold" foregroundStyle={history?geo:green} lineLimit={1}
    frame={{maxWidth:142}} padding={{horizontal:8,vertical:4}} background={<Capsule fill={theme500.card}/>}
    offset={{x:offset.x,y:offset.y+25}}>{caption}</Text>:null}
@@ -324,15 +858,16 @@ function snapshotStyle556(stamp:number,health:number){
   const stale=!valid||health>=2||age>=3600000||overdue
   const delayed=stale||health===1||age>=1200000
   const color=!valid?red:delayed?amber:blue
-  const fill=!valid?{light:'#FDE8EB',dark:'#48262E'}:delayed?{light:'#FFF1E1',dark:'#483226'}:theme500.soft
+  const fill:Tone811=!valid?{light:'#FDE8EB',dark:'#48262E'}:delayed?{light:'#FFF3DE',dark:'#412F20'}:theme500.card
   return {valid,color,fill,warning:stale?(extOn?'待触发':'待刷新'):''}
 }
-function modeTint556(mode:string){
-  if(mode==='全局代理')return purple
-  if(mode==='全局直连')return green
+export function modeTint556(mode:string){
+  if(mode==='全局代理')return modeInk35(appearance35().proxy)
+  if(mode==='全局直连')return modeInk35(appearance35().direct)
+  if(mode==='自动分流')return modeInk35(appearance35().rule)
   if(/失败|授权|检查权限|检查端口/.test(mode))return red
   if(/缓存|部分|待刷新/.test(mode))return amber
-  return mode==='自动分流'||mode==='已连接'?blue:muted
+  return mode==='已连接'?blue:muted
 }
 
 // The four widget families share a 22 pt header. Reserve space for both timers
@@ -355,20 +890,35 @@ function headerLayout556(small:boolean){
 function dateLabel770(){
   try{return (Runtime as any).DateLabel}catch{return undefined}
 }
-export function TunnelClock(p:{startedAt?:number,seconds?:number,stamp:number,health:number,compact?:boolean,layout?:ReturnType<typeof headerLayout556>}){
+// Both moving clocks are native labels. The optional one-shot reference
+// replaces exactly one label, never the header, hit targets or timeline.
+function sampledClock813(start:number){
+  const total=Math.max(0,Math.floor((Date.now()-start)/1000))
+  const m=Math.floor(total/60),h=Math.floor(m/60)
+  const two=(n:number)=>String(n).padStart(2,'0')
+  return (h?h+':'+two(m%60):String(m))+':'+two(total%60)
+}
+export function TunnelClock(p:{inlineFont?:number,evidence813?:{leaf813?:number},clock813?:number,startedAt?:number,seconds?:number,stamp:number,health:number,compact?:boolean,layout?:ReturnType<typeof headerLayout556>}){
   const Timer=dateLabel770()
   const start=Number(p.startedAt)
   const valid=start>=1000000000000&&start<=p.stamp&&p.stamp<=Date.now()&&Number.isFinite(start)
   const {tone,label}=tunnelBadge(p.seconds??(valid?Math.floor((p.stamp-start)/1000):undefined),p.stamp,p.health)
   const consistent=p.seconds==null||Math.abs((p.stamp-start)/1000-p.seconds)<60
   const live=Timer&&valid&&consistent&&tone!=='muted'
-  const color=!live?muted:tone==='new'?blue:green
+  const color=live&&tone==='new'?blue:muted
   const s=p.layout||headerLayout556(!!p.compact)
-  const font=s.tiny?8:s.narrow?8.8:s.wide?11:s.roomy?9.8:9.3
-  const icon=s.tiny?8:s.narrow?9:s.roomy?11:10
-  return <HStack spacing={s.roomy?3:2}>
+  const font=p.inlineFont??(s.tiny?8:s.narrow?8.8:s.wide?11:s.roomy?9.8:9.3)
+  const icon=p.inlineFont??(s.tiny?8:s.narrow?9:s.roomy?11:10)
+  let Interval:any
+  if(live&&p.clock813===2)try{Interval=(Runtime as any).TimerIntervalLabel}catch{}
+  // Record the leaf that was actually assembled, even when an older
+  // runtime falls back or a stale tunnel suppresses live time.
+  if(p.evidence813)p.evidence813.leaf813=!live?3:p.clock813===1?1:Interval?2:0
+  return <HStack spacing={s.roomy?3:2} frame={p.inlineFont?{maxWidth:"infinity",alignment:"trailing"}:undefined}>
     <Image systemName={live?'clock':'clock.badge.exclamationmark'} font={icon} frame={{width:icon,height:12}} foregroundStyle={color}/>
-    {live?<Timer date={new Date(start)} style="timer" font={font} fontWeight="semibold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.7} frame={{width:s.timer}}/>:
+    {live&&p.clock813===1?<Text font={font} fontWeight="semibold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.7} frame={{width:s.timer}}>{sampledClock813(start)}</Text>:
+     live&&Interval?<Interval from={new Date(start)} to={new Date(Math.max(Date.now()+7*86400000,start+365*86400000))} countsDown={false} showsHours font={font} fontWeight="semibold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.7} frame={{width:s.timer}}/>:
+     live?<Timer date={new Date(start)} style="timer" font={font} fontWeight="semibold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.7} frame={{width:s.timer}}/>:
       <Text font={font} fontWeight="semibold" monospacedDigit foregroundStyle={color} lineLimit={1} minScaleFactor={0.75} frame={{width:s.timer}}>{label}</Text>}
   </HStack>
 }
@@ -393,7 +943,7 @@ export function Fresh491(p:any){
   const caption=showTime&&valid&&!!p.source&&!s.narrow&&(!moving||s.roomy)&&!readOnly
   const pad=caption&&moving?3:s.narrow?4:s.roomy&&!moving?6:5
   const timerWidth=mini?s.tiny?30:33:s.tight?34:s.narrow?36:s.roomy?38:37
-  return <HStack spacing={dot?1:s.narrow||caption&&moving?2:3} frame={button?(showTime?{height:22}:{width:22,height:22}):undefined} padding={button&&showTime?{horizontal:pad}:undefined} background={button&&!readOnly?<Capsule fill={fill}/>:undefined}>
+  return <HStack spacing={dot?1:s.narrow||caption&&moving?2:3} frame={button?(showTime?{height:22}:{width:22,height:22}):undefined} padding={button&&showTime?{horizontal:pad}:undefined} background={button&&!readOnly?(p.compact814?pill814(fill):<Capsule fill={fill}/>):undefined}>
     {readOnly?<Text font={8} lineLimit={1} foregroundStyle={muted}>只读</Text>:null}
     {caption?<Text font={moving?8:8.5} fontWeight="medium" foregroundStyle={color} lineLimit={1} minScaleFactor={.75}>{p.source}</Text>:null}
     {showIcon?<Image systemName={glyph} font={symbolSize} foregroundStyle={color} frame={{width:symbolSize,height:button?14:10}}/>:null}
@@ -408,7 +958,7 @@ export function PanelHeader(p:any){
   const counters=!mini&&p.counterAt680!=null
   const shown=counters&&p.counterAt680||p.stamp
   const s=headerLayout556(mini),options=display500(),state=snapshotStyle556(shown,health)
-  const version=options.version?<Text font={s.tiny?6.5:s.wide?9:7.5} fontWeight="medium" lineLimit={1} minScaleFactor={0.76} frame={{width:s.version}} foregroundStyle={{light:'#657589',dark:'#93A5BC'}}>{radarLabel}</Text>:null
+  const version=options.version?<Text font={s.tiny?6.5:s.wide?9:7.5} fontWeight="medium" lineLimit={1} minScaleFactor={0.76} frame={{width:s.version}} foregroundStyle={ink}>{radarLabel}</Text>:null
   const nameFont=s.tiny?9.5:s.wide?13:s.title===60?10.5:ui542.brand
   const markSize=s.tiny?10:s.narrow?11:s.wide?15:13
   const brand=<HStack spacing={s.narrow?2:3}>
@@ -419,9 +969,9 @@ export function PanelHeader(p:any){
       <Text font={s.tiny?6.5:7.5} fontWeight="semibold" lineLimit={1} minScaleFactor={.76} foregroundStyle={state.color}>{state.warning}</Text>
     </VStack>:version}
   </HStack>
-  const refresh=()=><Fresh491 action={mode531} layout={s} options={options} state={state} health={health} stamp={shown} source={counters?(p.counterAt680?'统计':'快照'):''}/>
+  const refresh=()=><Fresh491 compact814={p.compact814} action={mode531} layout={s} options={options} state={state} health={health} stamp={shown} source={counters?(p.counterAt680?'统计':'快照'):''}/>
   const snapshot=tapControl('base',()=><Button intent={Base532Intent({family:String((Runtime as any).Widget?.family||'systemLarge'),slot:p.slot||'默认',stamp:Number(p.stamp)||0,frame:Number(p.frame532)||0})} buttonStyle="plain">{refresh()}</Button>,refresh)
-  const clock=<TunnelClock layout={s} startedAt={p.startedAt} seconds={p.uptime} stamp={p.tunnelStamp??p.stamp} health={p.tunnelHealth??health}/>
+  const clock=p.preparedClock813??<TunnelClock clock813={p.clock813} layout={s} startedAt={p.startedAt} seconds={p.uptime} stamp={p.tunnelStamp??p.stamp} health={p.tunnelHealth??health}/>
   const modeColor=modeTint556(p.mode)
   const label=<Text font={s.micro?7.2:s.tiny?8:mini?8.6:s.narrow?9:s.wide?11:9.6} fontWeight="medium" foregroundStyle={modeColor} lineLimit={1} minScaleFactor={0.75} frame={{width:s.mode}}>{p.mode}</Text>
   if(mini){
@@ -438,480 +988,21 @@ export function PanelHeader(p:any){
   return <HStack spacing={counters&&!s.wide?Math.min(s.spacing,3):s.spacing}>
     {brand}{snapshot}<Spacer minLength={0}/>
     {clock}{divider(12)}
-    {mode531===3?label:<Link url="loon://"><HStack spacing={2} frame={{height:22}}>
+    {p.locked815||mode531===3?label:<Link url="loon://"><HStack spacing={2} frame={{height:22}}>
       {label}<Image systemName="chevron.right" font={s.narrow?7:8} foregroundStyle={modeColor} frame={{width:s.narrow?5:6,height:10}}/>
     </HStack></Link>}
     {mode531!==3?<Link url={p.setupURL}><Image systemName="gearshape" font={s.narrow?12:13} foregroundStyle={muted} frame={{width:s.roomy?22:20,height:22}}/></Link>:null}
   </HStack>
 }
-export function Radar(p:any) {
-  const block=p.block620||((_:string,_w:number,v:any)=>()=>v)
-  const last = p.report
-  const tall=!!p.portrait
-  const height=p.height528||Number((Runtime as any).Widget?.displaySize?.height)||550
-  const short=height<(tall?555:363)
-  const rowGap=short?4:height>=(tall?590:371)?7:ui542.gap
-  const tileGap=short||tall?4:5,inset=short?6:8
-  const tileY=short||tall?3:3.5
-  const edge=short?4:tall?height>=590?9:6:height>=371?7:5
-  const halfMap=p.display550?.style==='map'&&!p.mini550
-  const rawIP=last?.ip
-  const ipAt=Number(last?.ipWhen),now=Date.now()
-  const validIP=Number.isFinite(ipAt)&&ipAt>0&&ipAt<=now
-  const ipAge=validIP?now-ipAt:Infinity
-  const expired=!!last?.cached||ipAge>=3600000
-  const uncertain=!!last?.routeUnverified||!!last?.ipError||last?.verification==='待检测'||/冲突|分歧/.test((last?.verification||'')+(rawIP?.kind||''))
-  // History must come from the route-matched cache, never the selected group label.
-  const known=!!last?.matched570&&validIP&&ipAge<7200000
-  const cityCode=/^([A-Z]{2})(?: |$)/.exec(rawIP?.city||'')?.[1]
-  const untrusted=uncertain||!validIP||ipAge>=7200000||last?.matched570===false||
-    (expired&&!known)||!!(cityCode&&rawIP?.code&&cityCode!==rawIP.code)
-  const ip=halfMap&&untrusted?undefined:rawIP
-  const verify=!ip?'待检测':ipAge>=7200000?'待重测':expired?'缓存':last?.verification||'待核对'
-  const checks:string[] = last?.results ?? []
-  const stamp=!ip?'待检测':validIP?new Date(ipAt).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):'待核对'
-  const rechecked=ip&&validIP&&last?.ipRechecked>ipAt&&last.ipRechecked<=now&&!last.routeUnverified
-  const ipNote=ipAge>=7200000?'待重新检测':expired?'历史采样':rechecked?'复核 '+new Date(last.ipRechecked).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):ip&&last?.ipWhen?'采样 '+stamp:''
-  const dns = (d:any)=>d?.ok?'✓':d?.empty?'无记录':d?.timeout?'超时':d?'异常':'—'
-  const speed=p.downTest??speedReading(p.rows)
-  const lightTap={family:String((Runtime as any).Widget?.family||'systemLarge'),slot:p.slot||'默认',stamp:Number(p.stamp)||0,frame:Number(p.frame532)||0}
-  const lightHint=typeof lightHint549==='function'?lightHint549(lightTap.family,lightTap.slot,speed):''
-  const reading=p.result??measurement(p.rows)
-  const delay=reading.value==='点刷新'?'待测速':reading.value
-  const tested=reading.time
-  const ms=/^\d+ ms$/.test(delay)?parseInt(delay,10):null
-  const delayInk=reading.age>=3&&tested?muted:reading.age>=1&&tested?{light:'#54758A',dark:'#A0B7C9'}:ms==null?(/超时|失败/.test(delay)?red:muted):ms<=100?green:ms<=200?blue:ms<=400?amber:red
-  const downStamp559=speed.time&&speed.deep&&speed.ok?speed.time+' · 深测值':speed.time
-  const downloadLabel559=controlMode()===3?downStamp559||'暂无记录':lightHint||
-    ((speed.time?speed.deep&&speed.ok?downStamp559:speed.time+' · 轻测':'轻测 ≤4 MiB')+' ›')
-  const speedInk=speed.old||speed.age>=3?muted:speed.age>=1?{light:'#54758A',dark:'#A0B7C9'}:speed.ok?blue:speed.time?red:blue
-  // Inset the value and caption inside the full native hit area.
-  const actionNote=(label:string,color:typeof blue,width:number)=>
-    <Text font={ui542.caption} fontWeight="medium" monospacedDigit foregroundStyle={color} lineLimit={1}
-      minScaleFactor={.6} frame={{width:width-6,height:12}}>{label}</Text>
-  const measurementTile=(download:boolean,native=false,span=0,hit=0,brief=false)=>{
-    const color=download?speedInk:delayInk
-    const unit=download?(speed.ok?'Mbps':''):(ms!=null?'ms':'')
-    const value=download?(speed.ok||speed.time?speed.value:controlMode()===3?'待测速':speed.reason==='线路不符'?'重新测速':'点击测速'):(ms==null?delay:String(ms))
-    const old=download?speed.time&&(speed.old||speed.age>=0.5):tested&&reading.age>=0.5
-    // Leave a failed, busy or throttled attempt visible. The detail keeps the exact time.
-    const clock=download?speed.time:tested
-    const simple=download?speed.ok&&clock&&(!lightHint||/ · 轻测 ›$| 历史 · 重试 ›$/.test(lightHint)):tested
-    const note=brief&&simple?(old?'旧 ':'')+clock.replace(/(:\d\d):\d\d$/,'$1')+(download&&speed.deep?' 深测':''):
-      download?downloadLabel559:controlMode()===3?tested||'暂无记录':(tested?tested+' · 重测':'点测延迟')+' ›'
-    const compactValue=brief&&unit&&(value.length>=4||span<70)
-    return <VStack spacing={2} frame={span?{width:span,height:hit}:column} background={native&&!span?<RoundedRectangle cornerRadius={6} fill={theme500.card}/>:undefined}>
-      <HStack spacing={compactValue?1.5:2} frame={brief?{width:span-8,height:18}:{height:18}}>
-        <Image systemName={download?'arrow.down.circle.fill':'bolt.fill'} font={compactValue?9.5:brief?11:span?10:11} foregroundStyle={color}/>
-        <Text font={brief&&unit?(compactValue?(span<64?12:14):16):span?(unit?13.5:10.5):15} fontWeight="bold" monospacedDigit foregroundStyle={span&&download&&!speed.ok&&!speed.time&&speed.reason==='线路不符'?ink:color} lineLimit={1} minScaleFactor={0.62}>{value}</Text>
-        {unit?<Text font={compactValue?7.5:span?8.3:9} fontWeight="semibold" foregroundStyle={color} lineLimit={1} minScaleFactor={.8}>{unit}</Text>:null}
-      </HStack>
-      {span?actionNote(note,old?amber:brief&&simple?muted:blue,span):<Text font={ui542.caption} monospacedDigit foregroundStyle={old?amber:blue} lineLimit={1} minScaleFactor={.65} frame={{height:12}}>{note}</Text>}
-    </VStack>
-  }
-  const profile=p.display550||{style:'info',skin:'auto'}
-  const focused=profile.style==='ip',mini=!!p.mini550
-  const width=Number((Runtime as any).Widget?.displaySize?.width)||340
-  const available=Math.max(184,Math.min(720,width-24-inset*2))
-  const narrow=available<291
-  const confirmed=known&&rechecked&&now-last.ipRechecked<1800000&&last.ipRechecked>(last.failed570||0)
-  const history=expired&&!confirmed?(last?.failed570?2:1):0
-  const ready=ip&&!uncertain&&(!expired||known)&&!p.light&&!p.stable&&profile.style!=='info'
-  const info=ready?atlasEntry550(ip,profile.region):undefined
-  // Never carry maps between widget runs. Only the pure background may
-  // survive a same-run rebuild. The detail link and intents always rebind.
-  const mapView700=(entry:NonNullable<typeof info>,w:number,h:number,skin:string,focus=false,caption='',state=0,end=0,half=false)=>{
-    const memo=p.mapFrame700
-    const key=JSON.stringify([entry.key,w,h,skin,focus,caption,state,end,half])
-    if(memo?.key===key)return memo.view
-    const view=region550(entry,w,h,skin,focus,caption,state,end,half)
-    if(memo){memo.key=key;memo.view=view;memo.bitmap=undefined}
-    return view
-  }
-  const focusPanel=focused&&!mini
-  const hasMini=!!info&&!focusPanel
-  const shade=uncertain||expired
-  const tint=shade?muted:ip?.risk==='高风险'?red:ip?.risk==='中风险'?amber:ip?.risk==='低风险'?green:muted
-  const kind=ip?.kind==='未知'?(ip.networkKind||'未分类'):ip?.kind||'—'
-  const pending=halfMap&&!ip
-  const place=pending?'待定位':cityLabel(ip?.city||(halfMap&&ip?.code)||last?.ipError||(last?.ipWhen?'未获取':'待检测'))
-  const origin=pending?'出口 IP':last?.source||'出口 IP'
-  const mapState=(info||halfMap&&ip)&&expired?(confirmed?'复核一致':history===2?'历史 · 待复查':'历史采样'):''
-  const status=pending?(last?.ipError==='出口变化'?'出口变化':last?.routeUnverified?'线路待核':
-    rawIP||last?.ipError?'待复查':'待检测'):last?.routeUnverified?'线路待核':uncertain&&ip?'出口待核':mapState||verify
-  const dnsName=last?.a||last?.aaaa?(last.dnsOld?'旧 ':'')+(['缓存','未知'].includes(last.a?.kind)?'DNS':last.a?.kind||'DNS'):'DNS 未检测'
-  const dnsValue=last?.a||last?.aaaa?dnsName+' · A '+dns(last.a)+'  AAAA '+dns(last.aaaa):dnsName
-  const left=Math.floor(available*.406)
-  const confirmTint=uncertain?amber:mapState?confirmed?green:history===2?muted:amber:expired?muted:verify.includes('源核对')?green:ink
-  const verificationIcon=uncertain?'exclamationmark.circle':!ip?'questionmark.circle':
-    expired&&!confirmed?'clock':status.includes('待')?'questionmark.circle':'checkmark.seal'
-  const sampleLabel=controlMode()===3?'IP 采样':last?.cached?'复查 IP':ip?'IP 采样':'测 IP'
-  const sampleTime=pending?(controlMode()===3?'待核':rawIP||last?.ipError?'重试':'检测'):!ip&&last?.ipError?(controlMode()===3?'未获取':'重试'):ip&&expired&&validIP?'旧 '+stamp:stamp
-  const sampling=()=> <HStack spacing={3} padding={{horizontal:5}} frame={{height:short?17:19,maxWidth:'infinity'}} background={<Capsule fill={theme500.lavender}/>}>
-    {controlMode()===3?null:<Image systemName="arrow.clockwise" font={8} foregroundStyle={purple}/>}
-    <Text font={ui542.caption} fontWeight="medium" lineLimit={1} minScaleFactor={.65} foregroundStyle={purple}>{sampleLabel}</Text>
-    <Text font={9} fontWeight="semibold" monospacedDigit lineLimit={1} minScaleFactor={.6} foregroundStyle={expired&&ip?amber:purple}>{sampleTime}</Text>
-  </HStack>
-  const tiny=(str:string,color:any=muted,weight:'medium'|'semibold'='medium')=><Text font={ui542.caption} fontWeight={weight} lineLimit={1} minScaleFactor={.64} foregroundStyle={color}>{str}</Text>
-  const ipButton=()=>tapControl('ip',()=><Button intent={IPRefreshIntent(lightTap)} buttonStyle="plain">{sampling()}</Button>,sampling)
-  const overview=()=> <HStack spacing={narrow?3:5} frame={{maxWidth:'infinity',height:short?51:54}} padding={{horizontal:inset,vertical:short?6:7}} background={panel()}>
-    <VStack alignment="leading" spacing={short?2:3} frame={{width:left,alignment:'leading'}}>
-      <HStack spacing={3} frame={{height:16}}>
-       <Text font={narrow?11.5:13} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={.62}>{place}</Text>
-       {ip?<Text font={ui542.caption} lineLimit={1} minScaleFactor={.68} fontWeight="medium" foregroundStyle={uncertain?amber:muted} padding={{horizontal:3,vertical:1}} background={<RoundedRectangle cornerRadius={4} fill={theme500.tile}/>}>{kind}</Text>:null}
-      </HStack>
-      <HStack spacing={4} frame={{height:11}}>
-       {ip?tiny(ip.asn||shortISP(ip),blue,'semibold'):null}
-       {tiny(rechecked&&!expired?origin+' · '+ipNote:origin)}
-      </HStack>
-      {ipButton()}
-    </VStack>
-    {divider(short?40:45)}
-    <VStack alignment="leading" spacing={3} frame={flex}>
-      <HStack spacing={3} frame={{height:14}}>
-       {tiny('估算风险')}
-       <Spacer minLength={0}/>
-       {tiny(ip?.risk||'未知',tint,'semibold')}
-      </HStack>
-      <HStack spacing={3} frame={{height:13}}>
-       <Image systemName={verificationIcon} font={10} foregroundStyle={confirmTint}/>
-       {tiny(status,confirmTint,'semibold')}
-      </HStack>
-      <Text font={9} fontWeight="medium" foregroundStyle={muted} lineLimit={1} minScaleFactor={.6} frame={{height:13}}>{dnsValue}</Text>
-    </VStack>
-    {gauge(ip?.score,shade||ip?.risk!=='低风险',p.light||p.stable)}
-  </HStack>
-  const groupName=groupLabel(p.rows)
-  const testControl=(download:boolean,span=0,hit=0,brief=false)=>{
-    const frame=span?{width:span,height:hit}:column
-    if(groupName==='请选组'){
-      const hint=tiny(download?'暂不可测':'等待选组')
-      return span?<VStack frame={frame}>{hint}</VStack>:hint
-    }
-    const body=()=>measurementTile(download,false,span,hit,brief)
-    return download?tapControl('download',()=><Button intent={DownloadIntent(lightTap)} buttonStyle="plain" frame={frame}>{measurementTile(true,true,span,hit,brief)}</Button>,body):
-      tapControl('latency',()=><Button intent={RefreshIntent(mini?undefined:lightTap)} buttonStyle="plain" frame={frame}>{body()}</Button>,body)
-  }
-  const selectGroup=()=> <VStack spacing={2} frame={column}>
-   {tiny('测速策略')}{tiny(p.rows?'选择测速组 ›':'检查连接 ›',blue,'semibold')}
-  </VStack>
-  const speedRow=()=> <HStack spacing={4} padding={{horizontal:6,vertical:short?4:6}} background={panel()}>
-    {groupName==='请选组'?controlMode()===3?selectGroup():<Link url={p.setupURL} frame={column}>{selectGroup()}</Link>:
-     <VStack spacing={2} frame={column}>
-      <HStack spacing={3} frame={{height:16}}>
-       <Image systemName="point.3.connected.trianglepath.dotted" font={10} foregroundStyle={purple}/>
-       <Text font={ui542.title} fontWeight="bold" lineLimit={1} minScaleFactor={.68} foregroundStyle={ink}>{currentGroup()||'测速策略'}</Text>
-      </HStack>
-      <Text font={9.5} fontWeight="semibold" lineLimit={1} minScaleFactor={.68} foregroundStyle={purple} frame={{height:13}}>{groupName}</Text>
-     </VStack>}
-    {divider(25)}
-    {testControl(false)}
-    {divider(25)}
-    {testControl(true)}
-  </HStack>
-  // One surface for the exit, selected test route and three independent intents.
-  const networkCard=()=>{
-    const w=available+inset*2
-    const h=mini?Math.max(92,Math.min(118,Math.floor(height-30))):short?107:rowGap===7?118:117
-    const tight=h<116,smallText=narrow||tight
-    const text=(s:string,sz:number,c:any=ink,bold=false)=><Text font={sz} fontWeight={bold?'semibold':'medium'} foregroundStyle={c} lineLimit={1} minScaleFactor={.64}>{s}</Text>
-    const tag=smallText?8.6:9.5
-    const route=groupName==='请选组'
-    const routeName=groupName.replace(/^[\u{1F1E6}-\u{1F1FF}]{2}\s*/u,'')||groupName
-    const compact=(s:string,n:number)=>Array.from(s).length>n?Array.from(s).slice(0,n-1).join('')+'…':s
-    const safe=!shade&&ip?.risk==='低风险'
-    const badge=safe?{light:'#E0F5ED',dark:'#173E39'}:!shade&&ip?.risk==='高风险'?{light:'#FDE8EB',dark:'#48262E'}:
-      !shade&&ip?.risk==='中风险'?{light:'#FFF1E1',dark:'#483226'}:theme500.tile
-    // Layout follows the chosen mode even if the map file or detail URL is unavailable.
-    if(halfMap){
-      const mapW=w/2,bleed=mapW*1.13
-      const leading=narrow?7:12,inner=mapW-leading-(narrow?4:9)
-      const topH=tight?29:32,summaryH=tight?22:24,keyH=tight?40:44
-      const keyW=(inner-.5)/2
-      // Only short display fields travel with this snapshot. No IP, route object or persistent state.
-      const field=(v:any)=>compact(String(v??'—').slice(0,128).replace(/\S*::\S*|[\x00-\x1f\x7f]|https?:\/\/\S+|(?:\d{1,3}\.){3}\d{1,3}|(?:[\da-f]{0,4}:){3,}[\da-f:]+/gi,'…'),36)
-      let url=''
-      try{
-        const oldLag=tested&&reading.age>=.5
-        const failed=speed.failed||speed.reason==='沿用历史'
-        const oldDownload=speed.time&&(speed.old||speed.age>=.5)
-        const downloadAt=downStamp559?(failed?'上次失败，旧 ':oldDownload?'旧 ':'')+downStamp559:'—'
-        const data=[place,ip?.asn||shortISP(ip),kind,origin,status,ip?.risk||'未知',ip?.score,
-          compact(field(currentGroup()||'测速策略'),10),routeName,dnsValue,delay,oldLag?'旧 '+tested:tested||'—',
-          speed.ok?speed.value+' Mbps':speed.reason||speed.value,downloadAt].map(field)
-        const name=(Script as any).name||(Script as any).metadata?.name||'Loon Radar Share 504'
-        url=Script.createRunURLScheme(name,{view:'exit690',sample:JSON.stringify([...data,ip?ipAt:0,rechecked?last.ipRechecked:0,last?.dnsWhen||0])})
-      }catch{}
-      // Preserve the complete place in the detail even on a narrow device.
-      const areaTitle=place.split(' · ')[0]
-      const city=place.slice(areaTitle.length+3)
-      const title=Array.from(place).length<=(narrow||expired?7:11)?place:areaTitle
-      const ipRow=()=> <HStack spacing={3} frame={{width:inner,height:topH}}>
-        <Text font={narrow?16:19} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={.55}>{title}</Text>
-        <Spacer minLength={0}/>
-        <HStack spacing={3} padding={{horizontal:narrow?4:6,vertical:3}} background={<Capsule fill={expired?theme500.tile:theme500.soft}/>}>
-          {controlMode()===3?null:<Image systemName="arrow.clockwise" font={9} foregroundStyle={expired?amber:blue}/>}
-          {text('IP '+sampleTime,tag,expired?amber:blue,true)}
-        </HStack>
-      </HStack>
-      const dnsFault=[last?.a,last?.aaaa].find(q=>q&&!q.ok&&!q.empty)
-      const risk=ip?.risk&&ip.risk!=='未知'?ip.risk:'风险待核'
-      const warning=last?.dnsOld?'DNS 缓存':dnsFault?'DNS '+dns(dnsFault):''
-      const caution=expired&&(ip?.risk==='高风险'||ip?.risk==='中风险')
-      const summary=block('出口',inner,<HStack spacing={3} frame={{width:inner,height:summaryH}}>
-        <HStack spacing={2} padding={{horizontal:5,vertical:2}} background={<Capsule fill={badge}/>}>
-          {safe?<Image systemName="checkmark.shield" font={tag} foregroundStyle={tint}/>:null}
-          {text(pending?status:caution?'旧'+ip?.risk:mapState||risk,tag+.5,caution?amber:expired?confirmTint:tint,true)}
-        </HStack>
-        <Spacer minLength={0}/>
-        {warning?text(warning,tag,amber,true):ip?.score==null?text('未评分',tag,muted):<HStack spacing={4}>
-          {text('纯净度',tag+.5,muted)}
-          <Text font={smallText?12:14} fontWeight="bold" monospacedDigit lineLimit={1} minScaleFactor={.65} foregroundStyle={purityTint558(ip?.score,shade||!safe)}>{String(ip?.score??'—')}</Text>
-        </HStack>}
-      </HStack>)
-      // Draw once behind both halves. Keep the link and all three intents outside static layers.
-      const view=mapView700(info||world780,mapW,h,profile.skin,false,info?city:'',info?history:0,0,true)
-      const map=info?block('地图',bleed,view,h):()=>view
-      const backdrop=()=> <HStack spacing={0} frame={{width:w,height:h}} background={panel()} clipShape={{type:'rect',cornerRadius:ui542.radius}}>
-        <Spacer minLength={0}/>{map()}
-      </HStack>
-      return ()=> <HStack spacing={0} frame={{width:w,height:h}} background={backdrop()}>
-        <RoundedRectangle cornerRadius={0} frame={{width:leading,height:1}} fill="clear"/>
-        <VStack spacing={tight?2:3} alignment="leading" frame={{width:inner}}>
-          {tapControl('ip',()=><Button intent={IPRefreshIntent(lightTap)} buttonStyle="plain">{ipRow()}</Button>,ipRow)}
-          {summary()}
-          <Capsule frame={{width:inner,height:.6}} fill={theme500.line}/>
-          <HStack spacing={0} frame={{width:inner,height:keyH}}>
-            {route&&controlMode()!==3?<Link url={p.setupURL} frame={{width:keyW,height:keyH}}>{selectGroup()}</Link>:testControl(false,keyW,keyH,true)}
-            {divider(29)}
-            {testControl(true,keyW,keyH,true)}
-          </HStack>
-        </VStack>
-        <Spacer minLength={0}/>
-        {url&&controlMode()!==3?<Link url={url}><RoundedRectangle cornerRadius={ui542.radius} frame={{width:mapW,height:h}} fill={theme500.card} opacity={.012}/></Link>:null}
-      </HStack>
-    }
-    const side=narrow?6:10
-    const body=Math.round(w*(narrow?.684:.657))-side
-    const gap=narrow?4:7
-    const col1=Math.floor((body-gap)*.53),col2=body-gap-col1
-    const leftFrame={width:col1,alignment:'leading' as const},rightFrame={width:col2,alignment:'leading' as const}
-    const first=tight?17:20,other=tight?13:14
-    const selector=()=> <HStack spacing={narrow?2:3} frame={{...leftFrame,height:other}}>
-      <Image systemName="point.3.connected.trianglepath.dotted" font={tag+1} foregroundStyle={purple}/>
-      {route?text(p.rows?'选择测速组 ›':'检查连接 ›',tag,blue,true):text(compact(currentGroup()||'测速策略',narrow?5:7),tag+.35,ink,true)}
-      {route?null:<Image systemName="chevron.right" font={7} foregroundStyle={muted}/>}
-      {route?null:text(compact(routeName,narrow?3:4),tag+.25,purple,true)}
-    </HStack>
-    const resultDNS=(q:any)=>text(dns(q),tag-0.45,last?.dnsOld||!q?muted:q.ok?green:amber,true)
-    const hero=hasMini&&h>=105
-    const selectedRoute=route&&controlMode()!==3?<Link url={p.setupURL}>{selector()}</Link>:selector()
-    const dnsRow=<HStack spacing={narrow?2:3} frame={{width:col2,height:other,alignment:'leading'}}>
-          {text(dnsName,tag-.4,muted)}
-          {last?.a||last?.aaaa?text('A',tag-.4,ink,true):null}
-          {last?.a||last?.aaaa?resultDNS(last.a):null}
-          {last?.a||last?.aaaa?text('AAAA',tag-.5,muted):null}
-          {last?.a||last?.aaaa?resultDNS(last.aaaa):null}
-        </HStack>
-    const confirmation=<HStack spacing={3} frame={{width:col2,height:other,alignment:'leading'}}>
-          <Image systemName={verificationIcon} font={tag+2} foregroundStyle={confirmTint}/>
-          {text(status,tag+.25,confirmTint,true)}
-        </HStack>
-    const score=hasMini?<Text font={smallText?11.5:13.5} fontWeight="bold" monospacedDigit lineLimit={1} minScaleFactor={.66} foregroundStyle={purityTint558(ip.score,shade||ip.risk!=='低风险')}>{String(ip.score??'—')}</Text>:null
-    const identityLine=rechecked&&!expired?origin+' · '+ipNote:origin
-    const details=hero?<VStack alignment="leading" spacing={tight?1:2} frame={{width:body,alignment:'leading'}}>
-      <HStack spacing={5} frame={{height:first}}>
-        <Text font={smallText?14:17} fontWeight="bold" lineLimit={1} minScaleFactor={.6} foregroundStyle={ink}>{place}</Text>
-        <HStack spacing={2} padding={{horizontal:5,vertical:2}} background={<Capsule fill={badge}/>}>
-          {safe?<Image systemName="checkmark.shield" font={tag} foregroundStyle={tint}/>:null}
-          {text(ip.risk||'未知',tag-.5,tint,true)}
-        </HStack>
-      </HStack>
-      <HStack spacing={3} frame={{height:tight?11:12}}>
-        {text(ip.asn||shortISP(ip),tag,blue,true)}
-        <Capsule fill={muted} frame={{width:2,height:2}}/>
-        {text(kind,tag,muted)}
-        <Capsule fill={muted} frame={{width:2,height:2}}/>
-        {text(identityLine,tag,muted)}
-      </HStack>
-      <HStack spacing={4} frame={{height:tight?13:15}}>
-        {text('纯净度',tag-.35,muted)}{score}{divider(10)}{confirmation}
-      </HStack>
-      <HStack spacing={gap}>{selectedRoute}{dnsRow}</HStack>
-    </VStack>:<HStack spacing={gap} frame={{width:body}}>
-      <VStack spacing={tight?4:5} alignment="leading" frame={leftFrame}>
-        <HStack spacing={4} frame={{width:col1,height:first,alignment:'leading'}}>
-          <Text font={smallText?13:16} fontWeight="bold" lineLimit={1} minScaleFactor={.6} foregroundStyle={ink}>{place}</Text>
-          {ip?<Text font={smallText?8:9} fontWeight="medium" lineLimit={1} minScaleFactor={.66} foregroundStyle={uncertain?amber:muted}
-           padding={{horizontal:4,vertical:2}} background={<Capsule fill={theme500.tile}/>}>{kind}</Text>:null}
-        </HStack>
-        <HStack spacing={3} frame={{width:col1,height:other,alignment:'leading'}}>
-          {ip?text(ip.asn||shortISP(ip),tag+.6,blue,true):null}
-          {ip?<Capsule fill={muted} frame={{width:2,height:2}}/>:null}
-          {text(identityLine,tag+.2,muted)}
-        </HStack>
-        {selectedRoute}
-      </VStack>
-      <VStack spacing={tight?4:5} alignment="leading" frame={rightFrame}>
-        <HStack spacing={narrow?2:3} frame={{width:col2,height:first,alignment:'leading'}}>
-          {text(hasMini?'纯净度':'估算风险',tag-.35,muted)}
-          {hasMini?score:null}
-          <Capsule fill={tint} frame={{width:3.6,height:3.6}}/>
-          {text(ip?.risk||'未知',tag,tint,true)}
-        </HStack>
-        {confirmation}
-        {dnsRow}
-      </VStack>
-    </HStack>
-    const barH=hero?(tight?32:36):Math.max(32,Math.min(41,h-(tight?65:76)))
-    // HH:mm:ss plus the latency action needs more room than the IP time.
-    const ipW=Math.round(body*.27),lagW=Math.round(body*.335),downW=body-ipW-lagW-1
-    const ipTile=()=> <VStack spacing={2} frame={{width:ipW,height:barH}}>
-      <HStack spacing={3} frame={{height:18}}>
-        {controlMode()===3?null:<Image systemName="arrow.clockwise" font={10} foregroundStyle={purple}/>}
-        {text(sampleLabel,smallText?9.8:10.5,purple,true)}
-      </HStack>
-      {actionNote(sampleTime+(controlMode()===3?'':' ›'),expired&&ip?amber:controlMode()===3?muted:purple,ipW)}
-    </VStack>
-    const mapW=Math.round(w*.475)
-    const map=hasMini?block('地图',mapW,mapView700(info!,mapW,h,profile.skin,false,'',history,side+body+2-(w-mapW)),h):null
-    const identity=route?()=>details:block('出口',body,details)
-    const pinArea=()=>hasMini?<HStack spacing={0} frame={{maxWidth:'infinity',height:h}} background={panel()} clipShape={{type:'rect',cornerRadius:ui542.radius}}>
-      <Spacer minLength={0}/>
-      {map()}
-    </HStack>:panel()
-    return ()=> <HStack spacing={0} frame={{maxWidth:'infinity',height:h}} background={pinArea()}>
-      <RoundedRectangle cornerRadius={0} frame={{width:side,height:1}} fill="clear"/>
-      <VStack spacing={hero?(tight?3:4):tight?4:6} alignment="leading" frame={{width:body}}>
-        {identity()}
-        <Capsule frame={{width:body,height:.6}} fill={theme500.line}/>
-        <HStack spacing={0} frame={{width:body,height:barH}}>
-          {tapControl('ip',()=><Button intent={IPRefreshIntent(lightTap)} buttonStyle="plain">{ipTile()}</Button>,ipTile)}
-          {divider(24)}
-          {testControl(false,lagW,barH)}
-          {divider(24)}
-          {testControl(true,downW,barH)}
-        </HStack>
-      </VStack>
-      <Spacer minLength={0}/>
-      {hasMini?null:gauge(ip?.score,shade||ip?.risk!=='低风险',p.light||p.stable)}
-      {hasMini?null:<Spacer minLength={0}/>}
-    </HStack>
-  }
-  const top=<PanelHeader counterAt680={mini||focusPanel&&info?undefined:p.counterAt680} instanceCode={p.instanceCode} tunnelStamp={p.tunnelStamp} tunnelHealth={p.tunnelHealth} frame532={p.frame532} slot={p.slot} mark={p.mark} startedAt={p.startedAt} uptime={p.uptime} mode={p.mode} setupURL={p.setupURL} health={p.health} stamp={p.stamp}/>
-  if(mini)return <VStack spacing={height>=153?5:2} padding={{horizontal:12,vertical:2}} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>{top}{networkCard()()}</VStack>
-  if(focusPanel){
-   const masked=profile.masked&&ip&&!shade&&/^(?:\d{1,3}\.\*\.\*\.\d{1,3}|[a-f0-9]{1,4}:\*:\*:[a-f0-9]{1,4})$/i.test(ip.mask550||'')
-   if(!info)return <VStack spacing={rowGap} padding={{horizontal:12,vertical:edge}} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-    {top}{statistics558(p,short?4:6)}{overview()}
-    {tiny(uncertain?'出口待核对':expired?'等待新采样':p.light||p.stable?'轻量显示':'暂无离线地图')}
-    {speedRow()}
-   </VStack>
-   const network=[ip.asn,ip.isp&&ip.isp!=='未知'&&ip.isp!==ip.asn?ip.isp:''].filter(Boolean).join(' · ')
-   return <VStack spacing={rowGap} padding={{horizontal:12,vertical:edge}} background={mapView700(info,width,height,profile.skin,true,place.replace(/^[^ ]+ /,''),history)} frame={{maxWidth:'infinity',maxHeight:'infinity'}}>
-    {top}
-    <HStack spacing={6} frame={{maxWidth:'infinity',height:tall?62:short?41:50}} padding={{horizontal:4}}>
-     <VStack alignment="leading" spacing={tall?6:3}>
-      <Text font={tall?25:short?17:20} fontWeight="bold" lineLimit={1} minScaleFactor={.64} foregroundStyle={ink}>{masked?ip.mask550:place}</Text>
-      <HStack spacing={5}>{masked?tiny(place,blue):null}{tiny(kind,blue,'semibold')}{tiny('· '+info.level)}</HStack>
-     </VStack>
-     <Spacer minLength={0}/>
-     <VStack alignment="trailing" spacing={2}>
-      {tiny('纯净度估算')}{tiny(ip.risk||'未知',tint,'semibold')}
-     </VStack>
-     <Text font={tall?33:26} fontWeight="bold" monospacedDigit foregroundStyle={tint} lineLimit={1}>{String(ip.score??'—')}</Text>
-    </HStack>
-    <Spacer minLength={0}/>
-    <VStack spacing={tall?7:4} padding={{horizontal:4,vertical:short?5:7}}>
-     <HStack spacing={5}>
-      <Text font={11} fontWeight="semibold" lineLimit={1} minScaleFactor={.62} foregroundStyle={ink}>{network||'网络信息待核对'}</Text>
-      <Spacer minLength={0}/>
-      <HStack frame={{width:101}}>{ipButton()}</HStack>
-     </HStack>
-     <HStack spacing={4}>
-      {tiny(rechecked?origin+' · '+ipNote:origin)}
-      {tiny(status,confirmTint,'semibold')}
-      <Spacer minLength={0}/>{tiny(dnsValue)}
-     </HStack>
-    </VStack>
-    {speedRow()}
-   </VStack>
-  }
-  // Both service headers keep the same height even when a group completes.
-  const first=sectionStatus(checks,last?.old,tall&&!p.mediaPanel?6:0)
-  const second=tall?null:sectionStatus(checks,last?.old,6)
-  const wide=tall&&width>=320
-  const roomy=width>=340
-  const secondary={light:muted.light,dark:'#B3C3D8'}
-  const iconDir=(Script as any).directoryPath ?? (Script as any).directory
-  const iconSize=wide?20:ui542.icon
-  const tile=(i:number)=>{
-    const [name,,appID]=sites[i]
-    const reason=last?.why?.[i]
-    const state=checks[i]??(reason==='限时延后'?'稍后补测':reason||'待核对')
-    const history=last?.old?.[i]&&checks[i],area=last?.regions?.[i]
-    const detail=history?'历史':area&&area!=='—'?area:''
-    const level=severity(state)
-    const tint=history?secondary:state==='限流'?amber:level===2?red:level===1?amber:
-      success(state)||state==='可达'?green:secondary
-    if(tall&&p.stable)return <VStack alignment="leading" spacing={2} frame={flex}>
-      <Text font={10} fontWeight="semibold" lineLimit={1} minScaleFactor={0.7} foregroundStyle={ink}>{name}</Text>
-      <Text font={9} lineLimit={1} minScaleFactor={0.65} foregroundStyle={tint}>{detail?detail+' · '+state:state}</Text>
-    </VStack>
-    return <HStack spacing={wide?5:roomy?4:3} padding={{vertical:tileY,horizontal:wide?2:0}} frame={{...flex,minWidth:0}}>
-      {p.light?<Text font={10} fontWeight="bold" frame={{width:iconSize,height:iconSize}} foregroundStyle={i<6?blue:purple}>{name.slice(0,2)}</Text>:<Image filePath={Path.join(iconDir,'assets',appID+'.jpg')} resizable frame={{width:iconSize,height:iconSize}} clipShape={{type:'rect',cornerRadius:4}}/>}
-      <VStack alignment="leading" spacing={2} frame={flex}>
-        <Text font={wide?10:ui542.label} frame={{height:12}} fontWeight="semibold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.75}>{name}</Text>
-        {p.compactRetry?<Text font={ui542.caption} lineLimit={1} minScaleFactor={.65} frame={{height:10}} foregroundStyle={tint}>{detail?detail+' · '+state:state}</Text>:
-        <HStack spacing={2} frame={{height:10}}>
-          {detail?<Text font={ui542.caption} foregroundStyle={secondary} lineLimit={1} minScaleFactor={0.7}>{detail}</Text>:null}
-          <Text font={ui542.caption} fontWeight="medium" foregroundStyle={tint} lineLimit={1} minScaleFactor={0.65}>{detail?'· '+state:state}</Text>
-        </HStack>}
-      </VStack>
-    </HStack>
-  }
-  const header=({start,done,failed,missing,review}:typeof first)=>{
-    const color=start?purple:blue
-    const count=<Text font={ui542.caption} monospacedDigit foregroundStyle={secondary} lineLimit={1} minScaleFactor={0.72}>{(wide?'已测 ':'')+done+'/6'}</Text>
-    // Reviews and failures are part of the tested count. Pending samples are separate.
-    const label=()=> <HStack spacing={wide?5:roomy?3:2} frame={{height:short?15:18}}>
-      <Image systemName={start?'sparkles':'play.rectangle.fill'} foregroundStyle={color} font={10}/>
-      <Text font={ui542.title} fontWeight="bold" foregroundStyle={ink} lineLimit={1} minScaleFactor={0.78}>{start?'AI 服务':'流媒体'}</Text>
-      {missing&&!tall?<VStack spacing={1}>{count}{bar(done/6,color,16,1.5)}</VStack>:count}
-      {missing&&tall?bar(done/6,color,wide?(width>=360?44:30):20):null}
-      {review&&wide?<Text font={ui542.caption} foregroundStyle={secondary} lineLimit={1} minScaleFactor={0.72}>{'含 '+review+' 项待核'}</Text>:null}
-      <Spacer minLength={0}/>
-      {failed?<Text font={ui542.caption} fontWeight="semibold" foregroundStyle={red} lineLimit={1} minScaleFactor={0.72}>{'异常 '+failed}</Text>:null}
-      {missing&&(wide||!failed)?<Text font={ui542.caption} fontWeight="medium" foregroundStyle={secondary} lineLimit={1} minScaleFactor={0.72}>{'待补 '+missing}</Text>:null}
-      {review&&!wide&&!failed&&!missing?<Text font={ui542.caption} fontWeight="medium" foregroundStyle={amber} lineLimit={1} minScaleFactor={0.72}>{'待核 '+review}</Text>:null}
-      {controlMode()!==3?<Text font={ui542.caption} fontWeight="semibold" foregroundStyle={color} lineLimit={1} minScaleFactor={0.78} padding={{horizontal:4,vertical:2}} background={<Capsule fill={start?theme500.lavender:theme500.soft}/>}>↻ 检测</Text>:null}
-    </HStack>
-    return tapControl(start?'ai':'media',()=><Button buttonStyle="plain" intent={start?AIIntent(undefined):MediaIntent(undefined)}>{label()}</Button>,label)
-  }
-  const serviceRow=(i:number)=><HStack spacing={wide?7:roomy?5:3}>
-    {tile(i)}{divider(19)}{tile(i+1)}{tall?divider(19):null}{tall?tile(i+2):null}
-  </HStack>
-  const section=(info:typeof first)=><VStack spacing={tileGap} padding={inset} frame={flex} background={panel()}>
-    {header(info)}
-    {serviceRow(info.start)}{serviceRow(info.start+2)}{serviceRow(info.start+4)}
-  </VStack>
-  // Only the two passive rows can be composited. Keep the entire header interactive.
-  const tiles=tall?block(first.start?'AI':'流媒体',width-24-2*inset,<VStack spacing={tileGap}>
-    {serviceRow(first.start)}{serviceRow(first.start+3)}
-  </VStack>):null
-  const totals=block('统计',width-24,statistics558(p,short?4:tall&&height>=590?8:7))
-  const network=profile.style==='map'?networkCard():overview
-  const assemble=()=> <VStack spacing={rowGap} padding={{horizontal:12,vertical:edge}} background={p.canvas640} frame={{maxWidth:'infinity',maxHeight:'infinity',alignment:'center'}}>
-    {top}
-    {network()}
-    {profile.style==='map'?null:speedRow()}
-    {totals()}
-    {tall?(typeof p.chart==='function'?p.chart():p.chart):null}
-    {second?<HStack spacing={rowGap}>{section(first)}{section(second)}</HStack>:
-      <VStack spacing={tileGap} padding={inset} frame={flex} background={panel()}>{header(first)}{tiles()}</VStack>}
-  </VStack>
-  return p.block620?assemble:assemble()
+// Root policy shared with the p1 data card. Preserve the native modifier
+// order and direct child list of each layout, including the live clock.
+export function portraitColumn814(canvas:JSX.Element,spacing:number,inset:number,standard?:{instant:boolean}){
+  const frame={maxWidth:'infinity' as const,maxHeight:'infinity' as const}
+  if(!standard)return {spacing,padding:inset,frame,background:canvas}
+  return {...(standard.instant?{contentTransition:'identity' as const}:{}),
+    spacing,padding:{horizontal:12,vertical:inset},background:canvas,frame:{...frame,alignment:'center' as const}}
 }
+
 
 let selected531:number|undefined
 export function resetControls531(mode?:number){selected531=mode}

@@ -9,7 +9,9 @@ import { previousBase, savedBoard } from './traffic'
 export function schedule(run:Run){
   const d=ownDiagV53.get(run)||get('diag452'+run.size),priorTarget=versioned('next454'+run.size)
   const context=priorRuns531.get(run)
-  const last=priorTarget?.version===run.version&&(!priorTarget.slot||priorTarget.slot===run.slot)?
+  const discarded=context?.discarded801
+  const last=priorTarget?.version===run.version&&(!discarded||priorTarget.at!==discarded)&&
+    (priorTarget.slot||'默认')===(run.slot||'默认')?
     priorTarget:context?.plan||null
   const now=Date.now()
   const auth=/授权|配置|先运行设置/.test(d?.mcp||'')
@@ -39,8 +41,13 @@ export function schedule(run:Run){
   // Respect the returned slot's absolute deadline even across another
   // slot's wake, a maintenance echo or a second wake close to expiry.
   const prior=context?.previous
+  // A bridge checkpoint may preserve this slot's sampling deadline only.
+  // It is deliberately not counted as a receipt or a desktop update.
+  const checkpoint813=prior?.terminal810&&run.size==='竖屏'&&run.source==='常规'&&
+    !run.id&&!run.trial&&!run.handoff546&&context?.plan?.date>=now+60000&&context.plan.date<=now+300000
+  const attempted813=prior?.returnedAt||(checkpoint813&&prior.bridgeAt)
   const same=!!(d?.basic&&d.skipFill&&prior?.card&&prior.basic===d.basic&&
-    prior.returnedAt>=prior.at&&prior.returnedAt<=run.begin)
+    attempted813>=prior.at&&attempted813<=run.begin)
   if(!auth&&!failed&&!run.tapAt&&d?.tag===run.tag&&(d.repeat600||same)){
     const at=inherit(context?.plan?.date)
     const keep=Math.min(previous>now?previous:Infinity,at>now?at:Infinity)
@@ -54,6 +61,15 @@ export function schedule(run:Run){
     }
   }
   const count=failed?Math.min(5,1+(recent(last?.at,hour)?Number(last?.failures||0):0)):0
+  // One bounded recovery target after a real loss of all inputs.
+  // Duplicate requests for an identical failure do not move the deadline.
+  if(failed&&background&&d.outage812&&!run.id&&!d.fallback&&
+     last?.why==='基础缺失复查'&&last.date>now+60000&&last.date<=now+120000)
+    return {date:Math.max(now+60000,last.date),delays:0,rounds:0,failures:1,why:last.why,preserved:true}
+  if(failed&&background&&d.outage812&&!run.id&&!d.fallback&&count===1){
+    const date=Math.min(now+120000,previous>now?Math.max(now+60000,previous):Infinity)
+    return {date,delays:0,rounds:0,failures:count,why:'基础缺失复查'}
+  }
   // A healthy tunnel with a slow statistics scan should not back off
   // every module for 30 minutes. Keep the original target if still useful.
   if(failed&&d?.tag===run.tag&&d.statsOnly650&&d.mcp==='部分成功'&&!d.fallback&&
@@ -84,7 +100,7 @@ export function schedule(run:Run){
     date=Math.min(date,previous>now?previous:now+60000)
   const rank=run.tapAt&&run.size==='竖屏'&&['节点流量','切换统计范围'].includes(run.source)?savedBoard():undefined
   if(!auth&&rank&&(rank.partial||rank.retryMissing))date=Math.min(date,now+120000)
-  if(run.tapAt&&run.source!=='下载轻测'&&!d?.ipRead560&&!auth&&(failed||!d?.basic||d.basic<run.tapAt||run.size==='竖屏'&&run.source!=='基础按钮'&&!((rank||savedBoard())?.at>=run.tapAt)))date=Math.min(date,now+60000)
+  if(run.tapAt&&run.source!=='下载轻测'&&!d?.ipRead560&&!auth&&(failed||!d?.basic||d.basic<run.tapAt||run.size==='竖屏'&&run.source!=='基础按钮'&&!(((rank||savedBoard())?.at??0)>=run.tapAt)))date=Math.min(date,now+60000)
   // Do not drop a still-future module deadline just because base stats are new.
   if(!auth&&!failed&&previous>now&&previous<date&&d?.skipFill&&
      ['检测复查','待测补齐','预算补测','线路复核','补测退避'].includes(last?.why))
@@ -111,14 +127,39 @@ export function schedule(run:Run){
   return {date,delays,rounds,failures:count,ceiling710,why:retry?'检测复查':d?.budgetSkip&&!failed&&!auth?'预算补测':fill?(eligible?(rounds>=2?'补测退避':'待测补齐'):'线路复核'):auth?'等待授权':failed?'基础异常退避':d?.changed?'策略变化':slow?'诊断恢复':run.id?'快速刷新':'常规'}
 }
 
-export function nextRefresh(run:Run){
+export function nextRefresh(run:Run,confirmed813=0,reuse813=false){
  const plan=schedule(run),context=priorRuns531.get(run)
+ // Compare the duration before applying the family offset. Once a
+ // deadline has an owner, a later echo must not add this phase again.
+ const rawDate814=plan.date
  // Phase only shared, non-urgent retry deadlines. Keep the earliest data check.
  if(!run.tapAt&&!run.handoff546&&!plan.preserved&&!ownDiagV53.get(run)?.repeat600&&plan.why==='检测复查'&&plan.date>=Date.now()+60000&&
     ownDiagV53.get(run)?.retryAt===plan.date&&sizes501.includes(run.size)){
-   const offset=(3-sizes501.indexOf(run.size))*12000
+   // Give named portrait slots a chance to reuse the default slot's result.
+   const offset=run.size==='竖屏'&&run.slot&&run.slot!=='默认'?6000:(3-sizes501.indexOf(run.size))*12000
    const ceiling=plan.ceiling710||Infinity
    plan.date=Math.min(plan.date+offset,ceiling)
+ }
+ // Do not slide an existing five-minute check on a same-sample burst.
+ // Preserve a more urgent check, the normal five-minute window and all
+ // longer backoffs. Keep the reason and counters of the selected plan.
+ if(confirmed813>0&&!plan.preserved&&plan.date>confirmed813&&
+    (plan.why==='待测补齐'||plan.why==='预算补测'||plan.why==='检测复查')){
+   const now=Date.now()
+   // A later repeat can keep a known, still-pending five-minute check.
+   // Do not advance work after a failed request, a backoff or a new input.
+   const last=context?.plan
+   const held=reuse813&&last?.date===confirmed813&&!last.failures&&
+     (last.why==='待测补齐'||last.why==='预算补测'||last.why==='检测复查')&&
+     last.at<=run.begin&&confirmed813>last.at&&confirmed813-last.at<=301000
+   if(confirmed813>=now+60000&&(held?rawDate814:plan.date)<=now+301000&&
+      (held||plan.date>=now+299000&&plan.date-confirmed813<=30000)){
+     // Diagnostic only. This records the difference between two proposed
+     // deadlines and says nothing about when the OS will draw the widget.
+     if(held)Object.assign(plan,{held814:plan.date-confirmed813})
+     plan.date=confirmed813
+     plan.preserved=true
+   }
  }
  // Only the synchronous present path can consume this decision, once.
  if(context&&ownDiagV53.get(run)?.stage==='调用界面提交')context.presentPlan=plan
@@ -126,15 +167,21 @@ export function nextRefresh(run:Run){
 }
 
 // A foreground recovery can replace the very record the user came to inspect.
+// The size-wide plan and receipt are separate writes. An interrupted write
+// can leave a different slot's plan even when the last receipt is missing.
+export function samePlan803(plan:any,slot?:string){
+ return !!plan&&(plan.slot||'默认')===(slot||'默认')
+}
+
 export function overdue535(size:string,p:any,now=Date.now(),plan?:any){
  if(!p?.card||p.version!==radarVersion||!p.basic||p.basic>now-300000)return false
  if(plan===undefined)plan=versioned('next454'+size)
- if(!Number.isFinite(plan?.at)||!Number.isFinite(plan?.date)||plan.date<=0||plan.date<p.basic||plan.at<p.begin)return false
+ if(!samePlan803(plan,p.slot)||!Number.isFinite(plan?.at)||!Number.isFinite(plan?.date)||plan.date<=0||plan.date<p.basic||plan.at<p.begin)return false
  return plan.date<=now
 }
 
 export function hold536(size:string,p:any,now:number,n=versioned('next454'+size)){
- return p?.version===radarVersion&&n?.at>=p.begin&&n.date>now&&n.date<=now+1800000&&
+ return p?.version===radarVersion&&samePlan803(n,p.slot)&&n?.at>=p.begin&&n.date>now&&n.date<=now+1800000&&
    (n.why==='等待授权'||n.why==='基础异常退避'||n.failures>0)
 }
 
@@ -152,6 +199,13 @@ export function quietUpgrade792(k:string,p:any,d:any){
      versioned(upgradeKey792(k)))return false
   const order=(v:string)=>v.split('.').reduce((n,s)=>n*1000+Number(s),0)
   return order(p.version)<order(radarVersion)
+}
+
+// Old installs stored only a timestamp. Keep a short overlap guard for
+// those writes and rejected reloads, not an entire five-minute cooldown.
+export function upgradeHeld801(){
+  const p=get('upgrade5300')
+  return recent(p?.when,p?.version===radarVersion&&!p.rejected?300000:15000)
 }
 
 export function canRequestUpgrade792(k:string,p:any,d:any){

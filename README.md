@@ -4,22 +4,19 @@
 
 **[一键导入最新版](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Flatest%2Fdownload%2FLoonRadar-Share.scripting%22%5D)**　·　[直接下载最新版](https://github.com/zinhan666/LoonRadar/releases/latest/download/LoonRadar-Share.scripting)　·　[中文使用说明](USAGE.md)　·　[历史版本](https://github.com/zinhan666/LoonRadar/releases)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./radar-dark-800.png">
-  <img src="./radar-800.png" alt="Loon Radar v8.0.0 大号和竖屏超大号，含半幅地图、流量排行、流媒体和 AI 检测进度">
-</picture>
+![Loon Radar 浅色大号与竖屏、深色中号设计效果图，含出口地图、节点排行和十二项服务](./LoonRadar-widgets.png)
 
-*左侧为大号，右侧为竖屏超大号。效果图使用示例数据。[浅色预览](./radar-800.png) · [深色预览](./radar-dark-800.png)*
+*大号和竖屏左侧显示流媒体，右侧显示 AI 服务。图中为上一版设计示例，读数、地图和排版以设备实际显示为准。*
 
-[快速开始](#快速开始)　·　[小号与中号](#小号与中号)　·　[应用内界面](#应用内界面)　·　[定时维护](#设置定时维护)　·　[桌面仍显示旧数据](USAGE.md#提交返回后桌面仍旧)
+[快速开始](#快速开始)　·　[小号与中号](#小号与中号)　·　[外观设置](#外观设置)　·　[定时维护](#设置定时维护)　·　[桌面仍显示旧数据](USAGE.md#提交返回后桌面仍旧)
 
-## v8.0.0 更新
+## v8.3.21 更新 · Build 044
 
-- **竖屏超大号**　五项统计留出更多间距，节点排行保留彩点和分色总条，默认收起行底色。想恢复占比底色，可在标准单行排行的组件参数中加 `tint`，例如 `p1 map summary tint`。
-- **AI 服务和流媒体**　检测进度移到标题里的计数旁。竖屏宽度足够时会标明「含 1 项待核」等提示，待核项已计入已测数量。点击标题或「检测」可重测本区。
-- **升级与刷新**　改进跨版本组件启动、旧画面追踪与提交记录处理。保留半幅地图、原生交互和原脚本名 `Loon Radar Share 504`。
+- **大号和竖屏**　延迟、下载、采样时间和中间竖线一起下移。地图越高，下移越多，最多 6 pt。双栏信息模式按上下间距居中。
+- **小号和中号**　指标卡保留原来的对称留白。四种尺寸的计时、测速入口、后台采集和刷新间隔均不变。
+- **离线验证**　四种尺寸均未新增视图节点。[查看前后对照及验证范围](REVIEW.md)
 
-**核对刷新**　标题栏的「统计」时间对应请求统计采样。绿色时钟显示隧道运行时长。接口返回后，iOS 仍需调度桌面重绘。若桌面长时间未变，可在「诊断 → 按实例追踪刷新」核对同一实例的画面码。[查看排查步骤](USAGE.md#按实例追踪刷新)
+标题栏的统计时间、IP 时间、测速时间和排行时间各自独立。iOS 决定实际重绘时机。[查看排查步骤](USAGE.md#提交返回后桌面仍旧)
 
 ## 快速开始
 
@@ -32,26 +29,22 @@
 
 [只有内存有值时如何排查](USAGE.md#只有内存有值)　·　[地图与参数设置](USAGE.md#出口-ip-与地图)　·　[更新后检查桌面](USAGE.md#更新后检查桌面)
 
+## 外观设置
+
+![深色大号组件和浅色外观设置页设计效果图，含主题、背景和模式颜色](./LoonRadar-dark-settings.png)
+
+*深色大号与外观设置设计预览。两侧展示不同明暗模式，实际应用由主题选择决定。*
+
+打开 **设置 → 外观设置**，可选「冰川」等七种预设或自定义渐变，试选配色后点「完成」。点「返回」放弃本次修改。「设置页背景」默认跟随小组件，关闭联动后可单独设置。地图明暗沿用原有地图选项。[查看配色与保存规则](USAGE.md#外观设置)
+
 ## 小号与中号
 
-![小号与中号设计效果图，展示测速组、延迟、下载测速、IP 纯净度与服务地区](./compact-800.png)
-
-小号适合快速看延迟和服务地区。中号增加流量、请求和内存统计，也可以在组件参数里填 `ip` 显示精简地图。
+小号适合快速查看延迟和服务地区。中号增加流量、请求和内存统计，并保留测速及四项常用服务。首图左下为中号的配色示意。
 
 ## 应用内界面
 
-**概览与测速**　切换「当前隧道」「今日」「近 24 小时」查看排行。下载可选 4 MiB 轻测或 10 秒深测，两者均会消耗流量。
-
-![概览和测速页设计效果图，展示基础快照、节点流量与下载深测的逐秒结果](./app-800-overview.png)
-
-<details>
-<summary>查看首次连接、诊断和设置的效果图</summary>
-
-连接时使用本机 Loon MCP Key。诊断页可核对分项读取结果，设置页可选择请求来源、地图样式和显示方式。
-
-![首次连接、诊断和设置设计效果图，展示连接表单、环境检查与地图选项](./app-800-setup.png)
-
-</details>
+- **概览与测速**　切换「当前隧道」「今日」「近 24 小时」查看排行。下载可选 4 MiB 轻测或 10 秒深测，两者均会消耗流量。
+- **诊断与设置**　在「刷新状态」查看最近采集与维护结果，在「设置」调整外观、请求来源和地图显示。[中文使用说明](USAGE.md#3日常使用)
 
 ## 设置定时维护
 
@@ -67,7 +60,7 @@
 | 每天固定时间，例如 08:00 | 快捷指令 → 自动化 → 新建 → 特定时间 → 每天 → 立即运行 → 选择「Loon Radar 维护」并保存。多个时间点可分别添加。 |
 | 每 15 分钟 | 在支持五段 Cron 且能在本机运行快捷指令的工具中，选择「Loon Radar 维护」，填写 `*/15 * * * *` 并启用任务。 |
 
-**脚本里的「15 分钟」只生成表达式并设置逾期提示。** 到点后重读维护记录，再到「诊断 → 维护后各尺寸提交」核对大号和竖屏记录，最后对照桌面快照。维护可能使用蜂窝流量，下载轻测仍需手动点击。iOS 决定桌面实际重绘时间。
+**脚本里的「15 分钟」只生成表达式并设置逾期提示。** 到点后重读维护记录，再到「诊断 → 刷新状态」核对最近采集，最后对照桌面时间。维护可能使用蜂窝流量，下载轻测仍需手动点击。iOS 决定桌面实际重绘时间。
 
 [查看分步设置、常见问题与关闭方法](USAGE.md#可选定时维护)　·　[Apple 个人自动化指南](https://support.apple.com/zh-cn/guide/shortcuts/apdfbdbd7123/ios)
 
@@ -82,13 +75,13 @@
 
 前三项按[脚本描述](script.json)、源码注释和设置页署名列出。感谢原作者分享。平台名称与图标用于识别对应服务。
 
-[出口地图](radar.tsx)使用 [Natural Earth](https://www.naturalearthdata.com/) 底图和 [NOAA ETOPO1](https://www.ncei.noaa.gov/products/etopo-global-relief-model/etopo1) 地形、海深数据。地图在本地绘制，标记表示出口城市或地区的大致位置。
+[精细区域地图](radar.tsx)使用 [Natural Earth](https://www.naturalearthdata.com/) 底图和 [NOAA ETOPO1](https://www.ncei.noaa.gov/products/etopo-global-relief-model/etopo1) 地形、海深数据。地图在本地绘制，标记表示出口城市或地区的大致位置。
 
 ## 安装与更新
 
 - 收藏上面的固定导入链接。每次发布后重新打开，在 Scripting 中确认导入。升级前请备份个人修改，脚本不主动检查更新。Scripting 远程资源设置见 [使用说明](USAGE.md)。
 - 固定入口跟随 GitHub 标记为 Latest 的正式版。若下载跳转受阻，可用 [main 分支备用包](https://raw.githubusercontent.com/zinhan666/LoonRadar/main/LoonRadar-Share.scripting)，导入前请核对版本。
-- [v8.0.0 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.0.0) · [导入指定版 v8.0.0](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.0.0%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.0.0](https://github.com/zinhan666/LoonRadar/releases/download/v8.0.0/LoonRadar-Share.scripting)
+- [v8.3.21 发布说明](https://github.com/zinhan666/LoonRadar/releases/tag/v8.3.21) · [导入指定版 v8.3.21](https://www.scripting.fun/import_scripts/?urls=%5B%22https%3A%2F%2Fgithub.com%2Fzinhan666%2FLoonRadar%2Freleases%2Fdownload%2Fv8.3.21%2FLoonRadar-Share.scripting%22%5D) · [下载 v8.3.21](https://github.com/zinhan666/LoonRadar/releases/download/v8.3.21/LoonRadar-Share.scripting)
 - 请选择 .scripting 安装包。GitHub 自动生成的 Source code 和 Code → Download ZIP 是仓库源码。平台图标与离线地图均随安装包提供。
 
 <details>
@@ -101,34 +94,9 @@
 </details>
 
 <details>
-<summary>开发者指南与审查清单</summary>
+<summary>开发者验证</summary>
 
-## 建议阅读顺序
-
-| 文件 | 重点 |
-| --- | --- |
-| widget.tsx | 各尺寸入口、共享快照读取、提交与重载 |
-| checks.ts、snapshots.ts | 共享快照、组件取数和提交前复核 |
-| lifecycle.ts、schedule.ts、journal.ts | 启动、调度和按实例记录提交与返回 |
-| maintenance.ts、delivery.ts | 维护和快照交接 |
-| statistics.ts、traffic.ts | 请求统计、直连过滤、节点排行及布局 |
-| platforms.ts、inspection.ts | 分区补测和手动深度检测 |
-| storage.ts、diagnostics.ts | 存储、诊断和版本对比 |
-| radar.tsx | 大号和竖屏超大号布局、平台状态显示 |
-| client.ts | 本机 Loon MCP 调用、策略选择与手动测速 |
-| probes.ts、exit.ts | 平台检测证据、出口及 IP 数据来源 |
-| app_intents.tsx、intent.tsx | 交互按钮、可选维护入口 |
-| index.tsx、script.json | 设置、诊断及脚本元数据 |
-
-## 审查问题
-
-1. 手动刷新与多个尺寸同时启动时，哪些路径会推迟或重复补测和常规刷新？
-2. 逾期恢复对重载失败、未提交、旧快照和并发写入的处理是否正确？
-3. 12 个平台在策略变化后是否只使受影响的缓存失效？区分可达、待验证与实际可用。
-4. 三种时间范围切换、跨日和隧道重连时，下载、上传及百分比能否对账？
-5. 按版本检查快照间隔、中位数、最长断档和启动偏差。区分脚本启动、提交返回和桌面实际显示。
-
-请用文件名、行号、复现条件、预期行为及最小修复建议说明问题。优先使用模拟时钟、模拟 MCP 响应和合成数据。仅凭源码无法确定真机后台唤醒频率。
+使用 Node.js 24 在仓库根目录执行 `node analysis.mjs`。离线用例使用合成数据和模拟时钟。发布包中的脚本与根目录同名源码应逐字节一致，资源文件在包内的 assets 目录中。提交问题时请保留版本、尺寸和各项采样时间，并隐藏个人信息。
 
 </details>
 
@@ -138,4 +106,4 @@
 
 ## 审查结果
 
-[阅读刷新与缓存审查报告](REVIEW.md) · 包含修复说明、回归用例和验证边界。离线复现见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。
+[阅读外观、刷新与缓存验证报告](REVIEW.md) · 包含修复说明、回归用例和验证边界。离线复现见 [analysis.mjs](analysis.mjs)，使用 Node.js 24。
