@@ -425,14 +425,21 @@ function lightView823(p:any,board:any,b:any,map:boolean){
  const tap={family:family471,slot,stamp:p.stamp,frame:run.begin}
  const reading=(icon:string,label:string,time:string,c:typeof T1)=>{
    const when=(time||'—').replace(/(\d\d:\d\d):\d\d$/,'$1')
-   // One two-line reading keeps the sample time centred beneath its value.
+   // Reserve the icon only on line one. Both lines now share the column
+   // centre, including the timestamp when the number changes width.
    const size=image?(narrow?10:11):narrow?10.5:compact?11.5:12
-   return <HStack frame={center} alignment="top" spacing={image?2:3} foregroundStyle={c}>
-     <Image systemName={icon} font={image?size-1.5:size-1}/>
+   const bolt=icon==='bolt.fill'
+   const prefix=bolt?'\u2003':'\u2003\u2004'
+   const measurement=/^(\d+(?:\.\d+)?)\s*(ms|Mbps)$/.exec(label)
+   const first=measurement?[
+     {content:prefix+measurement[1],font:size,fontWeight:'bold' as const},
+     {content:'\u202f'+measurement[2]+'\n',font:size-2,fontWeight:'semibold' as const}
+   ]:[{content:prefix+label+'\n',font:size,fontWeight:'bold' as const}]
+   return <ZStack frame={center} alignment="topLeading" foregroundStyle={c}>
+     <Image systemName={icon} font={size-1.5} offset={{x:0,y:bolt?1.25:.75}}/>
      <Text multilineTextAlignment="center" lineLimit={2} styledText={{content:[
-       {content:(image?label.replace(/ (?=ms$|Mbps$)/,'\u202f'):label)+'\n',font:size,fontWeight:'bold'},
-       {content:when,font:narrow?8:8.5,foregroundColor:'secondaryLabel'}]}}/>
-   </HStack>
+       ...first,{content:when,font:narrow?8:8.5,fontWeight:'medium',foregroundColor:'secondaryLabel'}]}}/>
+   </ZStack>
  }
  const delayColor=!/ms$/.test(p.delay)||p.result?.age>=1?T2:parseInt(p.delay)<=100?GREEN:parseInt(p.delay)<=200?BLUE:parseInt(p.delay)<=400?ORANGE:RED
  const latency=()=>reading('bolt.fill',p.delay,p.result?.time,delayColor)
